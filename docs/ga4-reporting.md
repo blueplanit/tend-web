@@ -88,7 +88,7 @@ A `beta_button_click` shows interest in a beta that has no store link and no Wai
 ### Waitlist clicks
 
 Duplicate the store-click exploration. Change the filter to `waitlist_click`. Change the columns to `platform`.
-A `waitlist_click` counts clicks that open the Waitlist. One visitor can click twice. The site cannot see a submit. The Waitlist Sheet is the only count of responses. Never add `waitlist_click` to `store_click` or to `beta_button_click`.
+A `waitlist_click` counts clicks that open the Waitlist. One visitor can click twice. The site cannot see a submit. The Waitlist Sheets are the only count of responses: one Sheet for each platform. Never add `waitlist_click` to `store_click` or to `beta_button_click`.
 
 GA4 enhanced measurement also sends a `click` event with `outbound` = `true` for each link to another site. A click on a store link therefore sends a `click` event too. Count store clicks with `store_click` only.
 

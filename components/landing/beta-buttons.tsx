@@ -4,7 +4,7 @@ import { useState, useSyncExternalStore } from "react";
 import { EVENTS, trackEvent } from "@/lib/analytics/events";
 import { getAttribution } from "@/lib/analytics/attribution-store";
 import { betaButtonAction, PLATFORM_NAME, type BetaButtonLocation } from "@/lib/beta-button";
-import { BETA_LINKS, WAITLIST_FORM_URL, type BetaPlatform } from "@/lib/site";
+import { BETA_LINKS, WAITLIST_LINKS, type BetaPlatform } from "@/lib/site";
 
 const PLATFORMS: BetaPlatform[] = ["android", "ios"];
 
@@ -19,7 +19,7 @@ const noSubscription = () => () => {};
 
 // betaButtonAction decides what each button does and which event its click sends:
 // - A store link opens the store and sends store_click.
-// - Without one, the Waitlist opens in a new tab and sends waitlist_click.
+// - Without one, the platform's Waitlist form opens in a new tab and sends waitlist_click.
 // - Without a Waitlist, "Coming soon" sends beta_button_click. That measures demand only.
 export function BetaButtons({ location, tone = "light", comingSoonNotice }: Props) {
   const [showNotice, setShowNotice] = useState(false);
@@ -42,7 +42,7 @@ export function BetaButtons({ location, tone = "light", comingSoonNotice }: Prop
             platform: key,
             location,
             storeLink: BETA_LINKS[key],
-            waitlistFormUrl: WAITLIST_FORM_URL,
+            waitlistLink: WAITLIST_LINKS[key],
             attribution,
           });
           const track = () => trackEvent(EVENTS[action.event], action.properties);
