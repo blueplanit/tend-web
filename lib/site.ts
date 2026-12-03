@@ -23,8 +23,7 @@ export const WAITLIST_FORM_URL = process.env.NEXT_PUBLIC_WAITLIST_FORM_URL?.trim
 
 // The ID of the platform question in the Waitlist form. The button fills in the platform.
 // Copy it from the form's "Get pre-filled link". A new form has a new ID.
-// TODO(BP-1371): replace the placeholder with the real ID before the merge.
-export const WAITLIST_PLATFORM_FIELD = "entry.0000000000";
+export const WAITLIST_PLATFORM_FIELD = "entry.1507812588";
 
 // Our provider token (pt) from App Store Connect. An App Store link gets the App Store
 // label only when it is set. docs/app-store-reporting.md says how Apple reports labels.
