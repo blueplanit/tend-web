@@ -3,16 +3,13 @@
 import { useState, useSyncExternalStore } from "react";
 import { EVENTS, trackEvent } from "@/lib/analytics/events";
 import { getAttribution } from "@/lib/analytics/attribution-store";
-import { storeDestination, withStoreAttribution } from "@/lib/analytics/store-attribution";
-import { APPLE_PROVIDER_TOKEN, BETA_LINKS, type BetaPlatform } from "@/lib/site";
+import { betaButtonAction, PLATFORM_NAME, type BetaButtonLocation } from "@/lib/beta-button";
+import { BETA_LINKS, WAITLIST_FORM_URL, type BetaPlatform } from "@/lib/site";
 
-const PLATFORMS: { key: BetaPlatform; label: string }[] = [
-  { key: "android", label: "Android beta" },
-  { key: "ios", label: "iPhone beta" },
-];
+const PLATFORMS: BetaPlatform[] = ["android", "ios"];
 
 type Props = {
-  location: "hero" | "beta_section";
+  location: BetaButtonLocation;
   tone?: "light" | "dark";
   comingSoonNotice: string;
 };
@@ -20,9 +17,10 @@ type Props = {
 // The saved source changes only on a full page load, so nothing needs to subscribe.
 const noSubscription = () => () => {};
 
-// Before a beta link exists, the button still counts clicks as beta_button_click.
-// That measures demand for each platform before the beta opens. A click on a real
-// link counts as store_click instead, so the two never mix.
+// betaButtonAction decides what each button does and which event its click sends:
+// - A store link opens the store and sends store_click.
+// - Without one, the Waitlist opens in a new tab and sends waitlist_click.
+// - Without a Waitlist, "Coming soon" sends beta_button_click. That measures demand only.
 export function BetaButtons({ location, tone = "light", comingSoonNotice }: Props) {
   const [showNotice, setShowNotice] = useState(false);
   // The server has no saved source, so its links carry none. The browser adds it after load.
@@ -38,29 +36,40 @@ export function BetaButtons({ location, tone = "light", comingSoonNotice }: Prop
   return (
     <div>
       <div className="flex flex-col gap-3 sm:flex-row">
-        {PLATFORMS.map(({ key, label }) => {
-          const link = BETA_LINKS[key];
+        {PLATFORMS.map((key) => {
+          const name = PLATFORM_NAME[key];
+          const action = betaButtonAction({
+            platform: key,
+            location,
+            storeLink: BETA_LINKS[key],
+            waitlistFormUrl: WAITLIST_FORM_URL,
+            attribution,
+          });
+          const track = () => trackEvent(EVENTS[action.event], action.properties);
           const className = `inline-flex min-h-12 cursor-pointer items-center justify-center gap-3 rounded-full px-6 py-3 text-base font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${buttonClass}`;
 
-          if (link) {
+          if (action.kind === "store") {
             // The href itself carries the source. So a link opened in a new tab keeps it.
             // A copied link keeps it too. Only a click sends store_click.
-            // destination keeps TestFlight and App Store clicks apart.
-            const destination = storeDestination(link);
+            return (
+              <a key={key} href={action.href} className={className} onClick={track}>
+                Join the {name} beta
+              </a>
+            );
+          }
+
+          if (action.kind === "waitlist") {
             return (
               <a
                 key={key}
-                href={withStoreAttribution(link, attribution, APPLE_PROVIDER_TOKEN)}
+                href={action.href}
+                target="_blank"
+                rel="noopener"
                 className={className}
-                onClick={() =>
-                  trackEvent(EVENTS.storeClicked, {
-                    platform: key,
-                    location,
-                    ...(destination ? { destination } : {}),
-                  })
-                }
+                onClick={track}
               >
-                Join the {label}
+                Join the {name} waitlist
+                <span className="sr-only"> (opens in a new tab)</span>
               </a>
             );
           }
@@ -71,15 +80,11 @@ export function BetaButtons({ location, tone = "light", comingSoonNotice }: Prop
               type="button"
               className={className}
               onClick={() => {
-                trackEvent(EVENTS.betaButtonClicked, {
-                  platform: key,
-                  location,
-                  available: false,
-                });
+                track();
                 setShowNotice(true);
               }}
             >
-              {label}
+              {name} beta
               <span
                 className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${tagClass}`}
               >

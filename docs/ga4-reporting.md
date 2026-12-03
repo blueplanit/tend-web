@@ -20,7 +20,7 @@ A Founder does these steps.
 4. **Keep local test traffic out of the reports.** A local test with `NEXT_PUBLIC_ANALYTICS_LOCAL=true` sends events to GA4 and Amplitude.
    - **GA4:** Go to Admin > Data filters > Create filter > Developer traffic. Set the filter to Active. Local tests send GA4 events in debug mode. This filter removes them.
    - **Amplitude:** Amplitude has no debug filter. In `.env.local`, set `NEXT_PUBLIC_AMPLITUDE_API_KEY` to the key of a separate test project. An empty key turns Amplitude off for local tests.
-5. **Check delivery.** Open the production site. In GA4, open Reports > Realtime and look for `page_view`. Click a beta button. A button with a store link sends `store_click`. A "Coming soon" button sends `beta_button_click`. In Amplitude, look for the same events under their Amplitude names.
+5. **Check delivery.** Open the production site. In GA4, open Reports > Realtime and look for `page_view`. Click a beta button. A button with a store link sends `store_click`. A waitlist button sends `waitlist_click`. A "Coming soon" button sends `beta_button_click`. In Amplitude, look for the same events under their Amplitude names.
 
 Do step 3 before launch. A new custom dimension shows data 24 to 48 hours after you create it. Google does not say that it shows events sent before you created it. So treat events before that date as missing from these dimensions.
 Do step 4 before the first local test. An Active filter is permanent. It never removes events that GA4 already processed.
@@ -83,7 +83,12 @@ The two tables answer different questions. The latest touch says what sent the v
 ### Beta-button interest
 
 Duplicate the store-click exploration. Change the filter to `beta_button_click`. Change the columns to `platform`.
-A `beta_button_click` shows interest in a beta that has no link yet. Nobody left the site. Never add it to `store_click`.
+A `beta_button_click` shows interest in a beta that has no store link and no Waitlist yet. Nobody left the site. Never add it to `store_click`.
+
+### Waitlist clicks
+
+Duplicate the store-click exploration. Change the filter to `waitlist_click`. Change the columns to `platform`.
+A `waitlist_click` counts clicks that open the Waitlist. One visitor can click twice. The site cannot see a submit. The Waitlist Sheet is the only count of responses. Never add `waitlist_click` to `store_click` or to `beta_button_click`.
 
 GA4 enhanced measurement also sends a `click` event with `outbound` = `true` for each link to another site. A click on a store link therefore sends a `click` event too. Count store clicks with `store_click` only.
 
@@ -109,7 +114,7 @@ GA4 enhanced measurement also sends a `click` event with `outbound` = `true` for
 ## New pages
 
 - A new page, such as an article, sends `page_view` and the touch fields with no extra code. The root layout loads analytics on every page.
-- Only the `BetaButtons` component sends `beta_button_click` and `store_click`. Use it for each store link on a new page. A plain link sends no store click.
+- Only the `BetaButtons` component sends `beta_button_click`, `waitlist_click` and `store_click`. Use it for each store link on a new page. A plain link sends no `store_click` or `waitlist_click`.
 - Each new page sets its description, canonical URL and Open Graph fields with `pageMetadata` from `lib/metadata.ts`. `app/privacy/page.tsx` shows how. A page without it has no canonical URL.
 - Do not set `robots` on a page. A page `robots` field replaces the `noindex` tag on previews and local runs.
 - Add each new page to `app/sitemap.ts`.
