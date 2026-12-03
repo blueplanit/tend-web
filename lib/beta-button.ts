@@ -1,12 +1,11 @@
 import type { EventKey, EventProperties } from "./analytics/events";
 import type { Attribution } from "./analytics/attribution";
 import { storeDestination, withStoreAttribution } from "./analytics/store-attribution";
-import { APPLE_PROVIDER_TOKEN, WAITLIST_PLATFORM_FIELD, type BetaPlatform } from "./site";
+import { APPLE_PROVIDER_TOKEN, type BetaPlatform } from "./site";
 
 export type BetaButtonLocation = "hero" | "beta_section";
 
 // The name of each platform. The button labels use it.
-// It is also the option text in the Waitlist form. Google ignores a prefill that does not match exactly.
 export const PLATFORM_NAME: Record<BetaPlatform, string> = {
   android: "Android",
   ios: "iPhone",
@@ -22,7 +21,8 @@ export type BetaButtonInput = {
   platform: BetaPlatform;
   location: BetaButtonLocation;
   storeLink: string | null;
-  waitlistFormUrl: string | null;
+  // The Waitlist form of this platform. Each platform has its own form.
+  waitlistLink: string | null;
   attribution: Attribution | null;
 };
 
@@ -31,7 +31,7 @@ export function betaButtonAction({
   platform,
   location,
   storeLink,
-  waitlistFormUrl,
+  waitlistLink,
   attribution,
 }: BetaButtonInput): BetaButtonAction {
   if (storeLink) {
@@ -45,7 +45,7 @@ export function betaButtonAction({
     };
   }
 
-  const href = waitlistLink(waitlistFormUrl, platform);
+  const href = safeWaitlistLink(waitlistLink);
   if (href) {
     return { kind: "waitlist", href, event: "waitlistClicked", properties: { platform, location } };
   }
@@ -57,17 +57,13 @@ export function betaButtonAction({
   };
 }
 
-// The form URL with the platform filled in. It is null when the URL is blank, malformed or not https.
+// The form URL as it is. It is null when the URL is blank, malformed or not https.
 // A bad setting in Vercel then shows "Coming soon" and cannot break the page.
-function waitlistLink(formUrl: string | null, platform: BetaPlatform): string | null {
-  let url: URL;
+function safeWaitlistLink(formUrl: string | null): string | null {
   try {
-    url = new URL(formUrl ?? "");
+    const url = new URL(formUrl ?? "");
+    return url.protocol === "https:" ? url.toString() : null;
   } catch {
     return null;
   }
-  if (url.protocol !== "https:") return null;
-  url.searchParams.set("usp", "pp_url");
-  url.searchParams.set(WAITLIST_PLATFORM_FIELD, PLATFORM_NAME[platform]);
-  return url.toString();
 }

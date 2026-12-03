@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { captureAttribution } from "./analytics/attribution";
 import { betaButtonAction, type BetaButtonAction } from "./beta-button";
-import { WAITLIST_PLATFORM_FIELD } from "./site";
 
 const FORM = "https://docs.google.com/forms/d/e/1FAIpQLSexample/viewform";
 const TESTFLIGHT = "https://testflight.apple.com/join/abc";
@@ -19,7 +18,7 @@ describe("a beta button with a store link", () => {
       platform: "ios",
       location: "hero",
       storeLink: TESTFLIGHT,
-      waitlistFormUrl: FORM,
+      waitlistLink: FORM,
       attribution: null,
     });
 
@@ -41,7 +40,7 @@ describe("a beta button with a store link", () => {
       platform: "android",
       location: "beta_section",
       storeLink: PLAY,
-      waitlistFormUrl: FORM,
+      waitlistLink: FORM,
       attribution,
     });
 
@@ -56,52 +55,34 @@ describe("a beta button with a store link", () => {
 });
 
 describe("a beta button with no store link and a waitlist form", () => {
-  it("opens the waitlist with the platform filled in", () => {
+  it("opens its platform's own waitlist form as it is, with no prefill", () => {
     const action = betaButtonAction({
       platform: "android",
       location: "hero",
       storeLink: null,
-      waitlistFormUrl: FORM,
+      waitlistLink: FORM,
       attribution: null,
     });
 
-    expect(action.kind).toBe("waitlist");
-    const url = hrefOf(action);
-    expect(url.origin + url.pathname).toBe(FORM);
-    expect(url.searchParams.get("usp")).toBe("pp_url");
-    expect(url.searchParams.get(WAITLIST_PLATFORM_FIELD)).toBe("Android");
-    expect(action.event).toBe("waitlistClicked");
-    expect(action.properties).toEqual({ platform: "android", location: "hero" });
+    expect(action).toEqual({
+      kind: "waitlist",
+      href: FORM,
+      event: "waitlistClicked",
+      properties: { platform: "android", location: "hero" },
+    });
   });
 
-  it("fills in iPhone for the iPhone button", () => {
+  it("keeps the form URL's own query string", () => {
     const action = betaButtonAction({
       platform: "ios",
       location: "beta_section",
       storeLink: null,
-      waitlistFormUrl: FORM,
+      waitlistLink: `${FORM}?hl=en`,
       attribution: null,
     });
 
-    const url = hrefOf(action);
-    expect(url.searchParams.get(WAITLIST_PLATFORM_FIELD)).toBe("iPhone");
+    expect(hrefOf(action).toString()).toBe(`${FORM}?hl=en`);
     expect(action.properties).toEqual({ platform: "ios", location: "beta_section" });
-  });
-});
-
-describe("a waitlist form URL with its own query string", () => {
-  it("keeps its parameters and adds the platform", () => {
-    const action = betaButtonAction({
-      platform: "android",
-      location: "hero",
-      storeLink: null,
-      waitlistFormUrl: `${FORM}?hl=en`,
-      attribution: null,
-    });
-
-    const url = hrefOf(action);
-    expect(url.searchParams.get("hl")).toBe("en");
-    expect(url.searchParams.get(WAITLIST_PLATFORM_FIELD)).toBe("Android");
   });
 });
 
@@ -111,7 +92,7 @@ describe("a beta button with no store link and no waitlist form", () => {
       platform: "android",
       location: "hero",
       storeLink: null,
-      waitlistFormUrl: null,
+      waitlistLink: null,
       attribution: null,
     });
 
@@ -127,7 +108,7 @@ describe("a beta button with no store link and no waitlist form", () => {
       platform: "ios",
       location: "beta_section",
       storeLink: null,
-      waitlistFormUrl: "   ",
+      waitlistLink: "   ",
       attribution: null,
     });
 
@@ -138,12 +119,12 @@ describe("a beta button with no store link and no waitlist form", () => {
     ["an empty", ""],
     ["a malformed", "forms.gle/not a url"],
     ["a non-https", "javascript:alert(1)"],
-  ])("treats %s form URL as no form, so the page still renders", (_, waitlistFormUrl) => {
+  ])("treats %s form URL as no form, so the page still renders", (_, waitlistLink) => {
     const action = betaButtonAction({
       platform: "android",
       location: "hero",
       storeLink: null,
-      waitlistFormUrl,
+      waitlistLink,
       attribution: null,
     });
 

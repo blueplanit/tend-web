@@ -17,13 +17,12 @@ export const BETA_LINKS: Record<BetaPlatform, string | null> = {
   ios: process.env.NEXT_PUBLIC_IOS_STORE_URL || null,
 };
 
-// The Waitlist URL. A button with no store link opens it. null shows "Coming soon".
-// README.md, "Waitlist form", says how to build the form and set this.
-export const WAITLIST_FORM_URL = process.env.NEXT_PUBLIC_WAITLIST_FORM_URL?.trim() || null;
-
-// The ID of the platform question in the Waitlist form. The button fills in the platform.
-// Copy it from the form's "Get pre-filled link". A new form has a new ID.
-export const WAITLIST_PLATFORM_FIELD = "entry.1507812588";
+// The Waitlist form of each platform. A button with no store link opens it. null shows "Coming soon".
+// Each form asks only for an email. README.md, "Waitlist form", says how to set these.
+export const WAITLIST_LINKS: Record<BetaPlatform, string | null> = {
+  android: process.env.NEXT_PUBLIC_ANDROID_WAITLIST_URL?.trim() || null,
+  ios: process.env.NEXT_PUBLIC_IOS_WAITLIST_URL?.trim() || null,
+};
 
 // Our provider token (pt) from App Store Connect. An App Store link gets the App Store
 // label only when it is set. docs/app-store-reporting.md says how Apple reports labels.
