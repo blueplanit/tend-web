@@ -133,7 +133,7 @@ export const DEFAULT_LANDING_COPY: LandingCopy = {
 
   beta: {
     heading: "The beta is coming soon",
-    body: "We are building Tend now. The beta opens soon on Android and iPhone. The app can change during the beta, and your feedback shapes it.",
+    body: "We are building Tend now. The beta opens soon on Android and iPhone. Join the waitlist and we will email you when it opens. The app can change during the beta, and your feedback shapes it.",
     feedback: "Questions or ideas? Email us at",
     comingSoonNotice:
       "The beta is not open yet. We will add the install links on this page soon.",
@@ -145,7 +145,7 @@ export const DEFAULT_LANDING_COPY: LandingCopy = {
       {
         question: "When can I try Tend?",
         answer:
-          "The beta opens soon on Android and iPhone. The install links will appear on this page.",
+          "The beta opens soon on Android and iPhone. Join the waitlist and we will email you when your platform opens.",
       },
       {
         question: "What does Tend cost?",

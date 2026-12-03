@@ -6,7 +6,7 @@ import { safely } from "./safely";
 // One event, two names: Amplitude uses Title Case, GA4 uses snake_case.
 // Each tool adds the attribution fields to every event. See ./attribution.ts.
 export const EVENTS = {
-  // A click on a beta button that has no link yet. It measures demand only.
+  // A click on a "Coming soon" button: no store link and no Waitlist. It measures demand only.
   betaButtonClicked: {
     amplitude: "Beta Button Clicked",
     ga: "beta_button_click",
@@ -17,9 +17,16 @@ export const EVENTS = {
     amplitude: "Store Clicked",
     ga: "store_click",
   },
+  // A click that opens the Waitlist in a new tab. The site cannot see a submit.
+  waitlistClicked: {
+    amplitude: "Waitlist Clicked",
+    ga: "waitlist_click",
+  },
 } as const;
 
-type EventProperties = Record<string, string | number | boolean>;
+export type EventKey = keyof typeof EVENTS;
+
+export type EventProperties = Record<string, string | number | boolean>;
 
 // Sends one event to Amplitude and to GA4. Each tool is off when its key is missing.
 // current_page is the page of the click. The landing pages are attribution fields.

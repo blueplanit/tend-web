@@ -80,6 +80,10 @@ _Avoid_: store type, target
 
 The `platform` event property is different. It holds `android` or `ios`.
 
+**Waitlist**:
+The Google Form where a visitor leaves an email to hear when the beta opens on their platform. Its responses go to the Waitlist Sheet, a Google Sheet. A beta button opens it until its platform has a store link.
+_Avoid_: signup list, mailing list, newsletter
+
 ## Legal
 
 **Privacy policy**:
