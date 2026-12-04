@@ -9,8 +9,8 @@ const container = "mx-auto w-full max-w-6xl px-4 sm:px-6";
 const sectionHeading =
   "font-display text-3xl font-semibold tracking-tight text-balance sm:text-4xl";
 
-// betaHref is the target of the "Get the beta" link. The default opens the home page beta section.
-// A page with its own beta buttons links to them, so the reader stays on that page.
+// betaHref is the href of the "Get the beta" link. The default opens the home page beta section.
+// A page with its own beta buttons links to them. The reader then stays on that page.
 export function SiteHeader({
   nav,
   betaHref = "/#beta",
@@ -58,7 +58,7 @@ export function Hero({
   return (
     <section
       id="top"
-      className={`${container} grid items-center gap-10 pt-10 pb-16 md:grid-cols-2 md:gap-14 md:pt-20 md:pb-24`}
+      className={`${container} scroll-mt-20 grid items-center gap-10 pt-10 pb-16 md:grid-cols-2 md:gap-14 md:pt-20 md:pb-24`}
     >
       <div>
         <p className="inline-flex rounded-full bg-warm px-3 py-1 text-sm font-bold">

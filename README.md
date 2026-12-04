@@ -214,7 +214,7 @@ A Keyword Page presents Tend for one search phrase at `/app/<slug>`. An agent dr
 - **Publish:** within seconds, the page is live at `/app/<slug>` and in `sitemap.xml`.
 - **Unpublish, archive or delete:** within seconds, the URL returns 404, and the page leaves `sitemap.xml`.
 - **Invalid copy JSON:** the webhook answers 422. Contentful cannot check the JSON, so the entry stays published. After the next deploy or listing refresh, its URL returns 404. Fix the entry at once.
-- **Beta buttons:** both send `location` `keyword_page`. A page with no `beta` section has its beta buttons in the hero only. The header "Get the beta" link goes to the beta buttons on the same page.
+- **Beta buttons:** both send `location` `keyword_page`. A page with no `beta` section has its beta buttons in the hero only. The header "Get the beta" link goes to the beta buttons on the same page. The header FAQ link goes to the FAQ on the same page.
 - **Last reviewed:** the same rule as for a Blog Post. The page ends with the "Last reviewed" line and the Education note.
 
 ### Before the first deploy of the Keyword Page code

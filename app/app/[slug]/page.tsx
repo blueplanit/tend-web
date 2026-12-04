@@ -53,13 +53,18 @@ export default async function KeywordPagePage({ params }: PageProps<"/app/[slug]
   // home page's notice.
   const comingSoonNotice = (copy.beta ?? site.beta).comingSoonNotice;
 
-  // The header "Get the beta" link goes to this page's beta buttons, not the home page.
-  // So each click carries the location keyword_page. With no beta section, the link goes to the hero.
+  // The header "Get the beta" link goes to the beta buttons on this Keyword Page.
+  // The reader stays here. A beta button click then carries the location keyword_page.
+  // With no beta section, the link goes to the hero.
   const betaHref = copy.beta ? "#beta" : "#top";
+
+  // Each Keyword Page has its own FAQ section. The header FAQ link goes there, not to the home page.
+  // The other header links stay on the home page.
+  const nav = site.nav.map((item) => (item.href === "/#faq" ? { ...item, href: "#faq" } : item));
 
   return (
     <>
-      <SiteHeader nav={site.nav} betaHref={betaHref} />
+      <SiteHeader nav={nav} betaHref={betaHref} />
       <main className="flex-1">
         <Hero hero={copy.hero} comingSoonNotice={comingSoonNotice} betaLocation="keyword_page" />
         {copy.howItWorks && <HowItWorks howItWorks={copy.howItWorks} />}
