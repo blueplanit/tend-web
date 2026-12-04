@@ -1,0 +1,78 @@
+# ADR-0002: Blog Posts from Contentful
+
+**Status:** Accepted
+**Date:** 2026-12-04
+**Jira:** BP-1370
+**Issue:** #24
+
+## Context
+
+The Founders publish Blog Posts that answer debt questions. A Founder publishes a Blog Post in Contentful, with no deploy. An agent drafts it through the Management API. Only a Founder publishes.
+
+asv2-web runs a blog from Contentful under its ADR-0003. This repo ports that blog and does not design it again. Where asv2-web and ADR-0001 differ, this repo follows ADR-0001. This ADR records each difference and its reason.
+
+## Decisions
+
+### 1. A removal takes a Blog Post down
+
+This is an exception to ADR-0001 decision 4. The landing and legal pages always need their entry. A Blog Post does not. A 404 is the correct state of a removed Blog Post.
+
+The webhook handles `unpublish`, `archive` and `delete` for Blog Post entries. The payload holds no fields, so it names no slug. The webhook waits until the Delivery API no longer serves the entry, by entry ID. Then it expires the type tag and refreshes `/blog` and `/sitemap.xml` by path. The removed slug leaves the listing, so its URL returns 404 through the slug check.
+
+The webhook still ignores a removal of a landing or legal entry.
+
+### 2. Three cache tags
+
+ADR-0001 used one tag per entry and left the listing and type tags for the blog.
+
+| Tag | On | Expired by |
+|---|---|---|
+| `contentful:blogPost:<slug>` | The read of one Blog Post | A publish of that Blog Post |
+| `contentful:blogPost#listing` | The listing read | A publish of any Blog Post |
+| `contentful:blogPost` | Every Blog Post read | A removal of any Blog Post |
+
+A publish expires the listing tag, because a new or renamed slug changes the listing. The listing is also the slug check, so a new slug resolves at once. A renamed slug leaves the listing, so the old URL returns 404.
+
+asv2-web names its listing tag `contentful:blogPostASv2:index`. A post with the slug `index` then shares that tag. A slug cannot hold `#`, so the listing tag here cannot equal a post tag.
+
+### 3. The webhook refreshes the Blog index, Blog Post and sitemap routes by path
+
+ADR-0001 expires no path, because no metadata route read Contentful. The sitemap now reads the listing. A metadata route keeps its own route cache, so the webhook refreshes it by path, as asv2-web ADR-0003 decision 2 does.
+
+- A publish refreshes `/blog`, `/blog/<slug>` and `/sitemap.xml`.
+- A removal refreshes `/blog` and `/sitemap.xml`.
+
+### 4. An unknown slug costs no Contentful call
+
+As in asv2-web ADR-0003 decision 4, the post read first checks the slug against the cached listing. An unknown slug returns 404 and reads nothing from Contentful. Bots cannot spend the Delivery API quota with made-up URLs.
+
+### 5. Failures
+
+- A failed read throws, and the cache keeps nothing. Next.js keeps the last good page, the last good Blog index and the last good `sitemap.xml`. A cold build during a Contentful outage fails.
+- A missing post returns "not found", and the cache keeps that answer, as in asv2-web ADR-0003 decision 7.
+- An invalid entry in the listing is left out and logged. Its URL returns 404, and the other Blog Posts stay live. Contentful validations block most invalid entries before a publish.
+- An invalid full post throws, as a legal document does.
+
+### 6. Rendering with Cache Components
+
+- **`/blog/<slug>` sets `ensureStatic = "navigation"`.** Partial Prefetching otherwise serves the App Shell for an unlisted slug, with status 200. `notFound()` then streams in later. The setting makes the first visit wait for the complete render. An unknown slug then answers 404.
+- **A placeholder slug.** Cache Components rejects an empty `generateStaticParams`. With no Blog Posts, it returns the slug `_none`. That slug is not valid, so the slug check returns 404 with no Contentful call.
+- **The hidden blog.** With no published Blog Post, `/blog` returns 404 and the sitemap does not list the blog.
+
+### 7. Differences from asv2-web ADR-0003
+
+- **`"use cache"`, not `unstable_cache`.** `cacheComponents` is on for the whole app (ADR-0001), and Next.js rejects the old route settings. The `contentful` cache profile replaces `revalidate = 604800` and `force-static`.
+- **The `fetch` reader, not the SDK.** The Blog Post reads use this repo's Delivery API reader. It now reads a list of entries and resolves a linked image asset. A publish check reads the URL that the post page reads: the same slug lookup (ADR-0001).
+- **Markdown, not Rich Text.** The body uses the format of the agent's `post.md` draft. `react-markdown` renders it, as on the legal pages, with GitHub Flavored Markdown for tables. Raw HTML is never rendered.
+- **No `showInProduction`.** A publish makes a Blog Post live. There is no `showInProduction` field, no filter and no `isProd` cache key. Drafts stay invisible, because the Delivery API serves published entries only.
+- **The content type ID is `blogPost`.** The TendApp space serves this site only.
+- **A removal polls by entry ID.** This is an exception to ADR-0001 decision 7, which polls with the page reader's query. A removal payload holds no fields, so it names no slug and no lookup. The Contentful CDN can cache the entry-ID URL and the listing URL apart. We accept that risk. A stale listing keeps a removed Blog Post for up to 7 days. To fix it, publish the entry again, then unpublish it.
+- **ADR-0001 webhook rules.** The webhook uses the existing secret, `{ expire: 0 }`, an 8-second confirm window, 422 for an invalid entry and 409 for an invalid served version.
+
+## Consequences
+
+- If a Founder replaces a cover image and does not publish the Blog Post again, the site keeps the old image for up to 7 days. The webhook ignores Asset topics. Acting on them would let one deleted image expire every cached post.
+- A removal expires every Blog Post read. Each Blog Post then costs one Delivery API call on its next visit. At this publish volume, the cost is small.
+- Each deploy reads the listing once and each Blog Post once. This adds to the 3 calls per deploy in ADR-0001.
+- Run migration `006-blog-post.cjs` before the first deploy of this code. The Delivery API can reject a query for a content type that does not exist. The build then fails.
+- The blog has no header or footer link yet. Add one when the first Blog Post goes live.

@@ -11,6 +11,10 @@ const nextConfig: NextConfig = {
       expire: 60 * 60 * 24 * 365,
     },
   },
+  // Blog Post cover images come from Contentful's image host.
+  images: {
+    remotePatterns: [{ protocol: "https", hostname: "images.ctfassets.net" }],
+  },
   partialPrefetching: true,
   turbopack: {
     rules: {

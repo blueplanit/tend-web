@@ -18,10 +18,11 @@ npm test         # Vitest
 
 | Path | Holds |
 |---|---|
-| Contentful space TendApp | The live copy: the `landing` Page copy entry (JSON), and the `privacy` and `terms` Legal document entries (Markdown) |
-| `lib/landing-copy.ts`, `lib/legal-documents.ts` | Contentful reads, and the schema each entry must pass |
+| Contentful space TendApp | The live copy: the `landing` Page copy entry (JSON), the `privacy` and `terms` Legal document entries (Markdown), and the Blog Post entries (Markdown) |
+| `lib/landing-copy.ts`, `lib/legal-documents.ts`, `lib/blog-posts.ts` | Contentful reads, and the schema each entry must pass |
+| `app/blog/`, `components/blog/` | The Blog index and the Blog Post pages |
 | `lib/content.ts` | Default landing copy. The site shows it only when Contentful fails. |
-| `app/api/revalidate/route.ts` | The Contentful webhook. A publish reaches the site in seconds. |
+| `app/api/revalidate/route.ts` | The Contentful webhook. A publish reaches the site in seconds. A removed Blog Post leaves it in seconds. |
 | `contentful/` | Content model migrations and the seed script |
 | `lib/site.ts` | Site URL, feedback email, the beta install links and the Waitlist links |
 | `lib/beta-button.ts` | What each beta button does: store, Waitlist or "Coming soon" |
@@ -38,7 +39,7 @@ Contentful:
 
 | Variable | Where | Use | When it is missing |
 |---|---|---|---|
-| `CONTENTFUL_SPACE_ID` | Vercel Production and Preview, `.env.local` | The TendApp space ID | The landing page shows the default copy. The legal pages fail the build. |
+| `CONTENTFUL_SPACE_ID` | Vercel Production and Preview, `.env.local` | The TendApp space ID | The landing page shows the default copy. The legal pages, the blog and the sitemap fail the build. |
 | `CONTENTFUL_DELIVERY_TOKEN` | Vercel Production and Preview, `.env.local` | Delivery API token, from Settings → API keys | The same as `CONTENTFUL_SPACE_ID` |
 | `CONTENTFUL_REVALIDATE_SECRET` | Vercel Production, `.env.local` | The webhook sends it in the `x-revalidate-secret` header. | The webhook answers 401. A publish reaches the site only after the 7-day backstop. |
 | `CONTENTFUL_MANAGEMENT_TOKEN` | `.env.local` only. Never in Vercel. | Personal management token for the `contentful:*` scripts | The scripts stop. The site is not affected. |
@@ -122,7 +123,7 @@ A new page section or a new field needs a code change and a deploy.
 
 Contentful always accepts the publish. The webhook decides if the site uses it.
 
-1. Reload the live site. A valid publish shows on the next page load.
+1. Reload the live site. A valid publish shows on the next page load. The same steps apply to a Blog Post.
 2. If your change is not there, open Settings → Webhooks → "tend-web revalidate (production)" → Activity log.
 3. Open the newest call. Its response body names the error.
 4. Do one of these at once:
@@ -133,9 +134,9 @@ Contentful always accepts the publish. The webhook decides if the site uses it.
 
 | Status | Response body | Meaning |
 |---|---|---|
-| 200 | `"revalidated": true` | The site uses the new copy. |
-| 200 | `"revalidated": false` | The change does not affect the site, for example an entry no page reads. |
-| 422 | `"error": …` | The published entry is invalid: landing JSON or a legal document. The site keeps its cached copy. |
+| 200 | `"revalidated": true` | The site uses the new copy. `tags` and `paths` list what expired. |
+| 200 | `"revalidated": false` | The change does not affect the site, for example an entry no page reads, an image, or a removed landing or legal entry. |
+| 422 | `"error": …` | The published entry is invalid: landing JSON, a legal document or a Blog Post. The site keeps its cached copy. |
 | 409 | `"error": …` | A later, invalid publish replaced a valid one. The site keeps its cached copy. |
 | 400 | `"error": …` | The call is not a Contentful entry. Check the webhook settings. |
 | 401 | `"error": …` | The secret in Vercel and the webhook differ. |
@@ -143,12 +144,34 @@ Contentful always accepts the publish. The webhook decides if the site uses it.
 
 **Why step 4 is urgent:** an invalid entry stays the published version. The site keeps its cached copy only until the next rebuild. A deploy or the 7-day backstop then reads the invalid entry. The landing page then shows the default copy from `lib/content.ts`. A legal page then fails the build, and Vercel keeps the last deploy. Nothing alerts a Founder to a 422 or 409.
 
+## Blog Posts
+
+A Blog Post is a Blog Post entry in Contentful, with a Markdown body. Each field's help text gives its rule. An agent drafts a Blog Post. Only a Founder publishes it.
+
+- **Publish:** within seconds, the Blog Post is live at `/blog/<slug>`, on the Blog index at `/blog` and in `sitemap.xml`.
+- **Unpublish, archive or delete:** within seconds, the Blog Post URL returns 404, and the Blog Post leaves the Blog index and `sitemap.xml`.
+- **Change the slug:** the old URL returns 404 at once. Only the new URL is live.
+- **Replace the cover image:** publish the Blog Post again. The site ignores a change to an image alone.
+
+Until a Founder publishes the first Blog Post, the Blog index is hidden: `/blog` returns 404, and the sitemap does not list it. The site has no link to the Blog index yet. Add one when the first Blog Post goes live.
+
+The Never-unpublish rule in [After you publish](#after-you-publish) is for the `landing` entry and the Legal document entries only. A Blog Post is safe to unpublish.
+
+### One-time setup
+
+Do these steps once, in this order, before the first deploy of the blog code:
+
+1. Run the migration: `npm run contentful:migrate -- contentful/migrations/006-blog-post.cjs`. Without the Blog Post content type, the build can fail.
+2. Open Settings → Webhooks → "tend-web revalidate (production)". Under Triggers, keep Entry Publish on. Turn on Entry Unpublish, Entry Archive and Entry Delete. Without them, a removed Blog Post stays live for up to 7 days.
+3. Deploy.
+4. Check: publish a "Test post" entry. Check `/blog`, the Blog Post and `/sitemap.xml`. Unpublish it. Check that the Blog Post returns 404 and that `/blog` returns 404 again. Delete the entry.
+
 ## Change the content model
 
-Add a file to `contentful/migrations/`. Give it the next free number, for example `006-add-field.cjs`. Then run it once:
+Add a file to `contentful/migrations/`. Give it the next free number, for example `007-add-field.cjs`. Then run it once:
 
 ```bash
-npm run contentful:migrate -- contentful/migrations/006-add-field.cjs
+npm run contentful:migrate -- contentful/migrations/007-add-field.cjs
 ```
 
 Contentful does not record which migrations ran. Run each file once only.
