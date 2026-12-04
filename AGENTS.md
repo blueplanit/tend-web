@@ -22,6 +22,10 @@ These rules apply to all user-facing copy: page text, alt text, metadata and ima
 - Each product fact comes from the prototype. Check it against the current app before you push.
 - The live copy lives in Contentful (space TendApp). These rules apply there too. `lib/content.ts` holds the default landing copy only. See `docs/adr/0001-contentful-content.md`.
 
+## Browser QA
+
+When a check needs a real browser, use the Chrome DevTools MCP (`chrome-devtools`) first. Use the Claude in Chrome extension only as a backup, when the DevTools MCP fails or cannot do the check.
+
 ## Agent skills
 
 ### Issue tracker
