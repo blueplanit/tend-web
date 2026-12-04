@@ -44,7 +44,6 @@ const LOCALE = "en-US";
 
 const ENTRY_ENTITY = "Entry";
 const BLOG_INDEX_PATH = "/blog";
-const SITEMAP_PATH = "/sitemap.xml";
 const PUBLISH_ACTION = "publish";
 const REMOVAL_ACTIONS = ["unpublish", "archive", "delete"];
 
@@ -157,7 +156,7 @@ async function handleRemoval(body: unknown, action: string) {
 
   // The payload names no slug, so the type tag expires every Blog Post read.
   // The removed slug leaves the listing, and its URL then returns 404.
-  return expire({ tags: [BLOG_POST_TYPE_TAG], paths: [BLOG_INDEX_PATH, SITEMAP_PATH] });
+  return expire({ tags: [BLOG_POST_TYPE_TAG], paths: [BLOG_INDEX_PATH] });
 }
 
 function isAuthorized(request: Request) {
@@ -198,10 +197,10 @@ function resolveTarget(contentType: string, fields: Record<string, unknown>): Ta
     }
     const { slug } = post.data;
     // The listing tag also expires a renamed slug: the old slug leaves the listing.
-    // The sitemap keeps its own route cache, so the webhook refreshes it by path.
+    // The sitemap renders on each request, so the listing tag reaches it too.
     return {
       tags: [blogPostTag(slug), BLOG_LISTING_TAG],
-      paths: [BLOG_INDEX_PATH, blogPostPath(slug), SITEMAP_PATH],
+      paths: [BLOG_INDEX_PATH, blogPostPath(slug)],
       lookup: blogPostLookup(slug),
     };
   }

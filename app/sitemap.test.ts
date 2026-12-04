@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { deploymentEnv, importWithEnv } from "@/lib/test-utils/import-with-env";
 
-// The sitemap reads the Blog Post listing. Outside Next.js the cache functions do nothing.
+// The sitemap reads the Blog Post listing. Outside Next.js the cache functions and
+// connection() do nothing.
 vi.mock("next/cache", () => ({ cacheTag: vi.fn(), cacheLife: vi.fn() }));
+vi.mock("next/server", () => ({ connection: vi.fn(async () => {}) }));
 
 // The Delivery API is faked at the HTTP level.
 function deliveryApiServes(items: unknown[], status = 200) {
@@ -68,7 +70,7 @@ describe("sitemap", () => {
     expect(entries.at(-2)?.lastModified).toEqual(new Date("2026-12-03T09:00:00Z"));
   });
 
-  it("throws when the listing read fails, so Next.js keeps the last good sitemap", async () => {
+  it("throws when the listing read fails, so no empty sitemap is served", async () => {
     deliveryApiServes([], 500);
     const sitemap = await loadSitemap();
 

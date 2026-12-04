@@ -107,7 +107,7 @@ describe("a Blog Post publish", () => {
     expect(response.status).toBe(200);
     expect(expired()).toEqual({
       tags: ["contentful:blogPost:how-interest-grows", "contentful:blogPost#listing"],
-      paths: ["/blog", "/blog/how-interest-grows", "/sitemap.xml"],
+      paths: ["/blog", "/blog/how-interest-grows"],
     });
     expect(vi.mocked(revalidateTag).mock.calls[0][1]).toEqual({ expire: 0 });
     // The webhook checks the URL that the post page reads.
@@ -134,7 +134,7 @@ describe("a Blog Post publish", () => {
 
 describe("a Blog Post removal", () => {
   it.each(["unpublish", "archive", "delete"])(
-    "%s expires the type tag, /blog and /sitemap.xml once the entry is gone",
+    "%s expires the type tag and refreshes /blog once the entry is gone",
     async (action) => {
       const urls = deliveryApi(() => ({ items: [] }));
 
@@ -144,7 +144,7 @@ describe("a Blog Post removal", () => {
       expect(response.status).toBe(200);
       expect(expired()).toEqual({
         tags: ["contentful:blogPost"],
-        paths: ["/blog", "/sitemap.xml"],
+        paths: ["/blog"],
       });
       expect(urls[0].searchParams.get("sys.id")).toBe("post-1");
     },

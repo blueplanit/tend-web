@@ -1,12 +1,16 @@
 import type { MetadataRoute } from "next";
+import { connection } from "next/server";
 import { blogPostPath, getBlogPostSummaries } from "@/lib/blog-posts";
 import { SITE_URL } from "@/lib/site";
 
 // Add each new page here. The Blog index and the Blog Posts come from the cached
-// listing. The webhook refreshes /sitemap.xml by path when a Blog Post changes.
-// A failed read throws, so Next.js keeps the last good sitemap.xml.
+// listing. The sitemap renders on each request, so it shows the listing the webhook
+// last expired. On Vercel, a prerendered sitemap ignored the webhook (issue #27).
+// A request costs no Contentful call while the listing is cached.
+// A failed read throws, so the request fails and no empty sitemap is served.
 // See docs/adr/0002-blog-posts.md.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  await connection();
   const posts = await getBlogPostSummaries();
 
   const pages: MetadataRoute.Sitemap = [

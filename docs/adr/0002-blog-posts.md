@@ -17,7 +17,7 @@ asv2-web runs a blog from Contentful under its ADR-0003. This repo ports that bl
 
 This is an exception to ADR-0001 decision 4. The landing and legal pages always need their entry. A Blog Post does not. A 404 is the correct state of a removed Blog Post.
 
-The webhook handles `unpublish`, `archive` and `delete` for Blog Post entries. The payload holds no fields, so it names no slug. The webhook waits until the Delivery API no longer serves the entry, by entry ID. Then it expires the type tag and refreshes `/blog` and `/sitemap.xml` by path. The removed slug leaves the listing, so its URL returns 404 through the slug check.
+The webhook handles `unpublish`, `archive` and `delete` for Blog Post entries. The payload holds no fields, so it names no slug. The webhook waits until the Delivery API no longer serves the entry, by entry ID. Then it expires the type tag and refreshes `/blog` by path. The removed slug leaves the listing, so its URL returns 404 through the slug check.
 
 The webhook still ignores a removal of a landing or legal entry.
 
@@ -35,12 +35,18 @@ A publish expires the listing tag, because a new or renamed slug changes the lis
 
 asv2-web names its listing tag `contentful:blogPostASv2:index`. A post with the slug `index` then shares that tag. A slug cannot hold `#`, so the listing tag here cannot equal a post tag.
 
-### 3. The webhook refreshes the Blog index, Blog Post and sitemap routes by path
+### 3. The sitemap renders on each request
 
-ADR-0001 expires no path, because no metadata route read Contentful. The sitemap now reads the listing. A metadata route keeps its own route cache, so the webhook refreshes it by path, as asv2-web ADR-0003 decision 2 does.
+ADR-0001 used no expiry by path, because no metadata route read Contentful. The sitemap now reads the listing.
 
-- A publish refreshes `/blog`, `/blog/<slug>` and `/sitemap.xml`.
-- A removal refreshes `/blog` and `/sitemap.xml`.
+asv2-web ADR-0003 decision 2 refreshes the sitemap by path. We did that first. On Vercel, the prerendered `sitemap.xml` ignored both the path refresh and the listing tag. It kept the copy from the deploy (#27).
+
+So the sitemap calls `connection()` and renders on each request. It reads the cached listing, so a request costs no Contentful call. The webhook expires the listing tag, and the next request shows the change.
+
+The webhook still refreshes the Blog routes by path:
+
+- A publish refreshes `/blog` and `/blog/<slug>`.
+- A removal refreshes `/blog`.
 
 ### 4. An unknown slug costs no Contentful call
 
@@ -48,7 +54,8 @@ As in asv2-web ADR-0003 decision 4, the post read first checks the slug against 
 
 ### 5. Failures
 
-- A failed read throws, and the cache keeps nothing. Next.js keeps the last good page, the last good Blog index and the last good `sitemap.xml`. A cold build during a Contentful outage fails.
+- A failed read throws, and the cache keeps nothing. Next.js keeps the last good page and the last good Blog index. A cold build during a Contentful outage fails.
+- The sitemap has no route cache. If the listing read fails, the sitemap request fails, and no empty sitemap is served. This happens only while the listing cache is expired, such as just after a publish.
 - A missing post returns "not found", and the cache keeps that answer, as in asv2-web ADR-0003 decision 7.
 - An invalid entry in the listing is left out and logged. Its URL returns 404, and the other Blog Posts stay live. Contentful validations block most invalid entries before a publish.
 - An invalid full post throws, as a legal document does.
