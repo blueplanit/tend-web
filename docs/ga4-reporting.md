@@ -43,7 +43,7 @@ Do step 4 before the first local test. An Active filter is permanent. It never r
 | `latest_landing_page` | All | The page path of the latest touch |
 | `current_page` | Clicks | The page path of the click |
 | `platform` | Clicks | `android` or `ios` |
-| `location` | Clicks | The button position: `hero` or `beta_section` |
+| `location` | Clicks | The button position on the home page: `hero` or `beta_section`. Both buttons on a Keyword Page send `keyword_page` |
 | `destination` | `store_click` | The Destination: `play_store`, `testflight` or `app_store`. Missing when the link goes to another host |
 | `available` | `beta_button_click` | Always `false`. The button had no link yet |
 

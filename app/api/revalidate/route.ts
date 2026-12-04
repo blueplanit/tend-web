@@ -13,9 +13,18 @@ import {
   CONTENT_TYPES,
   findEntry,
   findEntryById,
+  type ContentType,
   type DeliveredEntry,
   type EntryLookup,
 } from "@/lib/contentful/delivery";
+import {
+  KEYWORD_PAGE_LISTING_TAG,
+  KEYWORD_PAGE_TYPE_TAG,
+  keywordPageLookup,
+  keywordPagePath,
+  keywordPageSchema,
+  keywordPageTag,
+} from "@/lib/keyword-pages";
 import {
   LANDING_LOOKUP,
   LANDING_PAGE_KEY,
@@ -31,9 +40,10 @@ import { legalDocumentSchema, legalLookup, legalTag } from "@/lib/legal-document
 // rebuilds the page. Invalid content expires nothing: 422 when the published content
 // is invalid, 409 when the served version is.
 //
-// Unpublish, archive and delete: only a Blog Post leaves the site. The route waits
-// until the Delivery API stops serving it, then expires every Blog Post read.
-// The landing and legal pages ignore a removal, so the site never loses those pages.
+// Unpublish, archive and delete: only a Blog Post or a Keyword Page leaves the site.
+// The route waits until the Delivery API stops serving it, then expires every read of
+// its content type. The landing and legal pages ignore a removal, so the site never
+// loses those pages.
 //
 // Asset topics are ignored. Acting on them would let one deleted image expire every post.
 // See docs/adr/0001-contentful-content.md, docs/adr/0002-blog-posts.md and asv2-web docs/adr/0003.
@@ -46,6 +56,16 @@ const ENTRY_ENTITY = "Entry";
 const BLOG_INDEX_PATH = "/blog";
 const PUBLISH_ACTION = "publish";
 const REMOVAL_ACTIONS = ["unpublish", "archive", "delete"];
+
+// The content types that a removal takes off the site, and what the removal expires.
+// The payload names no slug, so the type tag expires every read of the content type.
+// The removed slug leaves the listing, and its URL then returns 404.
+// The sitemap renders on each request, so the type tag reaches it too. See ADR-0002 decision 3.
+const REMOVABLE: Partial<Record<string, Expiry>> = {
+  [CONTENT_TYPES.blogPost]: { tags: [BLOG_POST_TYPE_TAG], paths: [BLOG_INDEX_PATH] },
+  // No Keyword Page index exists, so no path needs a refresh.
+  [CONTENT_TYPES.keywordPage]: { tags: [KEYWORD_PAGE_TYPE_TAG], paths: [] },
+};
 
 // Contentful accepts a change before its Delivery API serves it. A visit inside
 // that lag would refill the cache with the old version for the whole backstop window.
@@ -141,22 +161,21 @@ async function handleRemoval(body: unknown, action: string) {
   const contentType = parsed.data.sys.contentType.sys.id;
 
   // The landing and legal pages always need their entry. See ADR-0001 decision 4.
-  if (contentType !== CONTENT_TYPES.blogPost) {
+  const expiry = REMOVABLE[contentType];
+  if (!expiry) {
     return ignored(`A ${action} of content type "${contentType}" changes nothing on the site.`);
   }
 
-  // The payload names no slug, so the webhook cannot use the post read's lookup.
+  // The payload names no slug, so the webhook cannot use the page read's lookup.
   // It polls by entry ID. See docs/adr/0002-blog-posts.md, decision 7.
   const removed = await waitUntilServed(
     `${contentType} ${id}`,
-    (signal) => findEntryById(CONTENT_TYPES.blogPost, id, signal),
+    (signal) => findEntryById(contentType as ContentType, id, signal),
     (entry) => entry === null,
   );
   if (!removed) return unconfirmed();
 
-  // The payload names no slug, so the type tag expires every Blog Post read.
-  // The removed slug leaves the listing, and its URL then returns 404.
-  return expire({ tags: [BLOG_POST_TYPE_TAG], paths: [BLOG_INDEX_PATH] });
+  return expire(expiry);
 }
 
 function isAuthorized(request: Request) {
@@ -202,6 +221,20 @@ function resolveTarget(contentType: string, fields: Record<string, unknown>): Ta
       tags: [blogPostTag(slug), BLOG_LISTING_TAG],
       paths: [BLOG_INDEX_PATH, blogPostPath(slug)],
       lookup: blogPostLookup(slug),
+    };
+  }
+
+  if (contentType === CONTENT_TYPES.keywordPage) {
+    const page = keywordPageSchema.safeParse(fields);
+    if (!page.success) {
+      return { reject: `The Keyword Page is invalid:\n${z.prettifyError(page.error)}` };
+    }
+    const { slug } = page.data;
+    // The listing tag also expires a renamed slug, and it reaches the sitemap.
+    return {
+      tags: [keywordPageTag(slug), KEYWORD_PAGE_LISTING_TAG],
+      paths: [keywordPagePath(slug)],
+      lookup: keywordPageLookup(slug),
     };
   }
 

@@ -11,6 +11,7 @@ import {
   type DeliveredEntry,
   type EntryLookup,
 } from "./contentful/delivery";
+import { contentfulDate, slugSchema } from "./contentful/fields";
 import { AUTHOR_NAMES, type AuthorName } from "./authors";
 import { pageMetadata } from "./metadata";
 
@@ -34,21 +35,11 @@ export function blogPostLookup(slug: string): EntryLookup {
   return { contentType: CONTENT_TYPES.blogPost, field: "slug", value: slug };
 }
 
-// Lowercase letters and digits, in words joined by single hyphens.
-// contentful/migrations/006-blog-post.cjs sets the same rule in Contentful.
-export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-
 const text = z.string().trim().min(1);
-
-// Contentful stores a date-only field as YYYY-MM-DD. A value can also carry a time.
-const contentfulDate = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}/)
-  .transform((value) => value.slice(0, 10));
 
 export const blogPostSchema = z.object({
   title: text,
-  slug: z.string().regex(SLUG_PATTERN, "Use lowercase letters, digits and single hyphens."),
+  slug: slugSchema,
   excerpt: text.max(160),
   publishDate: contentfulDate,
   body: text, // Markdown

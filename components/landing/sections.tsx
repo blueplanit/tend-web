@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import type { BetaButtonLocation } from "@/lib/beta-button";
 import type { LandingCopy } from "@/lib/landing-copy";
 import { COMPANY_NAME, FEEDBACK_EMAIL } from "@/lib/site";
 import { BetaButtons } from "./beta-buttons";
@@ -8,7 +9,15 @@ const container = "mx-auto w-full max-w-6xl px-4 sm:px-6";
 const sectionHeading =
   "font-display text-3xl font-semibold tracking-tight text-balance sm:text-4xl";
 
-export function SiteHeader({ nav }: { nav: LandingCopy["nav"] }) {
+// betaHref is the href of the "Get the beta" link. The default opens the home page beta section.
+// A page with its own beta buttons links to them. The reader then stays on that page.
+export function SiteHeader({
+  nav,
+  betaHref = "/#beta",
+}: {
+  nav: LandingCopy["nav"];
+  betaHref?: string;
+}) {
   return (
     <header className="sticky top-0 z-20 border-b border-ink/5 bg-mist/90 backdrop-blur">
       <div className={`${container} flex items-center justify-between gap-4 py-3`}>
@@ -27,7 +36,7 @@ export function SiteHeader({ nav }: { nav: LandingCopy["nav"] }) {
           ))}
         </nav>
         <Link
-          href="/#beta"
+          href={betaHref}
           className="rounded-full bg-leaf px-4 py-2 text-sm font-bold text-white hover:bg-leaf-dark"
         >
           Get the beta
@@ -37,11 +46,19 @@ export function SiteHeader({ nav }: { nav: LandingCopy["nav"] }) {
   );
 }
 
-export function Hero({ hero, comingSoonNotice }: { hero: LandingCopy["hero"]; comingSoonNotice: string }) {
+export function Hero({
+  hero,
+  comingSoonNotice,
+  betaLocation = "hero",
+}: {
+  hero: LandingCopy["hero"];
+  comingSoonNotice: string;
+  betaLocation?: BetaButtonLocation;
+}) {
   return (
     <section
       id="top"
-      className={`${container} grid items-center gap-10 pt-10 pb-16 md:grid-cols-2 md:gap-14 md:pt-20 md:pb-24`}
+      className={`${container} scroll-mt-20 grid items-center gap-10 pt-10 pb-16 md:grid-cols-2 md:gap-14 md:pt-20 md:pb-24`}
     >
       <div>
         <p className="inline-flex rounded-full bg-warm px-3 py-1 text-sm font-bold">
@@ -52,7 +69,7 @@ export function Hero({ hero, comingSoonNotice }: { hero: LandingCopy["hero"]; co
         </h1>
         <p className="mt-5 max-w-xl text-lg text-muted sm:text-xl">{hero.subhead}</p>
         <div className="mt-8">
-          <BetaButtons location="hero" comingSoonNotice={comingSoonNotice} />
+          <BetaButtons location={betaLocation} comingSoonNotice={comingSoonNotice} />
         </div>
       </div>
 
@@ -198,7 +215,13 @@ export function WhoFor({ whoFor }: { whoFor: LandingCopy["whoFor"] }) {
   );
 }
 
-export function Beta({ beta }: { beta: LandingCopy["beta"] }) {
+export function Beta({
+  beta,
+  betaLocation = "beta_section",
+}: {
+  beta: LandingCopy["beta"];
+  betaLocation?: BetaButtonLocation;
+}) {
   return (
     <section id="beta" className="scroll-mt-20 px-4 sm:px-6">
       <div className="mx-auto grid max-w-6xl items-center gap-8 overflow-hidden rounded-[2.5rem] bg-leaf px-6 py-12 text-white sm:px-12 md:grid-cols-[1fr_auto] md:py-16">
@@ -206,7 +229,7 @@ export function Beta({ beta }: { beta: LandingCopy["beta"] }) {
           <h2 className={sectionHeading}>{beta.heading}</h2>
           <p className="mt-4 max-w-2xl text-lg text-white/90">{beta.body}</p>
           <div className="mt-8">
-            <BetaButtons location="beta_section" tone="dark" comingSoonNotice={beta.comingSoonNotice} />
+            <BetaButtons location={betaLocation} tone="dark" comingSoonNotice={beta.comingSoonNotice} />
           </div>
           <p className="text-white/90">
             {beta.feedback}{" "}

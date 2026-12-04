@@ -18,11 +18,12 @@ npm test         # Vitest
 
 | Path | Holds |
 |---|---|
-| Contentful space TendApp | The live copy: the `landing` Page copy entry (JSON), the `privacy` and `terms` Legal document entries (Markdown), and the Blog Post entries (Markdown) |
-| `lib/landing-copy.ts`, `lib/legal-documents.ts`, `lib/blog-posts.ts` | Contentful reads, and the schema each entry must pass |
+| Contentful space TendApp | The live copy: the `landing` Page copy entry (JSON), the `privacy` and `terms` Legal document entries (Markdown), the Blog Post entries (Markdown) and the Keyword Page entries (JSON) |
+| `lib/landing-copy.ts`, `lib/legal-documents.ts`, `lib/blog-posts.ts`, `lib/keyword-pages.ts` | Contentful reads, and the schema each entry must pass |
 | `app/blog/`, `components/blog/` | The Blog index and the Blog Post pages |
+| `app/app/[slug]/` | The Keyword Pages |
 | `lib/content.ts` | Default landing copy. The site shows it only when Contentful fails. |
-| `app/api/revalidate/route.ts` | The Contentful webhook. A publish reaches the site in seconds. A removed Blog Post leaves it in seconds. |
+| `app/api/revalidate/route.ts` | The Contentful webhook. A publish reaches the site in seconds. A removed Blog Post or Keyword Page leaves it in seconds. |
 | `contentful/` | Content model migrations and the seed script |
 | `lib/site.ts` | Site URL, feedback email, the beta install links and the Waitlist links |
 | `lib/beta-button.ts` | What each beta button does: store, Waitlist or "Coming soon" |
@@ -136,7 +137,7 @@ Contentful always accepts the publish. The webhook decides if the site uses it.
 |---|---|---|
 | 200 | `"revalidated": true` | The site uses the new copy. `tags` and `paths` list what expired. |
 | 200 | `"revalidated": false` | The change does not affect the site, for example an entry no page reads, an image, or a removed landing or legal entry. |
-| 422 | `"error": …` | The published entry is invalid: landing JSON, a legal document or a Blog Post. The site keeps its cached copy. |
+| 422 | `"error": …` | The published entry is invalid: landing JSON, a legal document, a Blog Post or a Keyword Page. The site keeps its cached copy. |
 | 409 | `"error": …` | A later, invalid publish replaced a valid one. The site keeps its cached copy. |
 | 400 | `"error": …` | The call is not a Contentful entry. Check the webhook settings. |
 | 401 | `"error": …` | The secret in Vercel and the webhook differ. |
@@ -201,12 +202,36 @@ Do these steps once, in this order. Steps 1 and 2 are done for the TendApp space
 2. Choose an Author for each published Blog Post, and publish it again. After the deploy, the site leaves out a Blog Post with no Author, and its URL returns 404.
 3. Deploy.
 
+## Keyword Pages
+
+A Keyword Page presents Tend for one search phrase at `/app/<slug>`. An agent drafts a Keyword Page. Only a Founder publishes it. To add one:
+
+1. Create a Keyword Page entry in Contentful.
+2. Write its copy JSON. The schema is `keywordPageCopySchema` in `lib/keyword-pages.ts`.
+3. Publish it.
+
+- **Copy:** `meta`, `hero` and `faq` are required. `howItWorks`, `meetPippy`, `insideTheApp`, `whoFor` and `beta` are optional. Each section has the shape of the same key in the landing copy. The page shows the sections in the home page's order.
+- **Publish:** within seconds, the page is live at `/app/<slug>` and in `sitemap.xml`.
+- **Unpublish, archive or delete:** within seconds, the URL returns 404, and the page leaves `sitemap.xml`.
+- **Invalid copy JSON:** the webhook answers 422. Contentful cannot check the JSON, so the entry stays published. After the next deploy or listing refresh, its URL returns 404. Fix the entry at once.
+- **Beta buttons:** both send `location` `keyword_page`. A page with no `beta` section has its beta buttons in the hero only. The header "Get the beta" link goes to the beta buttons on the same page. The header FAQ link goes to the FAQ on the same page.
+- **Last reviewed:** the same rule as for a Blog Post. The page ends with the "Last reviewed" line and the Education note.
+
+### Before the first deploy of the Keyword Page code
+
+1. Run the migration: `npm run contentful:migrate -- contentful/migrations/008-keyword-page.cjs`. Without the Keyword Page content type, the build can fail.
+2. Open Settings → Webhooks → "tend-web revalidate (production)". Under Filters, add `keywordPage` to the content type filter. Without it, no Keyword Page change reaches the site.
+3. Deploy.
+4. Check: publish a "test-page" entry. Check `/app/test-page` and `/sitemap.xml`. Unpublish it. Check that `/app/test-page` returns 404. Delete the entry.
+
+Publish the first Keyword Page only after the move to the permanent domain (BP-1369).
+
 ## Change the content model
 
-Add a file to `contentful/migrations/`. Give it the next free number, for example `008-add-field.cjs`. Then run it once:
+Add a file to `contentful/migrations/`. Give it the next free number, for example `009-add-field.cjs`. Then run it once:
 
 ```bash
-npm run contentful:migrate -- contentful/migrations/008-add-field.cjs
+npm run contentful:migrate -- contentful/migrations/009-add-field.cjs
 ```
 
 Contentful does not record which migrations ran. Run each file once only.

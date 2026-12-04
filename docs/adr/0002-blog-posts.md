@@ -76,10 +76,29 @@ As in asv2-web ADR-0003 decision 4, the post read first checks the slug against 
 - **A removal polls by entry ID.** This is an exception to ADR-0001 decision 7, which polls with the page reader's query. A removal payload holds no fields, so it names no slug and no lookup. The Contentful CDN can cache the entry-ID URL and the listing URL apart. We accept that risk. A stale listing keeps a removed Blog Post for up to 7 days. To fix it, publish the entry again, then unpublish it.
 - **ADR-0001 webhook rules.** The webhook uses the existing secret, `{ expire: 0 }`, an 8-second confirm window, 422 for an invalid entry and 409 for an invalid served version.
 
+### 8. Keyword Pages use this design
+
+Issue #22 adds the Keyword Page: the `keywordPage` content type at `/app/<slug>`. Its copy is one JSON object. `keywordPageCopySchema` in `lib/keyword-pages.ts` checks it. The schema reuses the landing copy's section shapes.
+
+Decisions 1 to 7 apply to Keyword Pages as to Blog Posts. This includes the removal poll by entry ID and its stale-listing risk. The tags:
+
+| Tag | On | Expired by |
+|---|---|---|
+| `contentful:keywordPage:<slug>` | The read of one Keyword Page | A publish of that Keyword Page |
+| `contentful:keywordPage#listing` | The listing read | A publish of any Keyword Page |
+| `contentful:keywordPage` | Every Keyword Page read | A removal of any Keyword Page |
+
+The differences:
+
+- **No index page.** `/app` returns 404. A publish refreshes `/app/<slug>` by path. A removal refreshes no path.
+- **No sitemap path refresh.** Issue #22 asks for a refresh of `/sitemap.xml` by path. Decision 3 shows that the refresh does nothing on Vercel. The listing tag reaches the sitemap.
+- **The listing checks the copy.** Contentful cannot check a JSON field, so an invalid copy JSON can stay published after a 422. The listing reads the copy and leaves out an invalid page. Its URL then returns 404, and the sitemap and the build skip it. The cached listing holds summaries only.
+- **One structured data node.** Issue #22 names a `WebPage` and a `FAQPage`. A `FAQPage` is a type of `WebPage`, so one `FAQPage` node holds both. It sets `about` to the site's `MobileApplication`.
+
 ## Consequences
 
 - If a Founder replaces a cover image and does not publish the Blog Post again, the site keeps the old image for up to 7 days. The webhook ignores Asset topics. Acting on them would let one deleted image expire every cached post.
 - A removal expires every Blog Post read. Each Blog Post then costs one Delivery API call on its next visit. At this publish volume, the cost is small.
 - Each deploy reads the listing once and each Blog Post once. This adds to the 3 calls per deploy in ADR-0001.
-- Run migration `006-blog-post.cjs` before the first deploy of this code. The Delivery API can reject a query for a content type that does not exist. The build then fails.
+- Run migration `006-blog-post.cjs` before the first deploy of this code. Run `008-keyword-page.cjs` before the first deploy of the Keyword Page code. The Delivery API can reject a query for a content type that does not exist. The build then fails.
 - The blog has no header or footer link yet. Add one when the first Blog Post goes live.

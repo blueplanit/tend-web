@@ -1,22 +1,29 @@
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
 import { blogPostPath, getBlogPostSummaries } from "@/lib/blog-posts";
+import { getKeywordPageSummaries, keywordPagePath } from "@/lib/keyword-pages";
 import { SITE_URL } from "@/lib/site";
 
-// Add each new page here. The Blog index and the Blog Posts come from the cached
-// listing. The sitemap renders on each request, so it shows the listing the webhook
+// Add each new page here. The Keyword Pages, the Blog index and the Blog Posts come
+// from the cached listings. The sitemap renders on each request, so it shows the listing the webhook
 // last expired. On Vercel, a prerendered sitemap ignored the webhook (issue #27).
 // A request costs no Contentful call while the listing is cached.
 // A failed read throws, so the request fails and no empty sitemap is served.
 // See docs/adr/0002-blog-posts.md.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connection();
-  const posts = await getBlogPostSummaries();
+  const [posts, keywordPages] = await Promise.all([getBlogPostSummaries(), getKeywordPageSummaries()]);
 
   const pages: MetadataRoute.Sitemap = [
     { url: SITE_URL, changeFrequency: "weekly", priority: 1 },
     { url: `${SITE_URL}/privacy`, changeFrequency: "yearly", priority: 0.3 },
     { url: `${SITE_URL}/terms`, changeFrequency: "yearly", priority: 0.3 },
+    ...keywordPages.map((page) => ({
+      url: `${SITE_URL}${keywordPagePath(page.slug)}`,
+      lastModified: new Date(page.updatedAt),
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
+    })),
   ];
 
   // The blog stays hidden until the first Blog Post is published.
