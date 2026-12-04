@@ -3,7 +3,9 @@ import { deploymentEnv, importWithEnv } from "@/lib/test-utils/import-with-env";
 
 // next/font runs at build time only. The test needs only a class name.
 vi.mock("next/font/local", () => ({ default: () => ({ variable: "font" }) }));
-vi.mock("@/lib/landing-copy", () => ({
+// The layout's imports also read the copy schema, so the mock keeps the real exports.
+vi.mock("@/lib/landing-copy", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/landing-copy")>()),
   getLandingCopy: async () => ({
     copy: { meta: { title: "Home title", description: "Home description" } },
     source: "default",

@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import type { BetaButtonLocation } from "@/lib/beta-button";
 import type { LandingCopy } from "@/lib/landing-copy";
 import { COMPANY_NAME, FEEDBACK_EMAIL } from "@/lib/site";
 import { BetaButtons } from "./beta-buttons";
@@ -37,7 +38,15 @@ export function SiteHeader({ nav }: { nav: LandingCopy["nav"] }) {
   );
 }
 
-export function Hero({ hero, comingSoonNotice }: { hero: LandingCopy["hero"]; comingSoonNotice: string }) {
+export function Hero({
+  hero,
+  comingSoonNotice,
+  betaLocation = "hero",
+}: {
+  hero: LandingCopy["hero"];
+  comingSoonNotice: string;
+  betaLocation?: BetaButtonLocation;
+}) {
   return (
     <section
       id="top"
@@ -52,7 +61,7 @@ export function Hero({ hero, comingSoonNotice }: { hero: LandingCopy["hero"]; co
         </h1>
         <p className="mt-5 max-w-xl text-lg text-muted sm:text-xl">{hero.subhead}</p>
         <div className="mt-8">
-          <BetaButtons location="hero" comingSoonNotice={comingSoonNotice} />
+          <BetaButtons location={betaLocation} comingSoonNotice={comingSoonNotice} />
         </div>
       </div>
 
@@ -198,7 +207,13 @@ export function WhoFor({ whoFor }: { whoFor: LandingCopy["whoFor"] }) {
   );
 }
 
-export function Beta({ beta }: { beta: LandingCopy["beta"] }) {
+export function Beta({
+  beta,
+  betaLocation = "beta_section",
+}: {
+  beta: LandingCopy["beta"];
+  betaLocation?: BetaButtonLocation;
+}) {
   return (
     <section id="beta" className="scroll-mt-20 px-4 sm:px-6">
       <div className="mx-auto grid max-w-6xl items-center gap-8 overflow-hidden rounded-[2.5rem] bg-leaf px-6 py-12 text-white sm:px-12 md:grid-cols-[1fr_auto] md:py-16">
@@ -206,7 +221,7 @@ export function Beta({ beta }: { beta: LandingCopy["beta"] }) {
           <h2 className={sectionHeading}>{beta.heading}</h2>
           <p className="mt-4 max-w-2xl text-lg text-white/90">{beta.body}</p>
           <div className="mt-8">
-            <BetaButtons location="beta_section" tone="dark" comingSoonNotice={beta.comingSoonNotice} />
+            <BetaButtons location={betaLocation} tone="dark" comingSoonNotice={beta.comingSoonNotice} />
           </div>
           <p className="text-white/90">
             {beta.feedback}{" "}

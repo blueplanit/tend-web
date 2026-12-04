@@ -240,6 +240,87 @@ describe("a rejected Blog Post change", () => {
   });
 });
 
+const KEYWORD_PAGE_FIELDS = {
+  slug: "debt-tracker",
+  publishDate: "2026-12-02",
+  copy: {
+    meta: { title: "A debt tracker app", description: "Track each debt as a weed." },
+    hero: DEFAULT_LANDING_COPY.hero,
+    faq: DEFAULT_LANDING_COPY.faq,
+  },
+};
+
+describe("a Keyword Page publish", () => {
+  it("expires the page and the listing, and refreshes its path, once the Delivery API serves the version", async () => {
+    const urls = deliveryApi(() => ({ items: [servedEntry(KEYWORD_PAGE_FIELDS)] }));
+
+    const response = await POST(webhook("publish", entryPayload("keywordPage", KEYWORD_PAGE_FIELDS)));
+
+    expect(response.status).toBe(200);
+    expect(expired()).toEqual({
+      tags: ["contentful:keywordPage:debt-tracker", "contentful:keywordPage#listing"],
+      paths: ["/app/debt-tracker"],
+    });
+    // The webhook checks the URL that the page reads.
+    expect(urls[0].searchParams.get("content_type")).toBe("keywordPage");
+    expect(urls[0].searchParams.get("fields.slug")).toBe("debt-tracker");
+  });
+
+  it("answers 422 and expires nothing for invalid copy JSON", async () => {
+    const urls = deliveryApi(() => ({ items: [servedEntry(KEYWORD_PAGE_FIELDS)] }));
+    const noFaq: Record<string, unknown> = { ...KEYWORD_PAGE_FIELDS.copy };
+    delete noFaq.faq;
+
+    const response = await POST(
+      webhook("publish", entryPayload("keywordPage", { ...KEYWORD_PAGE_FIELDS, copy: noFaq })),
+    );
+
+    expect(response.status).toBe(422);
+    expect((await response.json()).error).toContain("faq");
+    expect(expired()).toEqual({ tags: [], paths: [] });
+    expect(urls).toHaveLength(0);
+  });
+
+  it("answers 409 and expires nothing when a newer invalid version is served", async () => {
+    deliveryApi(() => ({
+      items: [servedEntry({ ...KEYWORD_PAGE_FIELDS, slug: "Has Spaces" }, "2026-12-04T10:00:05.000Z")],
+    }));
+
+    const response = await POST(webhook("publish", entryPayload("keywordPage", KEYWORD_PAGE_FIELDS)));
+
+    expect(response.status).toBe(409);
+    expect(expired()).toEqual({ tags: [], paths: [] });
+  });
+});
+
+describe("a Keyword Page removal", () => {
+  it.each(["unpublish", "archive", "delete"])(
+    "%s expires the Keyword Page type tag once the entry is gone",
+    async (action) => {
+      const urls = deliveryApi(() => ({ items: [] }));
+
+      const response = await POST(webhook(action, entryPayload("keywordPage", undefined, { id: "kw-1" })));
+
+      expect(response.status).toBe(200);
+      expect(expired()).toEqual({ tags: ["contentful:keywordPage"], paths: [] });
+      expect(urls[0].searchParams.get("content_type")).toBe("keywordPage");
+      expect(urls[0].searchParams.get("sys.id")).toBe("kw-1");
+    },
+  );
+
+  it("answers 503 and expires nothing when the removed entry is still served after 8 seconds", async () => {
+    vi.useFakeTimers();
+    deliveryApi(() => ({ items: [servedEntry(KEYWORD_PAGE_FIELDS, PUBLISHED_AT, "kw-1")] }));
+
+    const pending = POST(webhook("unpublish", entryPayload("keywordPage", undefined, { id: "kw-1" })));
+    await vi.advanceTimersByTimeAsync(9000);
+    const response = await pending;
+
+    expect(response.status).toBe(503);
+    expect(expired()).toEqual({ tags: [], paths: [] });
+  });
+});
+
 describe("the webhook guard", () => {
   it.each(["publish", "unpublish", "delete", "archive"])(
     "ignores an Asset %s, with no Delivery API call",

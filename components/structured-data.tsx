@@ -1,7 +1,15 @@
 import type { BlogPost } from "@/lib/blog-posts";
+import type { KeywordPage } from "@/lib/keyword-pages";
 import type { Faq } from "@/lib/landing-copy";
 import { COMPANY_NAME, FEEDBACK_EMAIL, SITE_NAME, SITE_URL } from "@/lib/site";
-import { blogPostingJsonLd, ORGANIZATION_ID } from "@/lib/structured-data";
+import {
+  APP_ID,
+  blogPostingJsonLd,
+  faqMainEntity,
+  keywordPageJsonLd,
+  ORGANIZATION_ID,
+  WEBSITE_ID,
+} from "@/lib/structured-data";
 
 // JSON-LD tells search engines and AI assistants what the page describes.
 // The < escape blocks script injection through a string value.
@@ -30,7 +38,7 @@ export function SiteStructuredData({ description }: { description: string }) {
           },
           {
             "@type": "WebSite",
-            "@id": `${SITE_URL}/#website`,
+            "@id": WEBSITE_ID,
             name: SITE_NAME,
             url: SITE_URL,
             publisher: { "@id": ORGANIZATION_ID },
@@ -38,7 +46,7 @@ export function SiteStructuredData({ description }: { description: string }) {
           {
             // No "offers": the price is not set. Add it when it is.
             "@type": "MobileApplication",
-            "@id": `${SITE_URL}/#app`,
+            "@id": APP_ID,
             name: SITE_NAME,
             url: SITE_URL,
             operatingSystem: "Android, iOS",
@@ -58,11 +66,7 @@ export function FaqStructuredData({ items }: { items: readonly Faq[] }) {
       data={{
         "@context": "https://schema.org",
         "@type": "FAQPage",
-        mainEntity: items.map((item) => ({
-          "@type": "Question",
-          name: item.question,
-          acceptedAnswer: { "@type": "Answer", text: item.answer },
-        })),
+        mainEntity: faqMainEntity(items),
       }}
     />
   );
@@ -70,4 +74,8 @@ export function FaqStructuredData({ items }: { items: readonly Faq[] }) {
 
 export function BlogPostingStructuredData({ post }: { post: BlogPost }) {
   return <JsonLd data={blogPostingJsonLd(post)} />;
+}
+
+export function KeywordPageStructuredData({ page }: { page: KeywordPage }) {
+  return <JsonLd data={keywordPageJsonLd(page)} />;
 }
