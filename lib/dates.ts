@@ -8,3 +8,11 @@ export function formatDate(isoDate: string) {
     timeZone: "UTC",
   });
 }
+
+// The "Last reviewed" date of a search page: the day a Founder last checked the facts.
+// It falls back to the publish date. The visible line and dateModified both use it.
+export type ReviewDates = { publishDate: string; lastReviewed?: string };
+
+export function lastReviewedDate({ publishDate, lastReviewed }: ReviewDates) {
+  return lastReviewed || publishDate;
+}

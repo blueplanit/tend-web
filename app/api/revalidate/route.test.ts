@@ -37,6 +37,7 @@ const POST_FIELDS = {
   excerpt: "What daily interest is.",
   publishDate: "2026-12-02",
   body: "## Interest\n\nIt adds up every day.",
+  authorName: "The Tend team",
 };
 
 function servedEntry(fields: Record<string, unknown>, updatedAt = PUBLISHED_AT, id = "post-1") {
@@ -172,6 +173,31 @@ describe("a rejected Blog Post change", () => {
     const response = await POST(
       webhook("publish", entryPayload("blogPost", { ...POST_FIELDS, slug: "Has Spaces" })),
     );
+
+    expect(response.status).toBe(422);
+    expect(expired()).toEqual({ tags: [], paths: [] });
+    expect(urls).toHaveLength(0);
+  });
+
+  it("answers 422 and expires nothing for an Author name that is not on the allowed list", async () => {
+    const urls = deliveryApi(() => ({ items: [servedEntry(POST_FIELDS)] }));
+
+    const response = await POST(
+      webhook("publish", entryPayload("blogPost", { ...POST_FIELDS, authorName: "Jane Invented" })),
+    );
+
+    expect(response.status).toBe(422);
+    expect((await response.json()).error).toContain("authorName");
+    expect(expired()).toEqual({ tags: [], paths: [] });
+    expect(urls).toHaveLength(0);
+  });
+
+  it("answers 422 and expires nothing for a Blog Post with no Author name", async () => {
+    const urls = deliveryApi(() => ({ items: [servedEntry(POST_FIELDS)] }));
+    const noAuthor: Record<string, unknown> = { ...POST_FIELDS };
+    delete noAuthor.authorName;
+
+    const response = await POST(webhook("publish", entryPayload("blogPost", noAuthor)));
 
     expect(response.status).toBe(422);
     expect(expired()).toEqual({ tags: [], paths: [] });

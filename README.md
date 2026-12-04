@@ -168,12 +168,45 @@ Do these steps once, in this order, before the first deploy of the blog code. St
 3. Deploy.
 4. Check: publish a "Test post" entry. Check `/blog`, the Blog Post and `/sitemap.xml`. Unpublish it. Check that the Blog Post returns 404 and that `/blog` returns 404 again. Delete the entry.
 
+### Author and "Last reviewed"
+
+Each Blog Post shows a byline under its heading: the Author, the publish date and "Last reviewed <date>". The page ends with the Education note. Its wording is in `components/education-note.tsx`, not in Contentful. It matches the "Tend is not financial advice" section of the terms of use. Change both together.
+
+- **Author:** choose one from the list. Contentful and the webhook refuse a Blog Post with no Author, or with a name that is not on the list. "The Tend team" is the only name on the list now.
+- **Last reviewed:** set it only after a Founder checks the facts of the Blog Post. Do not set it after a typo fix. When it is empty, the page shows the publish date. The `dateModified` in the structured data uses the same date.
+
+### Add an Author
+
+An Author is a Founder, a pen name for a real Founder, or "The Tend team". Never an invented person.
+
+1. Add the name to `AUTHOR_NAMES` in `lib/authors.ts`.
+2. Add a migration that sets the full list. Give it the next free number:
+
+   ```js
+   module.exports = function (migration) {
+     migration
+       .editContentType("blogPost")
+       .editField("authorName")
+       .validations([{ in: ["The Tend team", "<new name>"], message: "Choose an Author from the list. A new name needs a migration." }]);
+   };
+   ```
+
+3. Deploy the code first. Then run the migration. If you run the migration first, the webhook refuses a Blog Post with the new name until the deploy.
+
+### Before the first deploy of the Author code
+
+Do these steps once, in this order. Steps 1 and 2 are done for the TendApp space (2026-12-04). It had no Blog Post entries.
+
+1. Run the migration: `npm run contentful:migrate -- contentful/migrations/007-blog-post-author.cjs`.
+2. Choose an Author for each published Blog Post, and publish it again. After the deploy, the site leaves out a Blog Post with no Author, and its URL returns 404.
+3. Deploy.
+
 ## Change the content model
 
-Add a file to `contentful/migrations/`. Give it the next free number, for example `007-add-field.cjs`. Then run it once:
+Add a file to `contentful/migrations/`. Give it the next free number, for example `008-add-field.cjs`. Then run it once:
 
 ```bash
-npm run contentful:migrate -- contentful/migrations/007-add-field.cjs
+npm run contentful:migrate -- contentful/migrations/008-add-field.cjs
 ```
 
 Contentful does not record which migrations ran. Run each file once only.

@@ -25,7 +25,7 @@ function loadSitemap() {
 function postEntry(slug: string, updatedAt: string) {
   return {
     sys: { id: slug, updatedAt },
-    fields: { title: slug, slug, excerpt: "An excerpt.", publishDate: "2026-12-01" },
+    fields: { title: slug, slug, excerpt: "An excerpt.", publishDate: "2026-12-01", authorName: "The Tend team" },
   };
 }
 
