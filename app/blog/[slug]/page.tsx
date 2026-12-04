@@ -3,14 +3,8 @@ import { notFound } from "next/navigation";
 import { BlogPostArticle } from "@/components/blog/blog-post-article";
 import { SiteFooter, SiteHeader } from "@/components/landing/sections";
 import { BlogPostingStructuredData } from "@/components/structured-data";
-import {
-  blogPostMetadata,
-  blogPostPath,
-  getBlogPost,
-  getBlogPostSummaries,
-} from "@/lib/blog-posts";
+import { blogPostMetadata, getBlogPost, getBlogPostSummaries } from "@/lib/blog-posts";
 import { getLandingCopy } from "@/lib/landing-copy";
-import { SITE_URL } from "@/lib/site";
 
 // An unlisted slug waits for its complete static render, not the App Shell.
 // notFound() then runs before the response starts, so an unknown slug answers 404, not 200.
@@ -47,7 +41,7 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
         <BlogPostArticle post={post} />
       </main>
       <SiteFooter disclaimer={copy.footer.disclaimer} />
-      <BlogPostingStructuredData post={post} url={`${SITE_URL}${blogPostPath(post.slug)}`} />
+      <BlogPostingStructuredData post={post} />
     </>
   );
 }

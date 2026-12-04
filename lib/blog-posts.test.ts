@@ -64,6 +64,8 @@ describe("getBlogPostSummaries", () => {
           slug: "how-interest-grows",
           excerpt: "What daily interest is.",
           publishDate: "2026-12-02",
+          authorName: "The Tend team",
+          lastReviewed: "2026-12-03",
           coverImage: assetLink,
         }),
         postEntry({
@@ -72,6 +74,7 @@ describe("getBlogPostSummaries", () => {
           slug: "minimum-payment",
           excerpt: "The least you can pay.",
           publishDate: "2026-11-20",
+          authorName: "The Tend team",
         }),
       ],
       includes: { Asset: [coverAsset] },
@@ -87,6 +90,8 @@ describe("getBlogPostSummaries", () => {
         slug: "how-interest-grows",
         excerpt: "What daily interest is.",
         publishDate: "2026-12-02",
+        authorName: "The Tend team",
+        lastReviewed: "2026-12-03",
         coverImage: {
           url: "https://images.ctfassets.net/space/cover-1/garden.png",
           alt: "The garden screen with three weeds",
@@ -102,13 +107,19 @@ describe("getBlogPostSummaries", () => {
         slug: "minimum-payment",
         excerpt: "The least you can pay.",
         publishDate: "2026-11-20",
+        authorName: "The Tend team",
       },
     ]);
+    // A post with no review date leaves it empty.
+    expect(summaries[1].lastReviewed).toBeUndefined();
 
     const query = urls[0].searchParams;
     expect(query.get("content_type")).toBe("blogPost");
     expect(query.get("order")).toBe("-fields.publishDate");
     expect(query.get("select")?.split(",")).not.toContain("fields.body");
+    expect(query.get("select")?.split(",")).toEqual(
+      expect.arrayContaining(["fields.authorName", "fields.lastReviewed"]),
+    );
   });
 });
 
@@ -117,6 +128,8 @@ const PUBLISHED_POST = {
   slug: "how-interest-grows",
   excerpt: "What daily interest is.",
   publishDate: "2026-12-02",
+  authorName: "The Tend team",
+  lastReviewed: "2026-12-03",
 };
 
 describe("getBlogPostSummaries with an invalid entry", () => {

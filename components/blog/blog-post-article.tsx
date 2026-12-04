@@ -1,5 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
+import { EducationNote } from "@/components/education-note";
+import { LastReviewed } from "@/components/last-reviewed";
 import { MarkdownBody } from "@/components/markdown";
 import type { BlogPost } from "@/lib/blog-posts";
 import { formatDate } from "@/lib/dates";
@@ -21,8 +23,13 @@ export function BlogPostArticle({ post }: { post: BlogPost }) {
       <h1 className="mt-3 font-display text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
         {post.title}
       </h1>
-      <p className="mt-3 text-sm text-muted">
+      {/* The byline. It has no link: there is no author page. */}
+      <p className="mt-3 flex flex-wrap gap-x-2 text-sm text-muted">
+        <span className="font-bold text-ink">By {post.authorName}</span>
+        <span aria-hidden="true">·</span>
         <time dateTime={post.publishDate}>{formatDate(post.publishDate)}</time>
+        <span aria-hidden="true">·</span>
+        <LastReviewed publishDate={post.publishDate} lastReviewed={post.lastReviewed} />
       </p>
       {post.coverImage && (
         <Image
@@ -40,6 +47,8 @@ export function BlogPostArticle({ post }: { post: BlogPost }) {
           {post.body}
         </MarkdownBody>
       </div>
+      {/* After the body, so after its ## Sources section. */}
+      <EducationNote />
     </article>
   );
 }

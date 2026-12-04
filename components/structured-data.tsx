@@ -1,6 +1,7 @@
 import type { BlogPost } from "@/lib/blog-posts";
 import type { Faq } from "@/lib/landing-copy";
 import { COMPANY_NAME, FEEDBACK_EMAIL, SITE_NAME, SITE_URL } from "@/lib/site";
+import { blogPostingJsonLd, ORGANIZATION_ID } from "@/lib/structured-data";
 
 // JSON-LD tells search engines and AI assistants what the page describes.
 // The < escape blocks script injection through a string value.
@@ -23,7 +24,7 @@ export function SiteStructuredData({ description }: { description: string }) {
         "@graph": [
           {
             "@type": "Organization",
-            "@id": `${SITE_URL}/#organization`,
+            "@id": ORGANIZATION_ID,
             name: COMPANY_NAME,
             email: FEEDBACK_EMAIL,
           },
@@ -32,7 +33,7 @@ export function SiteStructuredData({ description }: { description: string }) {
             "@id": `${SITE_URL}/#website`,
             name: SITE_NAME,
             url: SITE_URL,
-            publisher: { "@id": `${SITE_URL}/#organization` },
+            publisher: { "@id": ORGANIZATION_ID },
           },
           {
             // No "offers": the price is not set. Add it when it is.
@@ -43,7 +44,7 @@ export function SiteStructuredData({ description }: { description: string }) {
             operatingSystem: "Android, iOS",
             applicationCategory: "FinanceApplication",
             description,
-            publisher: { "@id": `${SITE_URL}/#organization` },
+            publisher: { "@id": ORGANIZATION_ID },
           },
         ],
       }}
@@ -67,21 +68,6 @@ export function FaqStructuredData({ items }: { items: readonly Faq[] }) {
   );
 }
 
-// Issue #20 adds the author, with the author fields.
-export function BlogPostingStructuredData({ post, url }: { post: BlogPost; url: string }) {
-  return (
-    <JsonLd
-      data={{
-        "@context": "https://schema.org",
-        "@type": "BlogPosting",
-        headline: post.title,
-        description: post.excerpt,
-        datePublished: post.publishDate,
-        ...(post.coverImage ? { image: [post.coverImage.url] } : {}),
-        url,
-        mainEntityOfPage: { "@type": "WebPage", "@id": url },
-        publisher: { "@id": `${SITE_URL}/#organization` },
-      }}
-    />
-  );
+export function BlogPostingStructuredData({ post }: { post: BlogPost }) {
+  return <JsonLd data={blogPostingJsonLd(post)} />;
 }

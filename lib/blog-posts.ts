@@ -11,6 +11,7 @@ import {
   type DeliveredEntry,
   type EntryLookup,
 } from "./contentful/delivery";
+import { AUTHOR_NAMES, type AuthorName } from "./authors";
 import { pageMetadata } from "./metadata";
 
 // Blog Posts live in Contentful blogPost entries. The body is Markdown.
@@ -39,17 +40,22 @@ export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const text = z.string().trim().min(1);
 
+// Contentful stores a date-only field as YYYY-MM-DD. A value can also carry a time.
+const contentfulDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}/)
+  .transform((value) => value.slice(0, 10));
+
 export const blogPostSchema = z.object({
   title: text,
   slug: z.string().regex(SLUG_PATTERN, "Use lowercase letters, digits and single hyphens."),
   excerpt: text.max(160),
-  // Contentful stores a date-only field as YYYY-MM-DD. A value can also carry a time.
-  publishDate: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}/)
-    .transform((value) => value.slice(0, 10)),
+  publishDate: contentfulDate,
   body: text, // Markdown
   seoTitle: z.string().trim().optional(),
+  authorName: z.enum(AUTHOR_NAMES, { error: `Use one of the allowed Author names: ${AUTHOR_NAMES.join(", ")}.` }),
+  // The last day a Founder checked the facts. Empty until the first review.
+  lastReviewed: contentfulDate.optional(),
 });
 
 const summarySchema = blogPostSchema.omit({ body: true });
@@ -65,6 +71,8 @@ export type BlogPostSummary = {
   slug: string;
   excerpt: string;
   publishDate: string;
+  authorName: AuthorName;
+  lastReviewed?: string;
   coverImage?: CoverImage;
 };
 
@@ -98,13 +106,14 @@ function toCoverImage(value: unknown): CoverImage | undefined {
 }
 
 function toSummary(entry: DeliveredEntry): BlogPostSummary {
-  const { seoTitle, ...fields } = summarySchema.parse(entry.fields);
+  const { seoTitle, lastReviewed, ...fields } = summarySchema.parse(entry.fields);
   const coverImage = toCoverImage(entry.fields.coverImage);
   return {
     id: entry.id,
     updatedAt: entry.updatedAt,
     ...fields,
     ...(seoTitle ? { seoTitle } : {}),
+    ...(lastReviewed ? { lastReviewed } : {}),
     ...(coverImage ? { coverImage } : {}),
   };
 }
@@ -118,6 +127,8 @@ const SUMMARY_FIELDS = [
   "fields.slug",
   "fields.excerpt",
   "fields.publishDate",
+  "fields.authorName",
+  "fields.lastReviewed",
   "fields.coverImage",
 ];
 
