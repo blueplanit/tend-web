@@ -84,6 +84,15 @@ The `platform` event property is different. It holds `android` or `ios`.
 The Google Form where a visitor leaves an email to hear when the beta opens on their platform. Each platform has its own Waitlist, and each asks only for an email. Its responses go to its own Waitlist Sheet, a Google Sheet. A beta button opens the Waitlist of its platform until that platform has a store link.
 _Avoid_: signup list, mailing list, newsletter
 
+## Blog
+
+**Blog Post**:
+One article at `/blog/<slug>` that answers a reader's question. It goes live from Contentful, with no deploy.
+
+**Blog index**:
+The list of Blog Posts at `/blog`.
+_Avoid_: blog page, which can mean either one
+
 ## Legal
 
 **Privacy policy**:

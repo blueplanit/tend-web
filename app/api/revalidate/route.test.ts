@@ -1,0 +1,291 @@
+import { revalidatePath, revalidateTag } from "next/cache";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DEFAULT_LANDING_COPY } from "@/lib/content";
+import { POST } from "./route";
+
+vi.mock("next/cache", () => ({
+  cacheTag: vi.fn(),
+  cacheLife: vi.fn(),
+  revalidateTag: vi.fn(),
+  revalidatePath: vi.fn(),
+}));
+
+const SECRET = "test-secret";
+const PUBLISHED_AT = "2026-12-04T10:00:00.000Z";
+const EARLIER = "2026-12-01T10:00:00.000Z";
+
+// The Delivery API is faked at the HTTP level. `serve` answers each call from its URL.
+// The fake records each URL, so a test can count the calls.
+function deliveryApi(serve: (url: URL) => { items: unknown[] } | number) {
+  const urls: URL[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: URL) => {
+      urls.push(url);
+      const answer = serve(url);
+      return typeof answer === "number"
+        ? Response.json({}, { status: answer })
+        : Response.json(answer);
+    }),
+  );
+  return urls;
+}
+
+const POST_FIELDS = {
+  title: "How interest grows",
+  slug: "how-interest-grows",
+  excerpt: "What daily interest is.",
+  publishDate: "2026-12-02",
+  body: "## Interest\n\nIt adds up every day.",
+};
+
+function servedEntry(fields: Record<string, unknown>, updatedAt = PUBLISHED_AT, id = "post-1") {
+  return { sys: { id, updatedAt }, fields };
+}
+
+// A webhook payload holds one value per locale.
+function localized(fields: Record<string, unknown>) {
+  return Object.fromEntries(Object.entries(fields).map(([name, value]) => [name, { "en-US": value }]));
+}
+
+function webhook(
+  action: string,
+  body: Record<string, unknown>,
+  { secret = SECRET, entity = "Entry" }: { secret?: string | null; entity?: string } = {},
+) {
+  return new Request("https://tend.example/api/revalidate", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-contentful-topic": `ContentManagement.${entity}.${action}`,
+      ...(secret ? { "x-revalidate-secret": secret } : {}),
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+function entryPayload(
+  contentType: string,
+  fields: Record<string, unknown> | undefined,
+  { id = "post-1", updatedAt = PUBLISHED_AT } = {},
+) {
+  return {
+    sys: { id, updatedAt, contentType: { sys: { id: contentType } } },
+    ...(fields ? { fields: localized(fields) } : {}),
+  };
+}
+
+function expired() {
+  return {
+    tags: vi.mocked(revalidateTag).mock.calls.map(([tag]) => tag),
+    paths: vi.mocked(revalidatePath).mock.calls.map(([path]) => path),
+  };
+}
+
+beforeEach(() => {
+  vi.stubEnv("CONTENTFUL_SPACE_ID", "space");
+  vi.stubEnv("CONTENTFUL_DELIVERY_TOKEN", "token");
+  vi.stubEnv("CONTENTFUL_REVALIDATE_SECRET", SECRET);
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.mocked(revalidateTag).mockClear();
+  vi.mocked(revalidatePath).mockClear();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+describe("a Blog Post publish", () => {
+  it("expires the post and the listing, and refreshes its paths, once the Delivery API serves the version", async () => {
+    const urls = deliveryApi(() => ({ items: [servedEntry(POST_FIELDS)] }));
+
+    const response = await POST(webhook("publish", entryPayload("blogPost", POST_FIELDS)));
+
+    expect(response.status).toBe(200);
+    expect(expired()).toEqual({
+      tags: ["contentful:blogPost:how-interest-grows", "contentful:blogPost#listing"],
+      paths: ["/blog", "/blog/how-interest-grows", "/sitemap.xml"],
+    });
+    expect(vi.mocked(revalidateTag).mock.calls[0][1]).toEqual({ expire: 0 });
+    // The webhook checks the URL that the post page reads.
+    expect(urls[0].searchParams.get("fields.slug")).toBe("how-interest-grows");
+  });
+  it("waits while the Delivery API still serves the earlier version", async () => {
+    vi.useFakeTimers();
+    let calls = 0;
+    deliveryApi(() => ({
+      items: [servedEntry(POST_FIELDS, ++calls < 3 ? EARLIER : PUBLISHED_AT)],
+    }));
+
+    const pending = POST(webhook("publish", entryPayload("blogPost", POST_FIELDS)));
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(expired().tags).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1500);
+    const response = await pending;
+
+    expect(response.status).toBe(200);
+    expect(calls).toBe(3);
+    expect(expired().tags).toEqual(["contentful:blogPost:how-interest-grows", "contentful:blogPost#listing"]);
+  });
+});
+
+describe("a Blog Post removal", () => {
+  it.each(["unpublish", "archive", "delete"])(
+    "%s expires the type tag, /blog and /sitemap.xml once the entry is gone",
+    async (action) => {
+      const urls = deliveryApi(() => ({ items: [] }));
+
+      // A removal payload holds no fields.
+      const response = await POST(webhook(action, entryPayload("blogPost", undefined)));
+
+      expect(response.status).toBe(200);
+      expect(expired()).toEqual({
+        tags: ["contentful:blogPost"],
+        paths: ["/blog", "/sitemap.xml"],
+      });
+      expect(urls[0].searchParams.get("sys.id")).toBe("post-1");
+    },
+  );
+
+  it("waits while the Delivery API still serves the entry", async () => {
+    vi.useFakeTimers();
+    let calls = 0;
+    deliveryApi(() => (++calls < 3 ? { items: [servedEntry(POST_FIELDS)] } : { items: [] }));
+
+    const pending = POST(webhook("unpublish", entryPayload("blogPost", undefined)));
+    await vi.advanceTimersByTimeAsync(3000);
+    const response = await pending;
+
+    expect(response.status).toBe(200);
+    expect(calls).toBe(3);
+    expect(expired().tags).toEqual(["contentful:blogPost"]);
+  });
+});
+
+describe("a rejected Blog Post change", () => {
+  it("answers 422 and expires nothing for an invalid Blog Post", async () => {
+    const urls = deliveryApi(() => ({ items: [servedEntry(POST_FIELDS)] }));
+
+    const response = await POST(
+      webhook("publish", entryPayload("blogPost", { ...POST_FIELDS, slug: "Has Spaces" })),
+    );
+
+    expect(response.status).toBe(422);
+    expect(expired()).toEqual({ tags: [], paths: [] });
+    expect(urls).toHaveLength(0);
+  });
+
+  it("answers 409 and expires nothing when a newer invalid version is served", async () => {
+    deliveryApi(() => ({
+      items: [servedEntry({ ...POST_FIELDS, excerpt: "x".repeat(161) }, "2026-12-04T10:00:05.000Z")],
+    }));
+
+    const response = await POST(webhook("publish", entryPayload("blogPost", POST_FIELDS)));
+
+    expect(response.status).toBe(409);
+    expect(expired()).toEqual({ tags: [], paths: [] });
+  });
+
+  it("answers 503 and expires nothing when the version is not served within 8 seconds", async () => {
+    vi.useFakeTimers();
+    deliveryApi(() => ({ items: [servedEntry(POST_FIELDS, EARLIER)] }));
+
+    const pending = POST(webhook("publish", entryPayload("blogPost", POST_FIELDS)));
+    await vi.advanceTimersByTimeAsync(9000);
+    const response = await pending;
+
+    expect(response.status).toBe(503);
+    expect(expired()).toEqual({ tags: [], paths: [] });
+  });
+
+  it("answers 503 and expires nothing when a removed entry is still served after 8 seconds", async () => {
+    vi.useFakeTimers();
+    deliveryApi(() => ({ items: [servedEntry(POST_FIELDS)] }));
+
+    const pending = POST(webhook("delete", entryPayload("blogPost", undefined)));
+    await vi.advanceTimersByTimeAsync(9000);
+    const response = await pending;
+
+    expect(response.status).toBe(503);
+    expect(expired()).toEqual({ tags: [], paths: [] });
+  });
+});
+
+describe("the webhook guard", () => {
+  it.each(["publish", "unpublish", "delete", "archive"])(
+    "ignores an Asset %s, with no Delivery API call",
+    async (action) => {
+      const urls = deliveryApi(() => ({ items: [] }));
+
+      const response = await POST(
+        webhook(action, { sys: { id: "cover-1", updatedAt: PUBLISHED_AT } }, { entity: "Asset" }),
+      );
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({ revalidated: false });
+      expect(expired()).toEqual({ tags: [], paths: [] });
+      expect(urls).toHaveLength(0);
+    },
+  );
+
+  it.each([
+    ["a wrong", "wrong-secret"],
+    ["a missing", null],
+  ])("answers 401 for %s secret", async (_label, secret) => {
+    const urls = deliveryApi(() => ({ items: [servedEntry(POST_FIELDS)] }));
+
+    const response = await POST(webhook("publish", entryPayload("blogPost", POST_FIELDS), { secret }));
+
+    expect(response.status).toBe(401);
+    expect(expired()).toEqual({ tags: [], paths: [] });
+    expect(urls).toHaveLength(0);
+  });
+});
+
+const LEGAL_FIELDS = {
+  slug: "privacy",
+  title: "Privacy policy",
+  description: "What data we collect.",
+  lastUpdated: "2026-11-19",
+  body: "## Data\n\nWe collect your email.",
+};
+
+describe("the landing and legal pages", () => {
+  it("a landing publish expires the landing tag only", async () => {
+    const fields = { pageKey: "landing", copy: DEFAULT_LANDING_COPY };
+    deliveryApi(() => ({ items: [servedEntry(fields)] }));
+
+    const response = await POST(webhook("publish", entryPayload("pageCopy", fields)));
+
+    expect(response.status).toBe(200);
+    expect(expired()).toEqual({ tags: ["contentful:pageCopy:landing"], paths: [] });
+  });
+
+  it("a legal publish expires that document's tag only", async () => {
+    deliveryApi(() => ({ items: [servedEntry(LEGAL_FIELDS)] }));
+
+    const response = await POST(webhook("publish", entryPayload("legalDocument", LEGAL_FIELDS)));
+
+    expect(response.status).toBe(200);
+    expect(expired()).toEqual({ tags: ["contentful:legalDocument:privacy"], paths: [] });
+  });
+
+  it.each([
+    ["pageCopy", "unpublish"],
+    ["pageCopy", "delete"],
+    ["legalDocument", "archive"],
+    ["legalDocument", "delete"],
+  ])("a %s %s is ignored, with no Delivery API call", async (contentType, action) => {
+    const urls = deliveryApi(() => ({ items: [] }));
+
+    const response = await POST(webhook(action, entryPayload(contentType, undefined)));
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ revalidated: false });
+    expect(expired()).toEqual({ tags: [], paths: [] });
+    expect(urls).toHaveLength(0);
+  });
+});

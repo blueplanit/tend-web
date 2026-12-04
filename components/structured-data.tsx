@@ -1,3 +1,4 @@
+import type { BlogPost } from "@/lib/blog-posts";
 import type { Faq } from "@/lib/landing-copy";
 import { COMPANY_NAME, FEEDBACK_EMAIL, SITE_NAME, SITE_URL } from "@/lib/site";
 
@@ -61,6 +62,25 @@ export function FaqStructuredData({ items }: { items: readonly Faq[] }) {
           name: item.question,
           acceptedAnswer: { "@type": "Answer", text: item.answer },
         })),
+      }}
+    />
+  );
+}
+
+// Issue #20 adds the author, with the author fields.
+export function BlogPostingStructuredData({ post, url }: { post: BlogPost; url: string }) {
+  return (
+    <JsonLd
+      data={{
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        headline: post.title,
+        description: post.excerpt,
+        datePublished: post.publishDate,
+        ...(post.coverImage ? { image: [post.coverImage.url] } : {}),
+        url,
+        mainEntityOfPage: { "@type": "WebPage", "@id": url },
+        publisher: { "@id": `${SITE_URL}/#organization` },
       }}
     />
   );
