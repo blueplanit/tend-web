@@ -159,10 +159,12 @@ The Never-unpublish rule in [After you publish](#after-you-publish) is for the `
 
 ### One-time setup
 
-Do these steps once, in this order, before the first deploy of the blog code:
+Do these steps once, in this order, before the first deploy of the blog code. Steps 1 and 2 are done for the TendApp space (2026-12-04).
 
 1. Run the migration: `npm run contentful:migrate -- contentful/migrations/006-blog-post.cjs`. Without the Blog Post content type, the build can fail.
-2. Open Settings → Webhooks → "tend-web revalidate (production)". Under Triggers, keep Entry Publish on. Turn on Entry Unpublish, Entry Archive and Entry Delete. Without them, a removed Blog Post stays live for up to 7 days.
+2. Open Settings → Webhooks → "tend-web revalidate (production)".
+   - Under Triggers, keep Entry Publish on. Turn on Entry Unpublish, Entry Archive and Entry Delete. Without them, a removed Blog Post stays live for up to 7 days.
+   - Under Filters, add `blogPost` to the content type filter. Without it, no Blog Post change reaches the site.
 3. Deploy.
 4. Check: publish a "Test post" entry. Check `/blog`, the Blog Post and `/sitemap.xml`. Unpublish it. Check that the Blog Post returns 404 and that `/blog` returns 404 again. Delete the entry.
 
