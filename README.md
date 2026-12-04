@@ -195,7 +195,7 @@ An Author is a Founder, a pen name for a real Founder, or "The Tend team". Never
 
 ### Before the first deploy of the Author code
 
-Do these steps once, in this order.
+Do these steps once, in this order. Steps 1 and 2 are done for the TendApp space (2026-12-04). It had no Blog Post entries.
 
 1. Run the migration: `npm run contentful:migrate -- contentful/migrations/007-blog-post-author.cjs`.
 2. Choose an Author for each published Blog Post, and publish it again. After the deploy, the site leaves out a Blog Post with no Author, and its URL returns 404.
