@@ -90,8 +90,9 @@ function toSummary({ id, updatedAt, slug, publishDate, lastReviewed }: KeywordPa
   return { id, updatedAt, slug, publishDate, ...(lastReviewed ? { lastReviewed } : {}) };
 }
 
-// The listing reads the copy too. The copy JSON is the field most likely to be invalid,
-// and only the listing can keep an invalid page off the site. A Keyword Page is short.
+// The listing reads the copy too. The copy JSON is the field most likely to be invalid.
+// Only the listing can keep an invalid Keyword Page off the site.
+// The copy of a Keyword Page is short, so the listing read stays small.
 const LISTING_FIELDS = [
   "sys.id",
   "sys.updatedAt",
@@ -113,8 +114,9 @@ export async function getKeywordPageSummaries(): Promise<KeywordPageSummary[]> {
     select: LISTING_FIELDS,
     order: "fields.slug",
   });
-  // Contentful cannot check the copy JSON. An invalid entry leaves the listing, so its
-  // URL returns 404, the sitemap and the build skip it, and the other pages stay live.
+  // Contentful cannot check the copy JSON. An invalid entry leaves the listing.
+  // Its URL then returns 404. The sitemap and the build skip it.
+  // The other Keyword Pages stay live.
   return entries.flatMap((entry) => {
     try {
       return [toSummary(toKeywordPage(entry))];

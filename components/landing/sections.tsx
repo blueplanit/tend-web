@@ -9,7 +9,15 @@ const container = "mx-auto w-full max-w-6xl px-4 sm:px-6";
 const sectionHeading =
   "font-display text-3xl font-semibold tracking-tight text-balance sm:text-4xl";
 
-export function SiteHeader({ nav }: { nav: LandingCopy["nav"] }) {
+// betaHref is the target of the "Get the beta" link. The default opens the home page beta section.
+// A page with its own beta buttons links to them, so the reader stays on that page.
+export function SiteHeader({
+  nav,
+  betaHref = "/#beta",
+}: {
+  nav: LandingCopy["nav"];
+  betaHref?: string;
+}) {
   return (
     <header className="sticky top-0 z-20 border-b border-ink/5 bg-mist/90 backdrop-blur">
       <div className={`${container} flex items-center justify-between gap-4 py-3`}>
@@ -28,7 +36,7 @@ export function SiteHeader({ nav }: { nav: LandingCopy["nav"] }) {
           ))}
         </nav>
         <Link
-          href="/#beta"
+          href={betaHref}
           className="rounded-full bg-leaf px-4 py-2 text-sm font-bold text-white hover:bg-leaf-dark"
         >
           Get the beta
