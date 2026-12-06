@@ -160,7 +160,7 @@ The Never-unpublish rule in [After you publish](#after-you-publish) is for the `
 
 ### One-time setup
 
-Do these steps once, in this order, before the first deploy of the blog code. Steps 1 and 2 are done for the TendApp space (2026-12-04).
+Do these steps once, in this order, before the first deploy of the blog code. Steps 1 and 2 are done for the TendApp space (2026-12-04). Steps 3 and 4 are done on `https://tendfinance.co` (2026-12-05). The webhook sends to `https://tendfinance.co/api/revalidate`.
 
 1. Run the migration: `npm run contentful:migrate -- contentful/migrations/006-blog-post.cjs`. Without the Blog Post content type, the build can fail.
 2. Open Settings → Webhooks → "tend-web revalidate (production)".
