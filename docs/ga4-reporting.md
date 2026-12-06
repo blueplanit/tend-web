@@ -51,7 +51,7 @@ These are 17 of the 50 event-scoped custom dimensions that a standard property a
 
 ## Build the reports
 
-Do not filter any report by hostname. The website moves to a permanent domain later. A hostname filter then hides the new data.
+Do not filter any report by hostname. The website moved from `tend-web-eight.vercel.app` to `tendfinance.co` on 2026-12-05. A hostname filter hides the data of one of them.
 
 ### Visits by landing page
 
@@ -127,13 +127,15 @@ GA4 enhanced measurement also sends a `click` event with `outbound` = `true` for
 
 ## When the permanent domain arrives
 
+The permanent domain, `tendfinance.co`, went live on 2026-12-05. Steps 1 to 4 are done.
+
 1. Set `NEXT_PUBLIC_SITE_URL` to the domain in Vercel. Then redeploy. Canonical URLs, the sitemap and robots.txt then use the domain.
 2. Change the web stream URL in GA4, in Admin > Data streams. The measurement ID stays the same.
 3. Check each GA4 and Amplitude report and filter for the old hostname.
 4. Add an annotation with the switch date in GA4 and in Amplitude.
 
 Returning visitors count as new users after the switch. GA4 cookies and the saved touches in the browser do not move to a new domain. Their first touch starts again.
-Search Console has its own steps for the switch.
+Search Console has its own steps for the switch. The `tendfinance.co` Domain property in Search Console links to the GA4 web stream, in Admin > Product links.
 
 ## Sources
 

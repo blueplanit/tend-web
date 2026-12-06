@@ -51,7 +51,7 @@ Analytics and site URL, in Vercel. Each one is optional. A missing key turns its
 |---|---|
 | `NEXT_PUBLIC_AMPLITUDE_API_KEY` | Amplitude project key |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | GA4 measurement ID, `G-…` |
-| `NEXT_PUBLIC_SITE_URL` | The final domain. The default is the Vercel URL. |
+| `NEXT_PUBLIC_SITE_URL` | `https://tendfinance.co`, in Production only. Previews and local runs leave it empty and use the Vercel URL. |
 | `NEXT_PUBLIC_ANDROID_STORE_URL` | The Android store link. See [Store links](#store-links). Without it, the Android button opens the Android Waitlist. |
 | `NEXT_PUBLIC_IOS_STORE_URL` | The iOS store link. See [Store links](#store-links). Without it, the iPhone button opens the iPhone Waitlist. |
 | `NEXT_PUBLIC_ANDROID_WAITLIST_URL` | The Android Waitlist form URL, `https://` only. See [Waitlist form](#waitlist-form). Without a store link and without this URL, the Android button shows "Coming soon". |
@@ -160,7 +160,7 @@ The Never-unpublish rule in [After you publish](#after-you-publish) is for the `
 
 ### One-time setup
 
-Do these steps once, in this order, before the first deploy of the blog code. Steps 1 and 2 are done for the TendApp space (2026-12-04).
+Do these steps once, in this order, before the first deploy of the blog code. Steps 1 and 2 are done for the TendApp space (2026-12-04). Steps 3 and 4 are done on `https://tendfinance.co` (2026-12-05). The webhook sends to `https://tendfinance.co/api/revalidate`.
 
 1. Run the migration: `npm run contentful:migrate -- contentful/migrations/006-blog-post.cjs`. Without the Blog Post content type, the build can fail.
 2. Open Settings → Webhooks → "tend-web revalidate (production)".
@@ -224,7 +224,7 @@ A Keyword Page presents Tend for one search phrase at `/app/<slug>`. An agent dr
 3. Deploy.
 4. Check: publish a "test-page" entry. Check `/app/test-page` and `/sitemap.xml`. Unpublish it. Check that `/app/test-page` returns 404. Delete the entry.
 
-Publish the first Keyword Page only after the move to the permanent domain (BP-1369).
+The site moved to the permanent domain, `https://tendfinance.co`, on 2026-12-05 (BP-1369). You can publish Keyword Pages.
 
 ## Change the content model
 
