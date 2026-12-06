@@ -127,7 +127,7 @@ GA4 enhanced measurement also sends a `click` event with `outbound` = `true` for
 
 ## When the permanent domain arrives
 
-The permanent domain, `tendfinance.co`, went live on 2026-12-05. Step 1 is done.
+The permanent domain, `tendfinance.co`, went live on 2026-12-05. Steps 1 to 4 are done.
 
 1. Set `NEXT_PUBLIC_SITE_URL` to the domain in Vercel. Then redeploy. Canonical URLs, the sitemap and robots.txt then use the domain.
 2. Change the web stream URL in GA4, in Admin > Data streams. The measurement ID stays the same.
@@ -135,7 +135,7 @@ The permanent domain, `tendfinance.co`, went live on 2026-12-05. Step 1 is done.
 4. Add an annotation with the switch date in GA4 and in Amplitude.
 
 Returning visitors count as new users after the switch. GA4 cookies and the saved touches in the browser do not move to a new domain. Their first touch starts again.
-Search Console has its own steps for the switch.
+Search Console has its own steps for the switch. The `tendfinance.co` Domain property in Search Console links to the GA4 web stream, in Admin > Product links.
 
 ## Sources
 
