@@ -51,7 +51,7 @@ These are 17 of the 50 event-scoped custom dimensions that a standard property a
 
 ## Build the reports
 
-Do not filter any report by hostname. The website moves to a permanent domain later. A hostname filter then hides the new data.
+Do not filter any report by hostname. The website moved from `tend-web-eight.vercel.app` to `tendfinance.co` on 2026-12-05. A hostname filter hides the data of one of them.
 
 ### Visits by landing page
 
@@ -126,6 +126,8 @@ GA4 enhanced measurement also sends a `click` event with `outbound` = `true` for
 - Vercel Deployment Protection sends a visitor to a preview to the Vercel login. Vercel also sends `x-robots-tag: noindex` on previews. Keep Deployment Protection on.
 
 ## When the permanent domain arrives
+
+The permanent domain, `tendfinance.co`, went live on 2026-12-05. Step 1 is done.
 
 1. Set `NEXT_PUBLIC_SITE_URL` to the domain in Vercel. Then redeploy. Canonical URLs, the sitemap and robots.txt then use the domain.
 2. Change the web stream URL in GA4, in Admin > Data streams. The measurement ID stays the same.
