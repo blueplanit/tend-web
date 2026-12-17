@@ -265,7 +265,7 @@ A change to Tend's payoff maths needs the same change here, in the module and in
 
 ### Before the first deploy of the Tool Page code
 
-Do these steps once, in this order. Steps 1 and 2 are done for the TendApp space (2026-12-17).
+Do these steps once, in this order. Steps 1 to 3 are done for the TendApp space (2026-12-17).
 
 1. Run the migration: `npm run contentful:migrate -- contentful/migrations/009-tool-page.cjs`. Without the Tool Page content type, the build can fail.
 2. Open Settings → Webhooks → "tend-web revalidate (production)". Under Filters, add `toolPage` to the content type filter. Without it, no Tool Page change reaches the site.
