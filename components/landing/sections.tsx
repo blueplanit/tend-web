@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { BetaButtonLocation } from "@/lib/beta-button";
 import type { LandingCopy } from "@/lib/landing-copy";
 import { COMPANY_NAME, FEEDBACK_EMAIL } from "@/lib/site";
+import { getToolPageSummaries, toolPagePath, type ToolPageSummary } from "@/lib/tool-pages";
 import { BetaButtons } from "./beta-buttons";
 
 const container = "mx-auto w-full max-w-6xl px-4 sm:px-6";
@@ -275,12 +276,35 @@ export function Faq({ faq }: { faq: LandingCopy["faq"] }) {
   );
 }
 
-export function SiteFooter({ disclaimer }: { disclaimer: string }) {
+export async function SiteFooter({ footer }: { footer: LandingCopy["footer"] }) {
+  let tools: ToolPageSummary[];
+  try {
+    tools = (await getToolPageSummaries()).toSorted((a, b) => a.heading.localeCompare(b.heading, "en"));
+  } catch (error) {
+    // A navigation read must not fail an otherwise working page.
+    console.error("SiteFooter: could not read Tool Pages.", error);
+    tools = [];
+  }
+
   return (
     <footer className="border-t border-ink/10">
+      {tools.length > 0 && (
+        <nav aria-label={footer.toolsHeading} className={`${container} pt-8 text-sm text-muted`}>
+          <h2 className="mb-3 font-display text-lg font-semibold text-ink">{footer.toolsHeading}</h2>
+          <ul className="flex flex-wrap gap-x-6 gap-y-3">
+            {tools.map((tool) => (
+              <li key={tool.slug} className="min-w-0 max-w-full">
+                <Link href={toolPagePath(tool.slug)} className="break-words font-bold hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-leaf">
+                  {tool.heading}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
       <div className={`${container} flex flex-col gap-2 py-8 text-sm text-muted sm:flex-row sm:justify-between`}>
         <p>
-          © {COMPANY_NAME}. {disclaimer}
+          © {COMPANY_NAME}. {footer.disclaimer}
         </p>
         <nav aria-label="Legal and contact" className="flex flex-wrap gap-x-5 gap-y-1 font-bold">
           <Link href="/privacy" className="hover:text-ink">Privacy policy</Link>

@@ -40,7 +40,7 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
       <main className="flex-1 px-4 py-12 sm:px-6 md:py-16">
         <BlogPostArticle post={post} />
       </main>
-      <SiteFooter disclaimer={copy.footer.disclaimer} />
+      <SiteFooter footer={copy.footer} />
       <BlogPostingStructuredData post={post} />
     </>
   );

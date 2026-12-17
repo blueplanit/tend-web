@@ -39,6 +39,26 @@ afterEach(() => {
 });
 
 describe("getLandingCopy", () => {
+  it("uses the editable footer heading from Contentful", async () => {
+    deliveryApiServes([landingEntry({ ...CONTENTFUL_COPY, footer: { ...CONTENTFUL_COPY.footer, toolsHeading: "Calculators" } })]);
+    const result = await getLandingCopy();
+    expect(result.source).toBe("contentful");
+    expect(result.copy.footer.toolsHeading).toBe("Calculators");
+  });
+
+  it("rejects a supplied blank footer heading", async () => {
+    deliveryApiServes([landingEntry({ ...CONTENTFUL_COPY, footer: { ...CONTENTFUL_COPY.footer, toolsHeading: "  " } })]);
+    expect((await getLandingCopy()).source).toBe("default");
+  });
+
+  it("keeps older Contentful copy and supplies Tools when its footer heading is absent", async () => {
+    deliveryApiServes([landingEntry({ ...CONTENTFUL_COPY, footer: { disclaimer: "Live disclaimer" } })]);
+    const result = await getLandingCopy();
+    expect(result.source).toBe("contentful");
+    expect(result.copy.hero.headline).toBe("A headline from Contentful");
+    expect(result.copy.footer).toEqual({ disclaimer: "Live disclaimer", toolsHeading: "Tools" });
+  });
+
   it("returns the Contentful copy, with source contentful, for a valid entry", async () => {
     deliveryApiServes([landingEntry(CONTENTFUL_COPY)]);
 

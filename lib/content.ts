@@ -165,6 +165,7 @@ export const DEFAULT_LANDING_COPY: LandingCopy = {
   },
 
   footer: {
+    toolsHeading: "Tools",
     disclaimer: "Tend does not give financial advice.",
   },
 };

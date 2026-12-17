@@ -51,6 +51,13 @@ afterEach(() => {
 });
 
 describe("getToolPage", () => {
+  it("includes the intro heading in published summaries, without using the SEO title", async () => {
+    deliveryApiServes({ items: [pageEntry({ ...PUBLISHED, copy: { ...COPY, meta: { ...COPY.meta, title: "SEO title | Tend" } } })] });
+    expect(await getToolPageSummaries()).toEqual([
+      expect.objectContaining({ slug: "debt-payoff-calculator", heading: "Debt payoff calculator" }),
+    ]);
+  });
+
   it("returns the tool, copy, slug and dates of a valid Tool Page", async () => {
     const urls = deliveryApiServes({ items: [pageEntry(PUBLISHED)] }, { items: [pageEntry(PUBLISHED)] });
 

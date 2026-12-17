@@ -35,7 +35,7 @@ export default async function Home() {
         <Beta beta={copy.beta} />
         <Faq faq={copy.faq} />
       </main>
-      <SiteFooter disclaimer={copy.footer.disclaimer} />
+      <SiteFooter footer={copy.footer} />
       <FaqStructuredData items={copy.faq.items} />
     </>
   );

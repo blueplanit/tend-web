@@ -57,7 +57,7 @@ export default async function BlogIndexPage() {
           </ul>
         </div>
       </main>
-      <SiteFooter disclaimer={copy.footer.disclaimer} />
+      <SiteFooter footer={copy.footer} />
     </>
   );
 }

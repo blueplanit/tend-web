@@ -23,7 +23,7 @@ export function LegalPage({ doc, copy }: { doc: LegalDocument; copy: LandingCopy
           </div>
         </article>
       </main>
-      <SiteFooter disclaimer={copy.footer.disclaimer} />
+      <SiteFooter footer={copy.footer} />
     </>
   );
 }

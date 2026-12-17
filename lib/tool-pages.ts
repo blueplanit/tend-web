@@ -202,7 +202,7 @@ export type ToolKey = ToolPageFields["tool"];
 
 export type ToolPage = ToolPageFields & { id: string; updatedAt: string };
 
-export type ToolPageSummary = Omit<ToolPage, "copy">;
+export type ToolPageSummary = Omit<ToolPage, "copy"> & { heading: string };
 
 export type SecondaryCtaCopy = ToolPage["copy"]["secondaryCta"];
 
@@ -215,8 +215,8 @@ function toToolPage(entry: DeliveredEntry): ToolPage {
   return { id: entry.id, updatedAt: entry.updatedAt, ...parsed.data };
 }
 
-function toSummary({ id, updatedAt, slug, tool, publishDate, lastReviewed }: ToolPage): ToolPageSummary {
-  return { id, updatedAt, slug, tool, publishDate, ...(lastReviewed ? { lastReviewed } : {}) };
+function toSummary({ id, updatedAt, slug, tool, publishDate, lastReviewed, copy }: ToolPage): ToolPageSummary {
+  return { id, updatedAt, slug, tool, publishDate, heading: copy.intro.heading, ...(lastReviewed ? { lastReviewed } : {}) };
 }
 
 // The listing reads the copy too, so it can find a page with invalid copy JSON.

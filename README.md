@@ -258,6 +258,12 @@ A Tool Page holds one tool at `/tools/<slug>`. The first one is the debt payoff 
 - **Last reviewed:** the same rule as for a Blog Post. The page has no byline. It ends with the "Last reviewed" line and the Education note.
 - **Debt-free dates:** they start from the current month. The page renders again when the month changes. In the two weeks before, it can render about 12 more times, most of them on the last day.
 
+### Tool Pages in the footer
+
+The shared footer lists every published, valid Tool Page, alphabetically by its `intro.heading`. That heading is also the link label. Publishing, editing or removing a Tool Page updates the list through the existing webhook and cached listing. The links are in the HTML; ordinary page loads do not fetch the list from Contentful. A cache miss or refresh can read Contentful. An empty list hides the Tools group. A failed footer listing read is logged and hides that group; it does not change how the sitemap or Tool Page reader handle failures.
+
+The landing copy's optional `footer.toolsHeading` controls the group heading everywhere. Without it, the heading is “Tools”, and the other live copy stays intact. Deploy the code before publishing this key. After deployment, run `contentful/migrations/011-footer-tools-help-text.cjs` once to update the editor help; it changes no entry. No heading edit or migration is required for existing entries to continue working.
+
 ### The payoff maths
 
 `lib/debt-payoff.ts` is a port of the payoff maths of Tend, so both show the same numbers. The source is `TendShared/src/commonMain/kotlin/com/blueplanit/tend/core/PaymentPlan.kt` in the `tend` repo. `lib/debt-payoff.test.ts` holds the matching cases of its `PlanTest.kt`.
@@ -276,10 +282,10 @@ Do these steps once, in this order. Steps 1 to 3 are done for the TendApp space 
 
 ## Change the content model
 
-Add a file to `contentful/migrations/`. Give it the next free number, for example `011-add-field.cjs`. Then run it once:
+Add a file to `contentful/migrations/`. Give it the next free number, for example `012-add-field.cjs`. Then run it once:
 
 ```bash
-npm run contentful:migrate -- contentful/migrations/011-add-field.cjs
+npm run contentful:migrate -- contentful/migrations/012-add-field.cjs
 ```
 
 Contentful does not record which migrations ran. Run each file once only.
