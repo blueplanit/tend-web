@@ -10,6 +10,12 @@ export const slugSchema = z
   .string()
   .regex(SLUG_PATTERN, "Use lowercase letters, digits and single hyphens.");
 
+// A path on this site, such as /blog/debt-payoff-plan. It starts with one "/".
+// Browsers read "//host" and "/\host" as links to another site. The rule refuses both.
+export const sitePathSchema = z
+  .string()
+  .regex(/^\/(?![/\\])[^\s\\]*$/, 'Use a path on this site that starts with one "/", such as /blog/my-post.');
+
 // Contentful stores a date-only field as YYYY-MM-DD. A value can also carry a time.
 export const contentfulDate = z
   .string()

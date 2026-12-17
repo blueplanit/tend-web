@@ -257,11 +257,12 @@ A Tool Page holds one tool at `/tools/<slug>`. The first one is the debt payoff 
 2. Write its copy JSON. `lib/tool-pages.ts` holds the schema of each tool. The schema of `debt-payoff` is `debtPayoffCopySchema`.
 3. Publish it.
 
-- **Copy:** every section is required: `meta`, `intro`, `example`, `labels`, `secondaryCta`, `assumptions`, `faq` and `cta`. Every tool has the same `meta`, `intro`, `secondaryCta`, `assumptions`, `faq` and `cta`. `example` and `labels` belong to the debt payoff calculator. Keep each placeholder, such as `{amount}`. The page puts a value there. Keep the labels short: on a phone, the three fields of a debt share one row.
+- **Copy:** every section is required, except `readMore`: `meta`, `intro`, `example`, `labels`, `secondaryCta`, `assumptions`, `faq` and `cta`. Every tool has the same `meta`, `intro`, `readMore`, `secondaryCta`, `assumptions`, `faq` and `cta`. `example` and `labels` belong to the debt payoff calculator. Keep each placeholder, such as `{amount}`. The page puts a value there. Keep the labels short: on a phone, the three fields of a debt share one row.
 - **Example:** three debts and one monthly amount. An APR is a percentage: `24` is 24%. The interest type is `compounds-daily` or `simple-daily`.
 - **Example label:** `example.label` is the heading of the example. It must say that the numbers are an example. The results of the example show `labels.results.exampleNote`.
 - **Example and form:** the page opens with the example debts as text. The reader can try another monthly amount with them. The `enterOwnDebts` button replaces the example with an empty form, and with an empty monthly amount. So example numbers never mix with the reader's numbers. The `seeExample` button shows the example again, and the form keeps the reader's numbers.
 - **Results:** when the two orders differ, the heading and two choices compare them. The reader picks the order whose plan shows below. It opens on smallest balance first. With one debt, or with two orders that are the same, there is no choice to make, so the heading gives the one result. Recommend no order.
+- **Read more link:** `readMore` is optional, in the copy of every tool. It holds a `label` and an `href`. The link shows below the intro. The `href` must be a path on this site, such as `/blog/debt-payoff-plan`. The webhook refuses a full URL, `//host` or `/\host` (422). To remove the link, delete `readMore` and publish. Link only to a live page, or the link opens a 404.
 - **Help notes:** `interestHelp` and `monthlyAmountHelp` hold the text behind the "?" buttons. A reader can miss a note, so put no warning there.
 - **Secondary call to action:** `secondaryCta` holds a `heading` and a `body`. The beta buttons show below them. It is in the copy of every tool, and each Tool Page has its own wording. To change it, edit the copy JSON and publish. Promise no outcome. The debt payoff calculator shows it in the reader's own results, when at least one order finishes. It never shows with the example. Its heading can say that Tend keeps the plan up to date: Tend works out the plan again after each logged payment.
 - **Messages:** each `invalid…` message shows at its field, for a wrong value and for an empty field. `invalidMonthlyAmount` also shows in the results, when only the monthly amount is missing. Use no shame and no fear. `incomplete` takes the place of the results until one debt and the monthly amount are usable. The results then use each complete debt, and `labels.results.leftOut` names the others. A debt with no name and no numbers gets no message. `belowMinimums` must not promise a fixed monthly amount: the minimums go down as each debt clears.
@@ -282,6 +283,8 @@ The footer shares the listing query, validation and tags, with its own cache key
 
 The landing copy's optional `footer.toolsHeading` controls the group heading everywhere. Without it, the heading is “Tools”, and the other live copy stays intact. Deploy the code before publishing this key. After deployment, run `contentful/migrations/011-footer-tools-help-text.cjs` once to update the editor help; it changes no entry. No heading edit or migration is required for existing entries to continue working.
 
+After the deploy of the Read more code (issue #39), run `npm run contentful:migrate -- contentful/migrations/012-tool-page-read-more-help-text.cjs` once. It adds `readMore` to the help text of the copy field. It changes no entry. Publish `readMore` only after that deploy, or the webhook refuses the entry.
+
 ### The payoff maths
 
 `lib/debt-payoff.ts` is a port of the payoff maths of Tend, so both show the same numbers. The source is `TendShared/src/commonMain/kotlin/com/blueplanit/tend/core/PaymentPlan.kt` in the `tend` repo. `lib/debt-payoff.test.ts` holds the matching cases of its `PlanTest.kt`.
@@ -300,7 +303,7 @@ Do these steps once, in this order. Steps 1 to 3 are done for the TendApp space 
 
 ## Change the content model
 
-Add a file to `contentful/migrations/`. Give it the next free number, for example `012-add-field.cjs`. Then run it once:
+Add a file to `contentful/migrations/`. Give it the next free number, for example `013-add-field.cjs`. Then run it once:
 
 ```bash
 npm run contentful:migrate -- contentful/migrations/012-add-field.cjs

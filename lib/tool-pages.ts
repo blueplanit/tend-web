@@ -11,7 +11,7 @@ import {
   type DeliveredEntry,
   type EntryLookup,
 } from "./contentful/delivery";
-import { contentfulDate, slugSchema } from "./contentful/fields";
+import { contentfulDate, sitePathSchema, slugSchema } from "./contentful/fields";
 import { INTEREST_TYPES } from "./debt-payoff";
 import { landingCopySchema } from "./landing-copy";
 import { pageMetadata, SITE_CARD_IMAGE } from "./metadata";
@@ -51,6 +51,8 @@ function textWith(...placeholders: string[]) {
 const sharedCopy = {
   meta: landingCopySchema.shape.meta,
   intro: z.strictObject({ heading: text, body: text }),
+  // An optional link below the intro, such as to a Blog Post on the same topic.
+  readMore: z.strictObject({ label: text, href: sitePathSchema }).optional(),
   // The call to action next to the reader's own results, above the beta buttons
   // (components/tools/secondary-cta.tsx). Each tool decides when it shows.
   secondaryCta: z.strictObject({ heading: text, body: text }),

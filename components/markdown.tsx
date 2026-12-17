@@ -7,7 +7,8 @@ import { GFM_PLUGINS } from "@/lib/markdown-plugins";
 // Each page names the elements it allows. A disallowed element shows its text only.
 // `gfm` adds tables, strikethrough and bare-URL links (GitHub Flavored Markdown).
 
-const linkClass = "font-bold text-leaf underline underline-offset-4 hover:text-leaf-dark";
+// The style of a text link. Tool Pages use it too.
+export const linkClass = "font-bold text-leaf underline underline-offset-4 hover:text-leaf-dark";
 
 const components: Components = {
   h2: ({ children }) => (
