@@ -53,14 +53,14 @@ async function getServerMonth() {
 }
 
 // The tool key picks the calculator.
-async function Tool({ page }: { page: ToolPage }) {
+async function Tool({ page, comingSoonNotice }: { page: ToolPage; comingSoonNotice: string }) {
   switch (page.tool) {
     case "debt-payoff":
       return (
         <DebtPayoffCalculator
           example={page.copy.example}
           labels={page.copy.labels}
-          secondaryCta={page.copy.secondaryCta}
+          secondaryCta={{ ...page.copy.secondaryCta, comingSoonNotice }}
           serverMonth={await getServerMonth()}
         />
       );
@@ -86,7 +86,7 @@ export default async function ToolPagePage({ params }: PageProps<"/tools/[slug]"
           </h1>
           <p className="mt-4 max-w-2xl text-lg text-muted">{copy.intro.body}</p>
           <div className="mt-8">
-            <Tool page={page} />
+            <Tool page={page} comingSoonNotice={site.beta.comingSoonNotice} />
           </div>
         </div>
         {/* The call to action. The feedback line and the notice are the home page's. */}

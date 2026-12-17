@@ -26,17 +26,23 @@ export type PayoffOutcome = {
   interest: number;
   // False when the plan does not clear every debt within MAXIMUM_MONTHS.
   finishes: boolean;
-  // The month that clears the first debt in the order, or null.
-  firstClearMonth: number | null;
+  // The month that clears each debt, or null. The debts are in payoff order, so the first
+  // month is Tend's firstClearMonth.
+  clearMonths: ClearMonth[];
 };
 
-export type PayoffComparison = {
-  smallestFirst: PayoffOutcome;
-  highestRateFirst: PayoffOutcome;
+export type ClearMonth = { id: string; month: number | null };
+
+export const PAYOFF_ORDERS = ["smallestFirst", "highestRateFirst"] as const;
+export type PayoffOrder = (typeof PAYOFF_ORDERS)[number];
+
+export type PayoffComparison = Record<PayoffOrder, PayoffOutcome> & {
   // Interest that highest rate first saves. Negative when smallest balance first costs less.
   interestDifference: number;
   sameOrder: boolean;
   minimumsTotal: number;
+  // What the first month's amount leaves after the minimums. 0 when nothing is left.
+  extra: number;
   // The monthly amount does not cover the minimums. The plan pays the minimums anyway.
   isBelowMinimums: boolean;
 };
@@ -95,7 +101,7 @@ function monthlyInterest(balance: number, { apr, interestType }: PayoffDebt) {
 export function simulatePayoff(order: readonly PayoffDebt[], monthlyAmount: number): PayoffOutcome {
   const balances = order.map((debt) => debt.balance);
   let interest = 0;
-  let firstClearMonth: number | null = null;
+  const clearMonths: ClearMonth[] = order.map(({ id }) => ({ id, month: null }));
 
   for (let month = 1; month <= MAXIMUM_MONTHS; month++) {
     for (const [index, debt] of order.entries()) {
@@ -115,14 +121,14 @@ export function simulatePayoff(order: readonly PayoffDebt[], monthlyAmount: numb
       balances[index] = Math.max(0, balances[index] - payment);
     }
 
-    if (firstClearMonth === null && balances.length > 0 && balances[0] <= CLEARED) {
-      firstClearMonth = month;
+    for (const [index, clear] of clearMonths.entries()) {
+      if (clear.month === null && balances[index] <= CLEARED) clear.month = month;
     }
     if (balances.every((balance) => balance <= CLEARED)) {
-      return { months: month, interest: toCents(interest), finishes: true, firstClearMonth };
+      return { months: month, interest: toCents(interest), finishes: true, clearMonths };
     }
   }
-  return { months: MAXIMUM_MONTHS, interest: toCents(interest), finishes: false, firstClearMonth };
+  return { months: MAXIMUM_MONTHS, interest: toCents(interest), finishes: false, clearMonths };
 }
 
 // Runs both orders on the same debts and the same monthly amount.
@@ -142,6 +148,16 @@ export function comparePayoffOrders(
     interestDifference: toCents(smallestFirst.interest - highestRateFirst.interest),
     sameOrder: smallest.every((debt, index) => debt.id === highest[index].id),
     minimumsTotal: toCents(minimums),
+    extra: toCents(Math.max(0, monthlyAmount - minimums)),
     isBelowMinimums: minimums - monthlyAmount > minimums * BINARY_ERROR,
   };
+}
+
+// The amount that the calculator offers to add to the monthly amount.
+export const ADDED_AMOUNT = 50;
+
+// The monthly amount with ADDED_AMOUNT on top. Below the minimums, the plan pays the
+// minimums, so the added amount goes on top of them.
+export function raisedMonthlyAmount(monthlyAmount: number, minimumsTotal: number) {
+  return toCents(Math.max(monthlyAmount, minimumsTotal) + ADDED_AMOUNT);
 }

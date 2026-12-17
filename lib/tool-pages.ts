@@ -38,11 +38,12 @@ export function toolPageLookup(slug: string): EntryLookup {
 
 const text = z.string().trim().min(1);
 
-// Text that must hold a placeholder, such as {amount}. The page replaces it with a value
+// Text that must hold each placeholder, such as {amount}. The page replaces it with a value
 // (lib/fill-text.ts).
-function textWith(placeholder: string) {
-  return text.refine((value) => value.includes(`{${placeholder}}`), {
-    message: `Include {${placeholder}}.`,
+function textWith(...placeholders: string[]) {
+  const names = placeholders.map((placeholder) => `{${placeholder}}`);
+  return text.refine((value) => names.every((name) => value.includes(name)), {
+    message: `Include ${names.join(" and ")}.`,
   });
 }
 
@@ -50,9 +51,9 @@ function textWith(placeholder: string) {
 const sharedCopy = {
   meta: landingCopySchema.shape.meta,
   intro: z.strictObject({ heading: text, body: text }),
-  // One line and a link to the main call to action (cta), next to the reader's own results
+  // The call to action next to the reader's own results, above the beta buttons
   // (components/tools/secondary-cta.tsx). Each tool decides when it shows.
-  secondaryCta: z.strictObject({ text, link: text }),
+  secondaryCta: z.strictObject({ heading: text, body: text }),
   assumptions: z.strictObject({ heading: text, items: z.array(text).min(1) }),
   faq: landingCopySchema.shape.faq,
   cta: z.strictObject({ heading: text, body: text }),
@@ -84,41 +85,74 @@ export const debtPayoffCopySchema = z.strictObject({
       debts: text,
       // The name of a debt until the reader gives it one, such as "Debt 2".
       debt: textWith("number"),
+      // Screen readers read it. The field shows the name of the debt.
       name: text,
       balance: text,
       apr: text,
       minimumPayment: text,
+      // Screen readers read it, before the two interest types.
       interestType: text,
       compoundsDaily: text,
       simpleDaily: text,
+      // The note behind the "?" button. Screen readers read the label of the button.
+      interestHelp: z.strictObject({ button: text, note: text }),
       monthlyAmount: text,
-      monthlyAmountHelp: text,
+      // Screen readers read it. The slider sets the same amount as the field.
+      monthlyAmountSlider: text,
+      // The example has its own note, because its amount is not the reader's.
+      monthlyAmountHelp: z.strictObject({ button: text, note: text, exampleNote: text }),
+      // Below the monthly amount, until the results are ready.
+      monthlyAmountHint: text,
+      // Below the monthly amount, with the results.
+      minimumsAndExtra: textWith("minimums", "extra"),
+      minimumsOnly: textWith("minimums"),
+      belowMinimums: textWith("minimums"),
       addDebt: text,
       // Screen readers read it. The button shows a cross.
       removeDebt: textWith("name"),
+      // One example debt: its APR and its minimum payment.
+      exampleDebt: textWith("apr", "minimum"),
       // Opens the form. The second label takes over after the reader opens it once.
       enterOwnDebts: text,
       returnToOwnDebts: text,
       // Shows the example again. The form keeps the reader's numbers.
       seeExample: text,
+      // Says that the numbers stay in the browser.
+      privacyNote: text,
     }),
     results: z.strictObject({
+      // Screen readers read it, as the name of the results.
       heading: text,
+      // Says that the results are the example's. It never shows with the reader's results.
+      exampleNote: text,
+      // Screen readers read it, before the two orders. The reader picks the one to see.
+      orders: text,
       smallestFirst: text,
       smallestFirstNote: text,
       highestRateFirst: text,
       highestRateFirstNote: text,
       debtFreeDate: text,
-      months: text,
       totalInterest: text,
-      // In place of the debt-free date, when the plan never finishes.
+      // In place of a date, when the plan never finishes.
       neverFinishes: text,
-      // Says that the results are the example's. It never shows with the reader's results.
-      exampleNote: text,
+      // Where the money above the minimums goes first.
+      extraGoesTo: textWith("extra", "debt"),
+      exampleExtraGoesTo: textWith("extra", "debt"),
+      // In its place, with no extra or with one debt.
+      noExtra: text,
+      oneDebtAmount: textWith("amount"),
+      // Above the month that clears each debt.
+      cleared: text,
+      // Screen readers read it, before the list of those months.
+      clearedList: text,
+      // What a higher monthly amount does, and the button that adds it.
+      moreEachMonth: textWith("more", "months"),
+      moreEachMonthSameDate: textWith("more"),
+      addMore: textWith("more"),
     }),
     messages: z.strictObject({
       // In place of the results, until every value is usable.
-      incomplete: text,
+      incomplete: z.strictObject({ heading: text, body: text }),
       // Each one shows at its field, for a wrong value and for an empty field.
       invalidBalance: text,
       invalidApr: text,
@@ -126,14 +160,17 @@ export const debtPayoffCopySchema = z.strictObject({
       invalidMonthlyAmount: text,
       // The list is full.
       debtLimit: text,
-      belowMinimums: textWith("minimums"),
-      // One order or both never finish.
-      neverFinishes: text,
-      sameOrder: text,
+      // The heading of the results. One of these shows (lib/debt-payoff-results.ts).
+      neverFinishes: z.strictObject({ heading: text, body: text }),
+      oneOrderFinishes: text,
+      oneDebt: z.strictObject({ heading: textWith("date"), body: textWith("interest") }),
+      sameOrder: z.strictObject({ heading: text, body: textWith("date", "interest") }),
       // The orders differ, but their interest is the same to the cent.
       sameInterest: text,
-      highestRateCostsLess: textWith("amount"),
-      smallestCostsLess: textWith("amount"),
+      lessInterest: textWith("amount"),
+      // Below lessInterest: the order that costs less, then the other one.
+      highestRateCostsLess: text,
+      smallestCostsLess: text,
     }),
   }),
 });

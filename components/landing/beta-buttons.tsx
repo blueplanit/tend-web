@@ -12,6 +12,8 @@ type Props = {
   location: BetaButtonLocation;
   tone?: "light" | "dark";
   comingSoonNotice: string;
+  // Shorter labels, for a narrow space. Screen readers still read the full label.
+  isCompact?: boolean;
 };
 
 // The saved source changes only on a full page load, so nothing needs to subscribe.
@@ -21,7 +23,7 @@ const noSubscription = () => () => {};
 // - A store link opens the store and sends store_click.
 // - Without one, the platform's Waitlist form opens in a new tab and sends waitlist_click.
 // - Without a Waitlist, "Coming soon" sends beta_button_click. That measures demand only.
-export function BetaButtons({ location, tone = "light", comingSoonNotice }: Props) {
+export function BetaButtons({ location, tone = "light", comingSoonNotice, isCompact = false }: Props) {
   const [showNotice, setShowNotice] = useState(false);
   // The server has no saved source, so its links carry none. The browser adds it after load.
   const attribution = useSyncExternalStore(noSubscription, getAttribution, () => null);
@@ -33,9 +35,11 @@ export function BetaButtons({ location, tone = "light", comingSoonNotice }: Prop
   const tagClass =
     tone === "light" ? "bg-white/15 text-white" : "bg-garden text-leaf";
 
+  const join = isCompact ? <span className="sr-only">Join the </span> : "Join the ";
+
   return (
     <div>
-      <div className="flex flex-col gap-3 sm:flex-row">
+      <div className={isCompact ? "flex flex-wrap gap-2.5" : "flex flex-col gap-3 sm:flex-row"}>
         {PLATFORMS.map((key) => {
           const name = PLATFORM_NAME[key];
           const action = betaButtonAction({
@@ -46,14 +50,15 @@ export function BetaButtons({ location, tone = "light", comingSoonNotice }: Prop
             attribution,
           });
           const track = () => trackEvent(EVENTS[action.event], action.properties);
-          const className = `inline-flex min-h-12 cursor-pointer items-center justify-center gap-3 rounded-full px-6 py-3 text-base font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${buttonClass}`;
+          const className = `inline-flex min-h-12 cursor-pointer items-center justify-center gap-3 rounded-full ${isCompact ? "px-5" : "px-6"} py-3 text-base font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${buttonClass}`;
 
           if (action.kind === "store") {
             // The href itself carries the source. So a link opened in a new tab keeps it.
             // A copied link keeps it too. Only a click sends store_click.
             return (
               <a key={key} href={action.href} className={className} onClick={track}>
-                Join the {name} beta
+                {join}
+                {name} beta
               </a>
             );
           }
@@ -68,7 +73,8 @@ export function BetaButtons({ location, tone = "light", comingSoonNotice }: Prop
                 className={className}
                 onClick={track}
               >
-                Join the {name} waitlist
+                {join}
+                {name} waitlist
                 <span className="sr-only"> (opens in a new tab)</span>
               </a>
             );
@@ -96,7 +102,7 @@ export function BetaButtons({ location, tone = "light", comingSoonNotice }: Prop
       </div>
       <p
         role="status"
-        className={`mt-3 min-h-6 text-sm ${tone === "light" ? "text-muted" : "text-white/85"}`}
+        className={`text-sm ${isCompact ? (showNotice ? "mt-3" : "") : "mt-3 min-h-6"} ${tone === "light" ? "text-muted" : "text-white/85"}`}
       >
         {showNotice ? comingSoonNotice : ""}
       </p>

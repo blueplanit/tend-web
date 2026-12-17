@@ -76,7 +76,7 @@ Analytics and indexing run on the production deployment only. The site reads `VE
 
 Every event also carries the first and latest touch. Each event except the page view also carries `current_page`.
 
-The calculator sends `calculator_used` on the reader's first change to a field, once per page view. `tool` holds the tool key, such as `debt-payoff`. The event never carries an amount, a debt name or a count of debts.
+The calculator sends `calculator_used` on the reader's first change to a value, once per page view. The monthly amount of the example counts, with the field, the slider or the "Add $50" button. `tool` holds the tool key, such as `debt-payoff`. The event never carries an amount, a debt name or a count of debts.
 
 A click on a "Coming soon" button sends `available: false`. That measures demand for each platform before the beta opens.
 
@@ -240,18 +240,20 @@ A Tool Page holds one tool at `/tools/<slug>`. The first one is the debt payoff 
 2. Write its copy JSON. `lib/tool-pages.ts` holds the schema of each tool. The schema of `debt-payoff` is `debtPayoffCopySchema`.
 3. Publish it.
 
-- **Copy:** every section is required: `meta`, `intro`, `example`, `labels`, `secondaryCta`, `assumptions`, `faq` and `cta`. Every tool has the same `meta`, `intro`, `secondaryCta`, `assumptions`, `faq` and `cta`. `example` and `labels` belong to the debt payoff calculator. Keep each placeholder, such as `{amount}`. The page puts a value there.
+- **Copy:** every section is required: `meta`, `intro`, `example`, `labels`, `secondaryCta`, `assumptions`, `faq` and `cta`. Every tool has the same `meta`, `intro`, `secondaryCta`, `assumptions`, `faq` and `cta`. `example` and `labels` belong to the debt payoff calculator. Keep each placeholder, such as `{amount}`. The page puts a value there. Keep the labels short: on a phone, the three fields of a debt share one row.
 - **Example:** three debts and one monthly amount. An APR is a percentage: `24` is 24%. The interest type is `compounds-daily` or `simple-daily`.
 - **Example label:** `example.label` is the heading of the example. It must say that the numbers are an example. The results of the example show `labels.results.exampleNote`.
-- **Example and form:** the page opens with the example as text. The `enterOwnDebts` button replaces it with an empty form. So example numbers never mix with the reader's numbers. The `seeExample` button shows the example again, and the form keeps the reader's numbers.
-- **Secondary call to action:** `secondaryCta` holds one line of `text` and the text of its `link`. It is in the copy of every tool, and each Tool Page has its own wording. To change it, edit the copy JSON and publish. Its link goes to the main call to action (`cta`), which holds the beta buttons now. So it sends no event of its own. Promise no outcome. The debt payoff calculator shows it under the reader's own results, when at least one order finishes. It never shows with the example.
+- **Example and form:** the page opens with the example debts as text. The reader can try another monthly amount with them. The `enterOwnDebts` button replaces the example with an empty form, and with an empty monthly amount. So example numbers never mix with the reader's numbers. The `seeExample` button shows the example again, and the form keeps the reader's numbers.
+- **Results:** the heading and the two choices always compare both orders. The reader picks the order whose plan shows below them. It opens on smallest balance first. Recommend no order.
+- **Help notes:** `interestHelp` and `monthlyAmountHelp` hold the text behind the "?" buttons. A reader can miss a note, so put no warning there.
+- **Secondary call to action:** `secondaryCta` holds a `heading` and a `body`. The beta buttons show below them. It is in the copy of every tool, and each Tool Page has its own wording. To change it, edit the copy JSON and publish. Promise no outcome. The debt payoff calculator shows it in the reader's own results, when at least one order finishes. It never shows with the example. Its heading can say that Tend keeps the plan up to date: Tend works out the plan again after each logged payment.
 - **Messages:** each `invalid…` message shows at its field, for a wrong value and for an empty field. Use no shame and no fear. `incomplete` takes the place of the results until every value is usable. The results leave out a debt only when its name and its numbers are all empty.
 - **Privacy:** the reader's numbers stay in the browser. No amount, debt name or count of debts goes to a server, the URL or analytics.
 - **Assumptions:** state each of these facts. We add interest monthly, from the daily rate. Minimum payments stay as entered. There are no new charges and no fees. State the payoff order and the 600-month limit.
 - **Publish:** within seconds, the page is live at `/tools/<slug>` and in `sitemap.xml`.
 - **Unpublish, archive or delete:** within seconds, the URL returns 404, and the page leaves `sitemap.xml`.
 - **Invalid entry:** the webhook answers 422, and the entry stays published. The live page keeps its last good copy, and the page leaves `sitemap.xml`. The next deploy has no last good copy, so the URL then returns an error (500). Fix the entry before the next deploy.
-- **Beta buttons:** both send `location` `tool_page`. The header "Get the beta" link and the FAQ link stay on the page.
+- **Beta buttons:** the buttons in the results and in the main call to action all send `location` `tool_page`. The header "Get the beta" link and the FAQ link stay on the page.
 - **Last reviewed:** the same rule as for a Blog Post. The page has no byline. It ends with the "Last reviewed" line and the Education note.
 - **Debt-free dates:** they start from the current month. The page renders again when the month changes. In the two weeks before, it can render about 12 more times, most of them on the last day.
 

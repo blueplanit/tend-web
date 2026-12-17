@@ -4,6 +4,7 @@ import {
   comparePayoffOrders,
   highestRateOrder,
   MAXIMUM_MONTHS,
+  raisedMonthlyAmount,
   simulatePayoff,
   smallestBalanceOrder,
   type PayoffDebt,
@@ -33,7 +34,7 @@ describe("Tend's plan cases", () => {
 
     expect(ids(order)).toEqual(["Visa", "Car", "Loan"]);
     expect(allocateMonth(order, 520)).toEqual([220, 180, 120]);
-    expect(comparePayoffOrders(order, 520)).toMatchObject({ minimumsTotal: 395, isBelowMinimums: false });
+    expect(comparePayoffOrders(order, 520)).toMatchObject({ minimumsTotal: 395, isBelowMinimums: false, extra: 125 });
   });
 
   it("spills the money that the first debt cannot use to the next debt", () => {
@@ -47,7 +48,7 @@ describe("Tend's plan cases", () => {
     const debts = [debt("Visa", 3180, 0.24, 95), debt("Car", 1080, 0.072, 180)];
 
     expect(allocateMonth(debts, 200)).toEqual([95, 180]);
-    expect(comparePayoffOrders(debts, 200)).toMatchObject({ isBelowMinimums: true, minimumsTotal: 275 });
+    expect(comparePayoffOrders(debts, 200)).toMatchObject({ isBelowMinimums: true, minimumsTotal: 275, extra: 0 });
     expect(comparePayoffOrders(debts, 275).isBelowMinimums).toBe(false);
   });
 
@@ -73,14 +74,14 @@ describe("Tend's plan cases", () => {
       months: 12,
       interest: 0,
       finishes: true,
-      firstClearMonth: 12,
+      clearMonths: [{ id: "Zero", month: 12 }],
     });
   });
 
   it("never finishes when the payments are below the interest", () => {
     const outcome = simulatePayoff([debt("Card", 10000, 0.3, 50)], 50);
 
-    expect(outcome).toMatchObject({ finishes: false, months: MAXIMUM_MONTHS, firstClearMonth: null });
+    expect(outcome).toMatchObject({ finishes: false, months: MAXIMUM_MONTHS, clearMonths: [{ month: null }] });
   });
 });
 
@@ -134,7 +135,7 @@ describe("the monthly interest", () => {
       months: 1,
       interest: 24.23,
       finishes: true,
-      firstClearMonth: 1,
+      clearMonths: [{ id: "Card", month: 1 }],
     });
   });
 
@@ -165,10 +166,21 @@ describe("the simulated plan", () => {
 });
 
 describe("a cleared debt", () => {
-  it("frees its payment for the next debt", () => {
+  it("frees its payment for the next debt, and keeps the month that cleared it", () => {
     // $100 a month on $300 at 0%, in two debts. Month 1 clears A and gives B the rest.
     const outcome = simulatePayoff([debt("A", 60, 0, 30), debt("B", 240, 0, 30)], 100);
 
-    expect(outcome).toMatchObject({ months: 3, firstClearMonth: 1 });
+    expect(outcome.months).toBe(3);
+    expect(outcome.clearMonths).toEqual([
+      { id: "A", month: 1 },
+      { id: "B", month: 3 },
+    ]);
+  });
+});
+
+describe("the raised monthly amount", () => {
+  it("adds $50 to the amount, or to the minimums when they are higher", () => {
+    expect(raisedMonthlyAmount(400, 210)).toBe(450);
+    expect(raisedMonthlyAmount(150, 210)).toBe(260);
   });
 });

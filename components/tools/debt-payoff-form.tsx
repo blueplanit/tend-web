@@ -4,16 +4,18 @@ import { useId, useRef, type Dispatch, type SetStateAction } from "react";
 import { INTEREST_TYPES } from "@/lib/debt-payoff";
 import {
   MAXIMUM_DEBTS,
+  type DebtErrors,
   type DebtNumberField,
-  type FormReading,
   type TypedDebt,
   type ValueError,
 } from "@/lib/debt-payoff-form";
 import { fillText } from "@/lib/fill-text";
 import type { DebtPayoffCopy } from "@/lib/tool-pages";
+import { HelpNote } from "./help-note";
+import { FieldError, keepFocus, labelClass, NumberInput } from "./number-field";
 
-// The fields for the reader's own debts and monthly amount. The calculator holds their state,
-// so it stays while the reader looks at the example.
+// The fields for the reader's own debts. The calculator holds their state, so it stays while
+// the reader looks at the example.
 // The fields are in no <form>: GA4 enhanced measurement tracks each <form>.
 
 type DebtRow = TypedDebt & {
@@ -21,9 +23,12 @@ type DebtRow = TypedDebt & {
   visited: Partial<Record<DebtNumberField, boolean>>;
 };
 
+// The monthly amount as typed.
+export type TypedAmount = { text: string; isVisited: boolean };
+
 export type FormState = {
   rows: DebtRow[];
-  monthlyAmount: { text: string; isVisited: boolean };
+  monthlyAmount: TypedAmount;
   nextRowNumber: number;
   // The debt whose name takes the focus when React adds it to the page.
   focusRowId: string;
@@ -52,21 +57,35 @@ export const BLANK_FORM = withBlankRow({
 });
 
 // An invalid value shows its message at once. An unfinished one waits until the reader leaves.
-function errorMessage(error: ValueError | undefined, isVisited: boolean | undefined, message: string) {
+export function errorMessage(
+  error: ValueError | undefined,
+  isVisited: boolean | undefined,
+  message: string,
+) {
   return error === "invalid" || (error === "incomplete" && isVisited) ? message : undefined;
+}
+
+// The name of a debt until the reader gives it one, such as "Debt 2".
+function defaultName(index: number, fields: DebtPayoffCopy["labels"]["fields"]) {
+  return fillText(fields.debt, { number: String(index + 1) });
+}
+
+// The name of each debt, by debt id.
+export function debtNames({ rows }: FormState, fields: DebtPayoffCopy["labels"]["fields"]) {
+  return new Map(rows.map((row, index) => [row.id, row.name.trim() || defaultName(index, fields)]));
 }
 
 export function DebtPayoffForm({
   form,
   setForm,
-  reading: { debtErrors, monthlyAmountError },
+  debtErrors,
   labels: { fields, messages },
   onFieldChange,
   onSeeExample,
 }: {
   form: FormState;
   setForm: Dispatch<SetStateAction<FormState>>;
-  reading: FormReading;
+  debtErrors: Record<string, DebtErrors>;
   labels: DebtPayoffCopy["labels"];
   // Runs on each change to a field. A button press alone does not run it.
   onFieldChange: () => void;
@@ -81,11 +100,6 @@ export function DebtPayoffForm({
       ...current,
       rows: current.rows.map((row) => (row.id === id ? { ...row, ...values } : row)),
     }));
-  }
-
-  function changeMonthlyAmount(text: string) {
-    onFieldChange();
-    setForm((current) => ({ ...current, monthlyAmount: { ...current.monthlyAmount, text } }));
   }
 
   function leaveRowField(id: string, field: DebtNumberField) {
@@ -103,83 +117,98 @@ export function DebtPayoffForm({
     addButton.current?.focus();
   }
 
+  const names = debtNames(form, fields);
   const interestLabel = { "compounds-daily": fields.compoundsDaily, "simple-daily": fields.simpleDaily };
   const isFull = form.rows.length >= MAXIMUM_DEBTS;
+  const numberFields = [
+    { field: "balance", unit: "$", message: messages.invalidBalance },
+    { field: "apr", unit: "%", message: messages.invalidApr },
+    { field: "minimumPayment", unit: "$", message: messages.invalidMinimumPayment },
+  ] as const;
 
   return (
-    <section aria-labelledby={`${baseId}-debts`} className="rounded-[2rem] bg-white p-5 sm:p-8">
+    <section aria-labelledby={`${baseId}-debts`}>
       <div className="flex flex-wrap items-center justify-between gap-x-3">
-        <h2 id={`${baseId}-debts`} className="font-display text-2xl font-semibold">
+        <h2 id={`${baseId}-debts`} className="font-display text-xl font-semibold">
           {fields.debts}
         </h2>
-        <TextButton className="-mx-3" onClick={onSeeExample}>
+        <button
+          type="button"
+          onMouseDown={keepFocus}
+          onClick={onSeeExample}
+          className="-mx-3 min-h-11 cursor-pointer rounded-full px-3 font-bold text-leaf underline underline-offset-4 hover:text-leaf-dark focus-visible:outline-2 focus-visible:outline-leaf"
+        >
           {fields.seeExample}
-        </TextButton>
+        </button>
       </div>
 
-      <ul className="mt-4 grid gap-4">
+      <ul className="mt-3 grid grid-cols-1 gap-4">
         {form.rows.map((row, index) => {
           const id = `${baseId}-${row.id}`;
-          const defaultName = fillText(fields.debt, { number: String(index + 1) });
-          const name = row.name.trim() || defaultName;
-          const numberField = (field: DebtNumberField, message: string, unit: "$" | "%") => (
-            <NumberField
-              id={`${id}-${field}`}
-              label={fields[field]}
-              unit={unit}
-              value={row[field]}
-              error={errorMessage(debtErrors[row.id]?.[field], row.visited[field], message)}
-              onChange={(value) => changeRow(row.id, { [field]: value })}
-              onLeave={() => leaveRowField(row.id, field)}
-            />
-          );
+          const name = names.get(row.id) ?? "";
           return (
             <li key={row.id}>
-              <fieldset className="min-w-0 rounded-3xl bg-mist p-4 sm:p-5">
+              <fieldset className="min-w-0 rounded-3xl bg-mist p-3.5">
                 <legend className="sr-only">{name}</legend>
-                <div className="flex items-end gap-3">
-                  <div className="min-w-0 flex-1">
-                    <label htmlFor={`${id}-name`} className={labelClass}>
-                      {fields.name}
-                    </label>
-                    <input
-                      id={`${id}-name`}
-                      type="text"
-                      autoComplete="off"
-                      autoFocus={row.id === form.focusRowId}
-                      placeholder={defaultName}
-                      value={row.name}
-                      onChange={(event) => changeRow(row.id, { name: event.target.value })}
-                      className={`${inputClass} border-ink/55 px-3`}
-                    />
-                  </div>
+                <div className="flex items-center gap-1">
+                  <input
+                    id={`${id}-name`}
+                    type="text"
+                    aria-label={fields.name}
+                    autoComplete="off"
+                    autoFocus={row.id === form.focusRowId}
+                    placeholder={defaultName(index, fields)}
+                    value={row.name}
+                    onChange={(event) => changeRow(row.id, { name: event.target.value })}
+                    className="h-11 min-w-0 flex-1 rounded-lg text-lg font-bold placeholder:text-ink focus:bg-white focus:placeholder:text-muted focus:px-2 focus:outline-2 focus:outline-leaf"
+                  />
                   {form.rows.length > 1 && (
                     <button
                       type="button"
                       aria-label={fillText(fields.removeDebt, { name })}
                       onMouseDown={keepFocus}
                       onClick={() => removeRow(row.id)}
-                      className="grid size-12 shrink-0 cursor-pointer place-items-center rounded-xl text-2xl text-muted hover:bg-white hover:text-ink focus-visible:outline-2 focus-visible:outline-leaf"
+                      className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-xl text-2xl text-muted hover:bg-white hover:text-ink focus-visible:outline-2 focus-visible:outline-leaf"
                     >
                       <span aria-hidden="true">×</span>
                     </button>
                   )}
                 </div>
-                <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3">
-                  <div className="col-span-2 sm:col-span-1">
-                    {numberField("balance", messages.invalidBalance, "$")}
-                  </div>
-                  {numberField("apr", messages.invalidApr, "%")}
-                  {numberField("minimumPayment", messages.invalidMinimumPayment, "$")}
+                {/* One row of three fields. On the narrowest phones, the balance has its own row. */}
+                <div className="mt-2 grid grid-cols-2 gap-2 min-[23.5rem]:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,1fr)]">
+                  {numberFields.map(({ field, unit, message }) => (
+                    <div key={field} className={field === "balance" ? "max-[23.5rem]:col-span-2" : ""}>
+                      <label htmlFor={`${id}-${field}`} className={labelClass}>
+                        {fields[field]}
+                      </label>
+                      <div className="mt-1">
+                        <NumberInput
+                          id={`${id}-${field}`}
+                          unit={unit}
+                          value={row[field]}
+                          hasError={Boolean(
+                            errorMessage(debtErrors[row.id]?.[field], row.visited[field], message),
+                          )}
+                          describedBy={`${id}-${field}-error`}
+                          onChange={(value) => changeRow(row.id, { [field]: value })}
+                          onLeave={() => leaveRowField(row.id, field)}
+                        />
+                      </div>
+                    </div>
+                  ))}
                 </div>
-                {/* Radio buttons, not a list: a list cuts off the long labels on a phone. */}
-                <div role="radiogroup" aria-labelledby={`${id}-interest`} className="mt-4">
-                  <p id={`${id}-interest`} className={labelClass}>
-                    {fields.interestType}
-                  </p>
-                  <div className="flex flex-col gap-x-6 sm:flex-row">
+                {/* Below the row, because one field is too narrow for a message. */}
+                {numberFields.map(({ field, message }) => (
+                  <FieldError
+                    key={field}
+                    id={`${id}-${field}-error`}
+                    message={errorMessage(debtErrors[row.id]?.[field], row.visited[field], message)}
+                  />
+                ))}
+                <div className="relative mt-2 flex items-center justify-between gap-1">
+                  <div role="radiogroup" aria-label={fields.interestType} className="flex flex-wrap gap-x-5">
                     {INTEREST_TYPES.map((type) => (
-                      <label key={type} className="flex min-h-11 cursor-pointer items-center gap-3">
+                      <label key={type} className="flex min-h-11 cursor-pointer items-center gap-2">
                         <input
                           type="radio"
                           name={`${id}-interest`}
@@ -191,6 +220,8 @@ export function DebtPayoffForm({
                       </label>
                     ))}
                   </div>
+                  {/* Once is enough. */}
+                  {index === 0 && <HelpNote {...fields.interestHelp} />}
                 </div>
               </fieldset>
             </li>
@@ -198,143 +229,22 @@ export function DebtPayoffForm({
         })}
       </ul>
 
-      <div className="mt-4">
-        <TextButton
-          className="-ml-3"
-          ref={addButton}
-          isOff={isFull}
-          describedBy={`${baseId}-limit`}
-          onClick={() => setForm(withBlankRow)}
-        >
-          {fields.addDebt}
-        </TextButton>
-        <div id={`${baseId}-limit`} aria-live="polite" className="text-sm text-muted">
-          {isFull && <p className="mt-1">{messages.debtLimit}</p>}
-        </div>
+      {/* aria-disabled, not disabled: a disabled button loses the focus. */}
+      <button
+        ref={addButton}
+        type="button"
+        aria-disabled={isFull}
+        aria-describedby={`${baseId}-limit`}
+        onMouseDown={keepFocus}
+        onClick={() => !isFull && setForm(withBlankRow)}
+        className="mt-4 min-h-12 w-full cursor-pointer rounded-full border-2 border-dashed border-ink/55 px-6 font-bold text-leaf hover:border-leaf hover:text-leaf-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
+      >
+        {fields.addDebt}
+      </button>
+      <div id={`${baseId}-limit`} aria-live="polite" className="text-sm text-muted">
+        {isFull && <p className="mt-2">{messages.debtLimit}</p>}
       </div>
-
-      <div className="mt-6 border-t border-ink/10 pt-6">
-        <NumberField
-          id={`${baseId}-monthly-amount`}
-          label={fields.monthlyAmount}
-          help={fields.monthlyAmountHelp}
-          unit="$"
-          value={form.monthlyAmount.text}
-          error={errorMessage(
-            monthlyAmountError,
-            form.monthlyAmount.isVisited,
-            messages.invalidMonthlyAmount,
-          )}
-          onChange={changeMonthlyAmount}
-          onLeave={() =>
-            setForm((current) => ({
-              ...current,
-              monthlyAmount: { ...current.monthlyAmount, isVisited: true },
-            }))
-          }
-        />
-      </div>
+      <p className="mt-4 text-sm text-muted">{fields.privacyNote}</p>
     </section>
-  );
-}
-
-const labelClass = "block text-sm font-bold";
-// 16px text: iOS zooms the page when a smaller field gets the focus.
-const inputClass =
-  "mt-1 h-12 w-full rounded-xl border bg-white text-base focus:outline-2 focus:outline-leaf";
-
-// A press on a button takes the focus from a field. The field's message can then appear and
-// move the button away before the click. So the field keeps the focus until the click moves it.
-function keepFocus(event: React.MouseEvent) {
-  event.preventDefault();
-}
-
-function TextButton({
-  ref,
-  className = "",
-  isOff = false,
-  describedBy,
-  onClick,
-  children,
-}: {
-  ref?: React.Ref<HTMLButtonElement>;
-  className?: string;
-  // aria-disabled, not disabled: a disabled button loses the focus.
-  isOff?: boolean;
-  describedBy?: string;
-  onClick: () => void;
-  children: string;
-}) {
-  return (
-    <button
-      ref={ref}
-      type="button"
-      aria-disabled={isOff}
-      aria-describedby={describedBy}
-      onMouseDown={keepFocus}
-      onClick={() => !isOff && onClick()}
-      className={`min-h-11 cursor-pointer rounded-full px-3 font-bold text-leaf underline underline-offset-4 hover:text-leaf-dark focus-visible:outline-2 focus-visible:outline-leaf aria-disabled:cursor-not-allowed aria-disabled:opacity-60 ${className}`}
-    >
-      {children}
-    </button>
-  );
-}
-
-function NumberField({
-  id,
-  label,
-  help,
-  unit,
-  value,
-  error,
-  onChange,
-  onLeave,
-}: {
-  id: string;
-  label: string;
-  help?: string;
-  unit: "$" | "%";
-  value: string;
-  error?: string;
-  onChange: (value: string) => void;
-  onLeave: () => void;
-}) {
-  const describedBy = [help && `${id}-help`, error && `${id}-error`].filter(Boolean).join(" ");
-  return (
-    <div>
-      <label htmlFor={id} className={labelClass}>
-        {label}
-      </label>
-      {help && (
-        <p id={`${id}-help`} className="text-sm text-muted">
-          {help}
-        </p>
-      )}
-      <div className="relative">
-        <span
-          aria-hidden="true"
-          className={`pointer-events-none absolute top-1 flex h-12 items-center text-muted ${unit === "$" ? "left-3" : "right-3"}`}
-        >
-          {unit}
-        </span>
-        {/* Text, not number: a number field hides a wrong value from the code. */}
-        <input
-          id={id}
-          type="text"
-          inputMode="decimal"
-          autoComplete="off"
-          value={value}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={describedBy || undefined}
-          onChange={(event) => onChange(event.target.value)}
-          onBlur={onLeave}
-          className={`${inputClass} tabular-nums ${unit === "$" ? "pr-3 pl-7" : "pr-8 pl-3"} ${error ? "border-2 border-ink" : "border-ink/55"}`}
-        />
-      </div>
-      {/* Always on the page, so a screen reader announces a message that appears. */}
-      <div id={`${id}-error`} aria-live="polite" className="text-sm">
-        {error && <p className="mt-1">{error}</p>}
-      </div>
-    </div>
   );
 }

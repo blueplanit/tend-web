@@ -83,7 +83,7 @@ describe("getToolPage", () => {
     ],
     [
       "a difference message with no {amount}",
-      { ...PUBLISHED, copy: withLabels("messages", { highestRateCostsLess: "Costs less." }) },
+      { ...PUBLISHED, copy: withLabels("messages", { lessInterest: "Less interest" }) },
     ],
     [
       "no note for the results of the example",
@@ -96,6 +96,10 @@ describe("getToolPage", () => {
     [
       "no label for the button that opens the form",
       { ...PUBLISHED, copy: withLabels("fields", { enterOwnDebts: undefined }) },
+    ],
+    [
+      "one of two placeholders missing",
+      { ...PUBLISHED, copy: withLabels("fields", { minimumsAndExtra: "{minimums} minimums" }) },
     ],
     ["no label for a field", { ...PUBLISHED, copy: withLabels("fields", { name: undefined }) }],
     ["a debt label with no {number}", { ...PUBLISHED, copy: withLabels("fields", { debt: "Debt" }) }],

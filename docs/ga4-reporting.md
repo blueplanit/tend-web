@@ -43,7 +43,7 @@ Do step 4 before the first local test. An Active filter is permanent. It never r
 | `latest_landing_page` | All | The page path of the latest touch |
 | `current_page` | Clicks and `calculator_used` | The page path of the event |
 | `platform` | Clicks | `android` or `ios` |
-| `location` | Clicks | The button position on the home page: `hero` or `beta_section`. Both buttons on a Keyword Page send `keyword_page`. Both buttons on a Tool Page send `tool_page` |
+| `location` | Clicks | The button position on the home page: `hero` or `beta_section`. Both buttons on a Keyword Page send `keyword_page`. Every beta button on a Tool Page sends `tool_page` |
 | `destination` | `store_click` | The Destination: `play_store`, `testflight` or `app_store`. Missing when the link goes to another host |
 | `available` | `beta_button_click` | Always `false`. The button had no link yet |
 | `tool` | `calculator_used` | The tool key of the calculator, such as `debt-payoff`. The event carries no amount, no debt name and no count of debts |
@@ -101,7 +101,7 @@ Make a free-form exploration: Explore > Free form.
 - **Values:** Event count.
 - **Filter:** Event name exactly matches `calculator_used`.
 
-The calculator sends the event on the reader's first change to a field, once per page view. A button press alone, such as "Enter my own debts", does not count.
+The calculator sends the event on the reader's first change to a value, once per page view. The monthly amount of the example counts, with the field, the slider or the "Add $50" button. Another button press alone, such as "Use my own debts", does not count.
 
 ## Read the numbers
 

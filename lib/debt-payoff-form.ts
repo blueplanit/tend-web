@@ -60,6 +60,11 @@ function isBlank(debt: TypedDebt) {
   return debt.name.trim() === "" && NUMBER_FIELDS.every((field) => debt[field].trim() === "");
 }
 
+// The monthly amount: the reader's own, or the one that they try with the example.
+export function readMonthlyAmount(text: string) {
+  return readNumber(text, DOLLARS);
+}
+
 export function readForm(typedDebts: readonly TypedDebt[], monthlyAmountText: string): FormReading {
   const debtErrors: Record<string, DebtErrors> = {};
   const debts: PayoffDebt[] = [];
@@ -78,7 +83,7 @@ export function readForm(typedDebts: readonly TypedDebt[], monthlyAmountText: st
     else debts.push({ id, interestType, ...numbers, apr: numbers.apr / 100 });
   }
 
-  const monthlyAmount = readNumber(monthlyAmountText, DOLLARS);
+  const monthlyAmount = readMonthlyAmount(monthlyAmountText);
   if (typeof monthlyAmount === "string") {
     return { debtErrors, monthlyAmountError: monthlyAmount, input: null };
   }

@@ -1,17 +1,19 @@
+import { BetaButtons } from "@/components/landing/beta-buttons";
 import type { SecondaryCtaCopy } from "@/lib/tool-pages";
 
-// One line and a link to the main call to action of the page. Any tool can show it next to
-// the reader's own results. The copy comes from the Tool Page entry.
-export function SecondaryCta({ text, link }: SecondaryCtaCopy) {
+// The notice of a "Coming soon" button is the home page's.
+export type SecondaryCtaProps = SecondaryCtaCopy & { comingSoonNotice: string };
+
+// A call to action next to the reader's own results, with the beta buttons. Any tool can show
+// it. The copy comes from the Tool Page entry.
+export function SecondaryCta({ heading, body, comingSoonNotice }: SecondaryCtaProps) {
   return (
-    <p className="mt-5 border-t border-ink/10 pt-5">
-      {text}{" "}
-      <a
-        href="#beta"
-        className="inline-block py-1 font-bold text-leaf underline underline-offset-4 hover:text-leaf-dark focus-visible:outline-2 focus-visible:outline-leaf"
-      >
-        {link}
-      </a>
-    </p>
+    <div className="rounded-3xl bg-leaf p-5 text-white sm:p-6">
+      <h3 className="font-display text-xl leading-tight font-semibold">{heading}</h3>
+      <p className="mt-1">{body}</p>
+      <div className="mt-4">
+        <BetaButtons location="tool_page" tone="dark" isCompact comingSoonNotice={comingSoonNotice} />
+      </div>
+    </div>
   );
 }
