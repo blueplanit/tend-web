@@ -177,7 +177,7 @@ The Never-unpublish rule in [After you publish](#after-you-publish) is for the `
   4. Publish the Blog Post. Open the page and look at each image.
 - **Replace an image:** a new file gets a new image address. Publish the asset, change the image address in the body, and publish the Blog Post again.
 - **The image address:** use the full Contentful image address, `https://images.ctfassets.net/<space>/<asset>/<version>/<file name>`. It can also start with `//`.
-- **A wrong image address:** the webhook answers 422 and names each wrong image address. The site keeps its cached copy for a short time only. Another publish, such as a change to the landing copy, can make the site read the refused version. The page then shows the alt text in place of the image. Fix the entry at once, as [After you publish](#after-you-publish) says.
+- **A wrong image address:** the webhook answers 422 and names each wrong image address. The site keeps its cached copy for a short time only. Another publish, such as a change to the landing copy, can make the site read the refused version. The page then shows the alt text in place of the image. A refused first Blog Post can also go live this way, on the Blog index and in the sitemap. Fix the entry at once, as [After you publish](#after-you-publish) says.
 
 Legal pages show no images.
 
