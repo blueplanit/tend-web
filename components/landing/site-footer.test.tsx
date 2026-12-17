@@ -18,6 +18,7 @@ const BLOG_POST_FIELDS = {
   excerpt: "A plan in four steps.",
   publishDate: "2026-12-17",
   authorName: "The Tend team",
+  body: "List your debts.",
 };
 
 stubContentful();
@@ -72,9 +73,14 @@ describe("SiteFooter", () => {
 describe("the link to the Blog index", () => {
   const post = publishedEntry("post", BLOG_POST_FIELDS);
   const invalidPost = publishedEntry("invalid", { ...BLOG_POST_FIELDS, slug: "Has Spaces" });
+  // The webhook refuses this version, so /blog can still answer 404.
+  const refusedPost = publishedEntry("refused", {
+    ...BLOG_POST_FIELDS,
+    body: "![A chart](https://example.com/chart.png)",
+  });
 
   it("shows in the legal row, and in its name, when a valid Blog Post is live", async () => {
-    deliveryApiServes({ blogPost: { items: [invalidPost, post] } });
+    deliveryApiServes({ blogPost: { items: [invalidPost, refusedPost, post] } });
     const html = renderToStaticMarkup(await SiteFooter({ footer: DEFAULT_LANDING_COPY.footer }));
     const legalRow = html.slice(html.indexOf('aria-label="Blog, legal and contact"'));
     expect(legalRow).toMatch(/^aria-label.*href="\/blog">Blog<\/a>.*href="\/privacy"/);
@@ -83,6 +89,7 @@ describe("the link to the Blog index", () => {
   it.each([
     ["no Blog Post is live", { items: [] }],
     ["each live Blog Post is invalid", { items: [invalidPost] }],
+    ["the webhook refused the only Blog Post", { items: [refusedPost] }],
     ["the listing read fails", 500],
   ])("does not show when %s", async (_, answer) => {
     deliveryApiServes({ blogPost: answer });

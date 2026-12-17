@@ -143,28 +143,7 @@ export async function getBlogPostSummaries(): Promise<BlogPostSummary[]> {
   "use cache";
   cacheTag(BLOG_POST_TYPE_TAG, BLOG_LISTING_TAG);
   cacheLife(CONTENTFUL_CACHE_PROFILE);
-  return loadSummaries();
-}
 
-// Says if a valid Blog Post is live. The footer links to the Blog index only then.
-// A failed read hides the link for minutes, and the page still renders.
-// The catch must be INSIDE the cache scope. See readListing in lib/tool-pages.ts.
-export async function hasBlogPosts(): Promise<boolean> {
-  "use cache";
-  cacheTag(BLOG_POST_TYPE_TAG, BLOG_LISTING_TAG);
-  try {
-    const summaries = await loadSummaries();
-    cacheLife(CONTENTFUL_CACHE_PROFILE);
-    return summaries.length > 0;
-  } catch (error) {
-    console.error("SiteFooter: could not read Blog Posts.", error);
-    cacheLife("minutes");
-    return false;
-  }
-}
-
-// The query and the checks that both cached reads share.
-async function loadSummaries(): Promise<BlogPostSummary[]> {
   const entries = await findEntries(CONTENT_TYPES.blogPost, {
     select: SUMMARY_FIELDS,
     order: "-fields.publishDate",
@@ -175,10 +154,31 @@ async function loadSummaries(): Promise<BlogPostSummary[]> {
     try {
       return [toSummary(entry)];
     } catch (error) {
-      console.error(`Blog Post listing: the blogPost ${entry.id} is invalid.`, error);
+      console.error(`getBlogPostSummaries: leaving out invalid blogPost ${entry.id}.`, error);
       return [];
     }
   });
+}
+
+// Says if a Blog Post that passes the publish check is live. The footer links to the Blog index
+// only then. The webhook expires nothing for a refused Blog Post, so /blog can still answer 404.
+// A failed read hides the link for minutes, and the page still renders.
+// The catch must be INSIDE the cache scope. See readListing in lib/tool-pages.ts.
+export async function hasBlogPosts(): Promise<boolean> {
+  "use cache";
+  cacheTag(BLOG_POST_TYPE_TAG, BLOG_LISTING_TAG);
+  try {
+    const entries = await findEntries(CONTENT_TYPES.blogPost, {
+      select: [...SUMMARY_FIELDS, "fields.body"],
+      order: "-fields.publishDate",
+    });
+    cacheLife(CONTENTFUL_CACHE_PROFILE);
+    return entries.some((entry) => blogPostPublishSchema.safeParse(entry.fields).success);
+  } catch (error) {
+    console.error("SiteFooter: could not read Blog Posts.", error);
+    cacheLife("minutes");
+    return false;
+  }
 }
 
 // Reads one Blog Post, or null when no published post has this slug.

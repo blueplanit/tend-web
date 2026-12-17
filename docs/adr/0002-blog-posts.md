@@ -129,15 +129,16 @@ Issue #37 allows the Markdown image in a Blog Post body. The legal pages still s
 - **Alt text for any other address.** The page shows the alt text as plain text. A wrong address never fails a build.
 - **A plain lazy image, not `next/image`.** That component needs a width and a height, and Markdown holds neither. The site asks Contentful for WebP files in three widths, and the browser picks one. The largest is about twice the width of the text column.
 - **The webhook refuses a wrong address.** It answers 422 and names each address. It answers 409 when a newer served version holds a wrong address. The check finds the images with the page's Markdown renderer and plugin list, so the two never disagree.
-- **The check is in the webhook only.** The page reads do not use it. Contentful still shows a refused Blog Post as published, as for each other invalid entry. After the next rebuild, the page shows the alt text.
+- **The check is in the webhook only.** The page reads do not use it. Contentful still shows a refused Blog Post as published, as for each other invalid entry.
+- **A refused version can still show.** The Delivery API serves only the latest published version. So the site keeps the last good version only while its cache does. A valid publish of the same Blog Post or of the landing copy can expire that cache. The page then shows the refused version, with the alt text in place of the image. We accept this. An error in its place takes the Blog Post down.
 - **No check that an image is published.** That check adds a Contentful read to each publish. A Founder sees the mistake on the page.
 
 ### 11. The footer links to the Blog index
 
 Issue #37 adds a "Blog" link to the footer row with the legal links. The header does not change, because its job is the beta.
 
-- **The link follows the listing.** It shows only while at least one valid Blog Post is live. A Founder changes no copy.
-- **A separate cached read.** The footer reads the listing with the same query and tags, under its own cache key.
+- **The link follows the listing.** It shows only while at least one Blog Post that passes the webhook check is live. The webhook expires nothing for a refused Blog Post, so `/blog` can still answer 404. A Founder changes no copy.
+- **A separate cached read.** The footer reads the listing with the same tags, under its own cache key. It also reads each body, because the webhook check needs it.
 - **The cache keeps a failed read.** This is an exception to decision 5, where a failed read throws and the cache keeps nothing. Here, a failed read hides the link for minutes, and the page still renders.
 - **The catch is inside the cached function.** Next.js records an error that leaves a cached function, even when the caller catches it. The page then answers 500. The Tool Page links in the footer use the same design.
 

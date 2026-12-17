@@ -162,7 +162,7 @@ A Blog Post is a Blog Post entry in Contentful, with a Markdown body. Each field
 - **Replace the cover image:** publish the Blog Post again. The site ignores a change to an image alone.
 - **Social preview image:** a shared Blog Post shows its cover image. A Blog Post with no cover image shows the site card.
 
-Until a Founder publishes the first Blog Post, the Blog index is hidden: `/blog` returns 404, and the sitemap does not list it. The footer of each page links to the Blog index only while a valid Blog Post is live. The link needs no copy change. If the footer cannot read Contentful, it hides the link for some minutes.
+Until a Founder publishes the first Blog Post, the Blog index is hidden: `/blog` returns 404, and the sitemap does not list it. The footer of each page links to the Blog index only while a Blog Post that passes the webhook check is live. The link needs no copy change. If the footer cannot read Contentful, it hides the link for some minutes.
 
 The Never-unpublish rule in [After you publish](#after-you-publish) is for the `landing` entry and the Legal document entries only. A Blog Post is safe to unpublish.
 
@@ -177,7 +177,7 @@ The Never-unpublish rule in [After you publish](#after-you-publish) is for the `
   4. Publish the Blog Post. Open the page and look at each image.
 - **Replace an image:** a new file gets a new image address. Publish the asset, change the image address in the body, and publish the Blog Post again.
 - **The image address:** use the full Contentful image address, `https://images.ctfassets.net/<space>/<asset>/<version>/<file name>`. It can also start with `//`.
-- **A wrong image address:** the webhook answers 422 and names each wrong image address. The site keeps its cached copy. Fix the entry at once, as [After you publish](#after-you-publish) says. After the next rebuild, the page shows the alt text in place of the image.
+- **A wrong image address:** the webhook answers 422 and names each wrong image address. The site keeps its cached copy for a short time only. Another publish, such as a change to the landing copy, can make the site read the refused version. The page then shows the alt text in place of the image. Fix the entry at once, as [After you publish](#after-you-publish) says.
 
 Legal pages show no images.
 

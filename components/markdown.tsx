@@ -49,7 +49,8 @@ const components: Components = {
       // eslint-disable-next-line @next/next/no-img-element
       <img
         {...image}
-        sizes="(min-width: 768px) 688px, 100vw"
+        // The text column, without the padding of the page and the article.
+        sizes="(min-width: 816px) 688px, (min-width: 640px) calc(100vw - 128px), calc(100vw - 80px)"
         alt={alt}
         loading="lazy"
         decoding="async"

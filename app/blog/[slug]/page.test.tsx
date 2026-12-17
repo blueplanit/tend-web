@@ -54,6 +54,10 @@ describe("an image in a Blog Post body", () => {
     expect(image).toContain(`src="https://${CHART}?fm=webp&amp;q=90&amp;w=1400"`);
     expect(image).toContain(`https://${CHART}?fm=webp&amp;q=90&amp;w=400 400w`);
     expect(image).toContain(`https://${CHART}?fm=webp&amp;q=90&amp;w=800 800w`);
+    // The text column, without the padding of the page and the article.
+    expect(image).toContain(
+      'sizes="(min-width: 816px) 688px, (min-width: 640px) calc(100vw - 128px), calc(100vw - 80px)"',
+    );
   });
 
   it.each([
