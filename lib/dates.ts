@@ -9,6 +9,16 @@ export function formatDate(isoDate: string) {
   });
 }
 
+// The month that comes a number of months after a YYYY-MM month, as "October 2029".
+export function formatMonthAfter(month: string, months: number) {
+  const [year, monthNumber] = month.split("-").map(Number);
+  return new Date(Date.UTC(year, monthNumber - 1 + months, 1)).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  });
+}
+
 // The "Last reviewed" date of a search page: the day a Founder last checked the facts.
 // It falls back to the publish date. The visible line and dateModified both use it.
 export type ReviewDates = { publishDate: string; lastReviewed?: string };

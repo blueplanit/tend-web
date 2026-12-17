@@ -94,12 +94,16 @@ The list of Blog Posts at `/blog`.
 _Avoid_: blog page, which can mean either one
 
 **Search page**:
-A page made to answer a search. Blog Posts and Keyword Pages are search pages now. Tool Pages join them later.
+A page made to answer a search. Blog Posts, Keyword Pages and Tool Pages are search pages.
 _Avoid_: SEO page
 
 **Keyword Page**:
 A short page at `/app/<slug>` that presents Tend for one search phrase. It sends the reader to the beta buttons. It is sales copy in sections, not an article. It goes live from Contentful, with no deploy.
 _Avoid_: landing page (that is the home page, and any page where a visit starts), SEO page
+
+**Tool Page**:
+A free calculator or other tool on the website, at `/tools/<slug>`, such as the debt payoff calculator. Each tool needs code. Its copy goes live from Contentful, with no deploy.
+_Avoid_: free tool, utility, widget
 
 **Author**:
 The named person or team shown on a Blog Post. A Founder, a pen name for a real Founder, or "The Tend team". Never an invented person.

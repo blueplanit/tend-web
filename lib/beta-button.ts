@@ -4,8 +4,8 @@ import { storeDestination, withStoreAttribution } from "./analytics/store-attrib
 import { APPLE_PROVIDER_TOKEN, type BetaPlatform } from "./site";
 
 // Where a beta button sits. A Keyword Page sends keyword_page from both of its buttons,
-// so reports count its clicks apart from the home page.
-export type BetaButtonLocation = "hero" | "beta_section" | "keyword_page";
+// so reports count its clicks apart from the home page. A Tool Page sends tool_page.
+export type BetaButtonLocation = "hero" | "beta_section" | "keyword_page" | "tool_page";
 
 // The name of each platform. The button labels use it.
 export const PLATFORM_NAME: Record<BetaPlatform, string> = {

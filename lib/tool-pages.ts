@@ -1,0 +1,226 @@
+import type { Metadata } from "next";
+import { cacheLife, cacheTag } from "next/cache";
+import { z } from "zod";
+import {
+  CONTENTFUL_CACHE_PROFILE,
+  CONTENT_TYPES,
+  contentTag,
+  contentTypeTag,
+  findEntries,
+  findEntry,
+  type DeliveredEntry,
+  type EntryLookup,
+} from "./contentful/delivery";
+import { contentfulDate, slugSchema } from "./contentful/fields";
+import { INTEREST_TYPES } from "./debt-payoff";
+import { landingCopySchema } from "./landing-copy";
+import { pageMetadata } from "./metadata";
+
+// Tool Pages live in Contentful toolPage entries. The tool is code. The copy is JSON.
+// A publish puts a page live at /tools/<slug>. A removal takes it down.
+// The reads, tags and webhook follow the Keyword Page design. See docs/adr/0002-blog-posts.md.
+
+// Every read of a Tool Page carries this tag. A removal expires it.
+export const TOOL_PAGE_TYPE_TAG = contentTypeTag(CONTENT_TYPES.toolPage);
+
+// The listing tag. A new, renamed or removed page changes the listing.
+// "#" cannot occur in a slug, so no page tag can equal this tag.
+export const TOOL_PAGE_LISTING_TAG = `${TOOL_PAGE_TYPE_TAG}#listing`;
+
+export function toolPageTag(slug: string) {
+  return contentTag(CONTENT_TYPES.toolPage, slug);
+}
+
+// The page read and the webhook share this lookup, so both read one Delivery API URL.
+export function toolPageLookup(slug: string): EntryLookup {
+  return { contentType: CONTENT_TYPES.toolPage, field: "slug", value: slug };
+}
+
+const text = z.string().trim().min(1);
+
+// Text that must hold a placeholder, such as {amount}. The page replaces it with a value
+// (lib/fill-text.ts).
+function textWith(placeholder: string) {
+  return text.refine((value) => value.includes(`{${placeholder}}`), {
+    message: `Include {${placeholder}}.`,
+  });
+}
+
+// The copy of the debt payoff calculator.
+export const debtPayoffCopySchema = z.strictObject({
+  meta: landingCopySchema.shape.meta,
+  intro: z.strictObject({ heading: text, body: text }),
+  // The worked example that the page opens with. The APR is a percentage: 24 is 24%.
+  example: z.strictObject({
+    label: text,
+    debts: z
+      .array(
+        z.strictObject({
+          name: text,
+          balance: z.number().positive(),
+          apr: z.number().min(0).max(100),
+          minimumPayment: z.number().positive(),
+          interestType: z.enum(INTEREST_TYPES),
+        }),
+      )
+      .length(3),
+    monthlyAmount: z.number().positive(),
+  }),
+  labels: z.strictObject({
+    // The labels of the debts and the monthly amount. The two interest types have a label each.
+    fields: z.strictObject({
+      debts: text,
+      balance: text,
+      apr: text,
+      minimumPayment: text,
+      interestType: text,
+      compoundsDaily: text,
+      simpleDaily: text,
+      monthlyAmount: text,
+    }),
+    results: z.strictObject({
+      heading: text,
+      smallestFirst: text,
+      smallestFirstNote: text,
+      highestRateFirst: text,
+      highestRateFirstNote: text,
+      debtFreeDate: text,
+      months: text,
+      totalInterest: text,
+      // In place of the debt-free date, when the plan never finishes.
+      neverFinishes: text,
+    }),
+    messages: z.strictObject({
+      belowMinimums: textWith("minimums"),
+      // One order or both never finish.
+      neverFinishes: text,
+      sameOrder: text,
+      // The orders differ, but their interest is the same to the cent.
+      sameInterest: text,
+      highestRateCostsLess: textWith("amount"),
+      smallestCostsLess: textWith("amount"),
+    }),
+  }),
+  assumptions: z.strictObject({ heading: text, items: z.array(text).min(1) }),
+  faq: landingCopySchema.shape.faq,
+  cta: z.strictObject({ heading: text, body: text }),
+});
+
+export type DebtPayoffCopy = z.infer<typeof debtPayoffCopySchema>;
+
+const pageFields = {
+  slug: slugSchema,
+  publishDate: contentfulDate,
+  // The last day a Founder checked the facts. Empty until the first review.
+  lastReviewed: contentfulDate.optional(),
+};
+
+// The tool key picks the calculator component and the copy schema. A new tool adds one
+// member here, one component, and one key in a new migration.
+export const toolPageSchema = z.discriminatedUnion("tool", [
+  z.object({ ...pageFields, tool: z.literal("debt-payoff"), copy: debtPayoffCopySchema }),
+]);
+
+type ToolPageFields = z.infer<typeof toolPageSchema>;
+
+export type ToolKey = ToolPageFields["tool"];
+
+export type ToolPage = ToolPageFields & { id: string; updatedAt: string };
+
+export type ToolPageSummary = Omit<ToolPage, "copy">;
+
+// Checks the whole entry, copy included. An invalid entry throws.
+function toToolPage(entry: DeliveredEntry): ToolPage {
+  const parsed = toolPageSchema.safeParse(entry.fields);
+  if (!parsed.success) {
+    throw new Error(`The Tool Page ${entry.id} is invalid:\n${z.prettifyError(parsed.error)}`);
+  }
+  return { id: entry.id, updatedAt: entry.updatedAt, ...parsed.data };
+}
+
+function toSummary({ id, updatedAt, slug, tool, publishDate, lastReviewed }: ToolPage): ToolPageSummary {
+  return { id, updatedAt, slug, tool, publishDate, ...(lastReviewed ? { lastReviewed } : {}) };
+}
+
+// The listing reads the copy too, so it can leave out a page with invalid copy JSON.
+const LISTING_FIELDS = [
+  "sys.id",
+  "sys.updatedAt",
+  "fields.slug",
+  "fields.tool",
+  "fields.publishDate",
+  "fields.lastReviewed",
+  "fields.copy",
+];
+
+// The one listing read. The sitemap, generateStaticParams and the slug check share it.
+// It returns summaries only, so the cached listing holds no copy.
+// A failed read throws, so no failure is cached.
+export async function getToolPageSummaries(): Promise<ToolPageSummary[]> {
+  "use cache";
+  cacheTag(TOOL_PAGE_TYPE_TAG, TOOL_PAGE_LISTING_TAG);
+  cacheLife(CONTENTFUL_CACHE_PROFILE);
+
+  const entries = await findEntries(CONTENT_TYPES.toolPage, {
+    select: LISTING_FIELDS,
+    order: "fields.slug",
+  });
+  // Contentful cannot check the copy JSON. An invalid entry leaves the listing.
+  // Its URL then returns 404. The other Tool Pages stay live.
+  return entries.flatMap((entry) => {
+    try {
+      return [toSummary(toToolPage(entry))];
+    } catch (error) {
+      console.error(`getToolPageSummaries: leaving out invalid toolPage ${entry.id}.`, error);
+      return [];
+    }
+  });
+}
+
+// Reads one Tool Page, or null when no published page has this slug.
+// The reader checks the slug against the cached listing first, so an unknown slug
+// costs no Contentful call.
+export async function getToolPage(slug: string): Promise<ToolPage | null> {
+  const summaries = await getToolPageSummaries();
+  if (!summaries.some((summary) => summary.slug === slug)) return null;
+  return readToolPage(slug);
+}
+
+// A missing page returns null, and the cache keeps that answer: a removed page must 404.
+// A failed read or an invalid entry throws, so the cache keeps nothing.
+async function readToolPage(slug: string): Promise<ToolPage | null> {
+  "use cache";
+  cacheTag(TOOL_PAGE_TYPE_TAG, toolPageTag(slug));
+  cacheLife(CONTENTFUL_CACHE_PROFILE);
+
+  const entry = await findEntry(toolPageLookup(slug));
+  if (!entry) return null;
+  return toToolPage(entry);
+}
+
+// The same image, size and text as app/opengraph-image.tsx. That file reads its fonts when it
+// loads, so this module does not import it.
+const SITE_CARD_IMAGE = {
+  url: "/opengraph-image",
+  width: 1200,
+  height: 630,
+  alt: "Tend: Pippy, a calm little creature, in its garden",
+};
+
+// The path of a Tool Page. Every Tool Page sits under /tools/, so one report filter shows them all.
+export function toolPagePath(slug: string) {
+  return `/tools/${slug}`;
+}
+
+// The metadata of a Tool Page: the title and description from its meta section,
+// the canonical URL and the Open Graph card.
+export function toolPageMetadata(page: ToolPage): Metadata {
+  const metadata = pageMetadata({
+    path: toolPagePath(page.slug),
+    title: page.copy.meta.title,
+    description: page.copy.meta.description,
+  });
+  // A page openGraph field replaces the root one, with the image of app/opengraph-image.tsx.
+  // So the card names the site image again. The X card uses it too.
+  return { ...metadata, openGraph: { ...metadata.openGraph, images: [SITE_CARD_IMAGE] } };
+}

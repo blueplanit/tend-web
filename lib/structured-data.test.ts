@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { BlogPost } from "./blog-posts";
 import { importWithEnv } from "./test-utils/import-with-env";
+import { DEBT_PAYOFF_COPY } from "./test-utils/tool-page-entry";
+import type { ToolPage } from "./tool-pages";
 
 const SITE = "https://tend.example";
 
@@ -67,5 +69,65 @@ describe("blogPostingJsonLd", () => {
     };
 
     expect((await build(post)).image).toEqual(["https://images.example/garden.png"]);
+  });
+});
+
+const TOOL_PAGE: ToolPage = {
+  id: "tool-1",
+  updatedAt: "2026-12-11T10:00:00Z",
+  slug: "debt-payoff-calculator",
+  tool: "debt-payoff",
+  publishDate: "2026-12-10",
+  lastReviewed: "2026-12-12",
+  copy: DEBT_PAYOFF_COPY,
+};
+
+describe("toolPageJsonLd", () => {
+  it("describes a free finance web application and its FAQ, published by the Tend organization", async () => {
+    const { toolPageJsonLd } = await importWithEnv({ NEXT_PUBLIC_SITE_URL: SITE }, () =>
+      import("./structured-data"),
+    );
+    const url = "https://tend.example/tools/debt-payoff-calculator";
+
+    expect(toolPageJsonLd(TOOL_PAGE)).toEqual({
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebApplication",
+          "@id": `${url}#calculator`,
+          name: "Debt payoff calculator",
+          description: "Compare two payoff orders: smallest balance first and highest rate first.",
+          url,
+          applicationCategory: "FinanceApplication",
+          operatingSystem: "Any",
+          offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
+          datePublished: "2026-12-10",
+          dateModified: "2026-12-12",
+          publisher: { "@id": "https://tend.example/#organization" },
+        },
+        {
+          "@type": "FAQPage",
+          "@id": url,
+          name: "Debt payoff calculator",
+          url,
+          isPartOf: { "@id": "https://tend.example/#website" },
+          datePublished: "2026-12-10",
+          dateModified: "2026-12-12",
+          publisher: { "@id": "https://tend.example/#organization" },
+          mainEntity: [
+            {
+              "@type": "Question",
+              name: "What is the snowball method?",
+              acceptedAnswer: { "@type": "Answer", text: "You pay extra on the smallest balance first." },
+            },
+            {
+              "@type": "Question",
+              name: "What is the avalanche method?",
+              acceptedAnswer: { "@type": "Answer", text: "You pay extra on the highest rate first." },
+            },
+          ],
+        },
+      ],
+    });
   });
 });

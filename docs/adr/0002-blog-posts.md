@@ -95,10 +95,31 @@ The differences:
 - **The listing checks the copy.** Contentful cannot check a JSON field, so an invalid copy JSON can stay published after a 422. The listing reads the copy and leaves out an invalid page. Its URL then returns 404, and the sitemap and the build skip it. The cached listing holds summaries only.
 - **One structured data node.** Issue #22 names a `WebPage` and a `FAQPage`. A `FAQPage` is a type of `WebPage`, so one `FAQPage` node holds both. It sets `about` to the site's `MobileApplication`.
 
+### 9. Tool Pages use this design
+
+Issue #23 adds the Tool Page: the `toolPage` content type at `/tools/<slug>`. The tool is code, and its copy is one JSON object. The first tool is the debt payoff calculator.
+
+Decisions 1 to 7 apply to Tool Pages as to Blog Posts. The tags:
+
+| Tag | On | Expired by |
+|---|---|---|
+| `contentful:toolPage:<slug>` | The read of one Tool Page | A publish of that Tool Page |
+| `contentful:toolPage#listing` | The listing read | A publish of any Tool Page |
+| `contentful:toolPage` | Every Tool Page read | A removal of any Tool Page |
+
+Three differences of decision 8 also apply: no index page, no sitemap path refresh, and a listing that checks the copy.
+
+The other differences:
+
+- **A tool key.** The `tool` field picks the calculator component and the copy schema. `toolPageSchema` in `lib/tool-pages.ts` holds one schema for each key. An unknown key is an invalid entry. A new tool needs a component, a schema and a migration that extends the list in Contentful.
+- **The page renders again when the month changes.** The HTML holds the debt-free dates of the example, and they start from the current month. Cache Components rejects `new Date()` in a prerender. So a cached function reads the month, and its lifetime ends when the next UTC month starts. The first visit after that can still get the old HTML. The browser then shows the dates from the reader's own month.
+- **No daily render.** A daily lifetime also keeps the month current. On Vercel, a render reads Contentful again, so it also reads an invalid published entry. The page then returns 404 a day after a bad publish. The month lifetime keeps the 7-day backstop for most renders.
+- **Two structured data nodes.** A `WebApplication` is not a `WebPage`. So one node holds the free calculator and a second node holds the `FAQPage`. Both hold the dates and the publisher.
+
 ## Consequences
 
 - If a Founder replaces a cover image and does not publish the Blog Post again, the site keeps the old image for up to 7 days. The webhook ignores Asset topics. Acting on them would let one deleted image expire every cached post.
 - A removal expires every Blog Post read. Each Blog Post then costs one Delivery API call on its next visit. At this publish volume, the cost is small.
 - Each deploy reads the listing once and each Blog Post once. This adds to the 3 calls per deploy in ADR-0001.
-- Run migration `006-blog-post.cjs` before the first deploy of this code. Run `008-keyword-page.cjs` before the first deploy of the Keyword Page code. The Delivery API can reject a query for a content type that does not exist. The build then fails.
+- Run migration `006-blog-post.cjs` before the first deploy of this code. Run `008-keyword-page.cjs` before the first deploy of the Keyword Page code. Run `009-tool-page.cjs` before the first deploy of the Tool Page code. The Delivery API can reject a query for a content type that does not exist. The build then fails.
 - The blog has no header or footer link yet. Add one when the first Blog Post goes live.

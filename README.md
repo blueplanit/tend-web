@@ -18,12 +18,14 @@ npm test         # Vitest
 
 | Path | Holds |
 |---|---|
-| Contentful space TendApp | The live copy: the `landing` Page copy entry (JSON), the `privacy` and `terms` Legal document entries (Markdown), the Blog Post entries (Markdown) and the Keyword Page entries (JSON) |
-| `lib/landing-copy.ts`, `lib/legal-documents.ts`, `lib/blog-posts.ts`, `lib/keyword-pages.ts` | Contentful reads, and the schema each entry must pass |
+| Contentful space TendApp | The live copy: the `landing` Page copy entry (JSON), the `privacy` and `terms` Legal document entries (Markdown), the Blog Post entries (Markdown), the Keyword Page entries (JSON) and the Tool Page entries (JSON) |
+| `lib/landing-copy.ts`, `lib/legal-documents.ts`, `lib/blog-posts.ts`, `lib/keyword-pages.ts`, `lib/tool-pages.ts` | Contentful reads, and the schema each entry must pass |
 | `app/blog/`, `components/blog/` | The Blog index and the Blog Post pages |
 | `app/app/[slug]/` | The Keyword Pages |
+| `app/tools/[slug]/`, `components/tools/` | The Tool Pages and their calculators |
+| `lib/debt-payoff.ts` | The payoff maths of the debt payoff calculator. It is a port of the app's maths. See [The payoff maths](#the-payoff-maths). |
 | `lib/content.ts` | Default landing copy. The site shows it only when Contentful fails. |
-| `app/api/revalidate/route.ts` | The Contentful webhook. A publish reaches the site in seconds. A removed Blog Post or Keyword Page leaves it in seconds. |
+| `app/api/revalidate/route.ts` | The Contentful webhook. A publish reaches the site in seconds. A removed Blog Post, Keyword Page or Tool Page leaves it in seconds. |
 | `contentful/` | Content model migrations and the seed script |
 | `lib/site.ts` | Site URL, feedback email, the beta install links and the Waitlist links |
 | `lib/beta-button.ts` | What each beta button does: store, Waitlist or "Coming soon" |
@@ -137,7 +139,7 @@ Contentful always accepts the publish. The webhook decides if the site uses it.
 |---|---|---|
 | 200 | `"revalidated": true` | The site uses the new copy. `tags` and `paths` list what expired. |
 | 200 | `"revalidated": false` | The change does not affect the site, for example an entry no page reads, an image, or a removed landing or legal entry. |
-| 422 | `"error": …` | The published entry is invalid: landing JSON, a legal document, a Blog Post or a Keyword Page. The site keeps its cached copy. |
+| 422 | `"error": …` | The published entry is invalid: landing JSON, a legal document, a Blog Post, a Keyword Page or a Tool Page. The site keeps its cached copy. |
 | 409 | `"error": …` | A later, invalid publish replaced a valid one. The site keeps its cached copy. |
 | 400 | `"error": …` | The call is not a Contentful entry. Check the webhook settings. |
 | 401 | `"error": …` | The secret in Vercel and the webhook differ. |
@@ -226,12 +228,43 @@ A Keyword Page presents Tend for one search phrase at `/app/<slug>`. An agent dr
 
 The site moved to the permanent domain, `https://tendfinance.co`, on 2026-12-05 (BP-1369). You can publish Keyword Pages.
 
+## Tool Pages
+
+A Tool Page holds one free tool at `/tools/<slug>`. The first one is the debt payoff calculator, at `/tools/debt-payoff-calculator`. The tool is code. Its text and its example are copy JSON in Contentful. An agent drafts a Tool Page. Only a Founder publishes it. To add one:
+
+1. Create a Tool Page entry in Contentful, and choose its tool.
+2. Write its copy JSON. `lib/tool-pages.ts` holds the schema of each tool. The schema of `debt-payoff` is `debtPayoffCopySchema`.
+3. Publish it.
+
+- **Copy:** every section is required: `meta`, `intro`, `example`, `labels`, `assumptions`, `faq` and `cta`. Keep each placeholder, such as `{amount}`. The page puts a number there.
+- **Example:** three debts and one monthly amount. An APR is a percentage: `24` is 24%. The interest type is `compounds-daily` or `simple-daily`.
+- **Assumptions:** state each of these facts. We add interest monthly, from the daily rate. Minimum payments stay as entered. There are no new charges and no fees. State the payment order and the 600-month limit.
+- **Publish:** within seconds, the page is live at `/tools/<slug>` and in `sitemap.xml`.
+- **Unpublish, archive or delete:** within seconds, the URL returns 404, and the page leaves `sitemap.xml`.
+- **Invalid entry:** the webhook answers 422, and the entry stays published. After the next deploy or listing refresh, its URL returns 404. Fix the entry at once.
+- **Beta buttons:** both send `location` `tool_page`. The header "Get the beta" link and the FAQ link stay on the page.
+- **Last reviewed:** the same rule as for a Blog Post. The page has no byline. It ends with the "Last reviewed" line and the Education note.
+- **Debt-free dates:** they start from the current month. The page renders again when the month changes.
+
+### The payoff maths
+
+`lib/debt-payoff.ts` is a port of the plan maths of the Tend app, so both show the same numbers. The source is `TendShared/src/commonMain/kotlin/com/blueplanit/tend/core/PaymentPlan.kt` in the `tend` repo. `lib/debt-payoff.test.ts` holds the matching cases of its `PlanTest.kt`.
+
+A change to the app's payoff maths needs the same change here, in the module and in its tests. The app recommends an order. The website does not.
+
+### Before the first deploy of the Tool Page code
+
+1. Run the migration: `npm run contentful:migrate -- contentful/migrations/009-tool-page.cjs`. Without the Tool Page content type, the build can fail.
+2. Open Settings → Webhooks → "tend-web revalidate (production)". Under Filters, add `toolPage` to the content type filter. Without it, no Tool Page change reaches the site.
+3. Deploy.
+4. Check: publish a "test-page" entry. Check `/tools/test-page` and `/sitemap.xml`. Unpublish it. Check that `/tools/test-page` returns 404. Delete the entry.
+
 ## Change the content model
 
-Add a file to `contentful/migrations/`. Give it the next free number, for example `009-add-field.cjs`. Then run it once:
+Add a file to `contentful/migrations/`. Give it the next free number, for example `010-add-field.cjs`. Then run it once:
 
 ```bash
-npm run contentful:migrate -- contentful/migrations/009-add-field.cjs
+npm run contentful:migrate -- contentful/migrations/010-add-field.cjs
 ```
 
 Contentful does not record which migrations ran. Run each file once only.
