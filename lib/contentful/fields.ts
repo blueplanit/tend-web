@@ -3,7 +3,7 @@ import { z } from "zod";
 // Field rules that more than one content type shares.
 
 // Lowercase letters and digits, in words joined by single hyphens.
-// The blogPost and keywordPage migrations set the same rule in Contentful.
+// The blogPost, keywordPage and toolPage migrations set the same rule in Contentful.
 export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export const slugSchema = z

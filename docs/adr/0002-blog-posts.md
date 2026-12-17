@@ -95,10 +95,36 @@ The differences:
 - **The listing checks the copy.** Contentful cannot check a JSON field, so an invalid copy JSON can stay published after a 422. The listing reads the copy and leaves out an invalid page. Its URL then returns 404, and the sitemap and the build skip it. The cached listing holds summaries only.
 - **One structured data node.** Issue #22 names a `WebPage` and a `FAQPage`. A `FAQPage` is a type of `WebPage`, so one `FAQPage` node holds both. It sets `about` to the site's `MobileApplication`.
 
+### 9. Tool Pages use this design
+
+Issue #23 adds the Tool Page: the `toolPage` content type at `/tools/<slug>`. The tool is code, and its copy is one JSON object. The first tool is the debt payoff calculator.
+
+Decisions 1 to 7 apply to Tool Pages as to Blog Posts. The tags:
+
+| Tag | On | Expired by |
+|---|---|---|
+| `contentful:toolPage:<slug>` | The read of one Tool Page | A publish of that Tool Page |
+| `contentful:toolPage#listing` | The listing read | A publish of any Tool Page |
+| `contentful:toolPage` | Every Tool Page read | A removal of any Tool Page |
+
+Three differences of decision 8 also apply. There is no index page and no sitemap path refresh. The listing checks the copy. But an invalid page does not return 404 here, as the list below says.
+
+The other differences:
+
+- **A tool key.** The `tool` field picks the calculator component and the copy schema. `toolPageSchema` in `lib/tool-pages.ts` holds one schema for each key. An unknown key is an invalid entry. A new tool needs a component, a schema and a migration that extends the list in Contentful.
+- **An invalid entry keeps the last good page.** Issue #23 asks that a bad publish never breaks the live page. A 404 is a valid render, so it replaces the last good page. An error does not: Next.js keeps the last good page and tries again on a later visit. So the listing keeps the slug of each invalid entry, and the page read throws for that slug. The sitemap and the build still skip the entry, so it never fails a build. A deploy starts with no last good page. The URL of an invalid entry then answers 500 until a Founder fixes the entry. Blog Posts and Keyword Pages still return 404.
+- **Shared copy sections.** Every tool has the sections `meta`, `intro`, `secondaryCta`, `assumptions`, `faq` and `cta`. Each tool adds its own. So a new tool gets the secondary call to action with its own wording, and no copy of the component.
+- **The page renders again when the month changes.** The HTML holds the debt-free dates of the example, and they start from the current month. Cache Components rejects `new Date()` in a prerender. So a cached function reads the month. Its lifetime is half of the time that is left in the UTC month. A later render can reuse the cached month, and the page then lives for that lifetime again. Two lifetimes end with the month, or at most half an hour later. The first visit after that can still get the old HTML. The browser then shows the dates from the reader's own month.
+- **No daily render.** A daily lifetime also keeps the month current. But on Vercel, each render reads Contentful again. The month lifetime keeps the 7-day backstop until the last two weeks of a month. The page then renders more often, about 12 times in all, and most of them on the last day.
+- **The example debts are text, not fields.** The reader opens an empty form to enter their own debts. We rejected example debts that the reader edits in place. Their numbers mix with the reader's numbers, and the results then look like the reader's own. The reader can change the monthly amount of the example, to see what it does. The results keep the label that says they are an example. The form has its own monthly amount, which starts empty.
+- **One plan at a time.** The reader switches between the two orders. The heading and the two choices still show the date, the months, the interest and the difference of both, so the page compares them without a click. Two full plans side by side hid the difference.
+- **The reader's numbers stay in the browser.** The payoff maths run in the browser. The `calculator_used` event takes the tool key only. The calculator uses no `<form>`, because GA4 enhanced measurement tracks each form.
+- **Two structured data nodes.** A `WebApplication` is not a `WebPage`. So one node holds the free calculator and a second node holds the `FAQPage`. Both hold the dates and the publisher.
+
 ## Consequences
 
 - If a Founder replaces a cover image and does not publish the Blog Post again, the site keeps the old image for up to 7 days. The webhook ignores Asset topics. Acting on them would let one deleted image expire every cached post.
 - A removal expires every Blog Post read. Each Blog Post then costs one Delivery API call on its next visit. At this publish volume, the cost is small.
 - Each deploy reads the listing once and each Blog Post once. This adds to the 3 calls per deploy in ADR-0001.
-- Run migration `006-blog-post.cjs` before the first deploy of this code. Run `008-keyword-page.cjs` before the first deploy of the Keyword Page code. The Delivery API can reject a query for a content type that does not exist. The build then fails.
+- Run migration `006-blog-post.cjs` before the first deploy of this code. Run `008-keyword-page.cjs` before the first deploy of the Keyword Page code. Run `009-tool-page.cjs` before the first deploy of the Tool Page code. The Delivery API can reject a query for a content type that does not exist. The build then fails.
 - The blog has no header or footer link yet. Add one when the first Blog Post goes live.

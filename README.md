@@ -18,12 +18,16 @@ npm test         # Vitest
 
 | Path | Holds |
 |---|---|
-| Contentful space TendApp | The live copy: the `landing` Page copy entry (JSON), the `privacy` and `terms` Legal document entries (Markdown), the Blog Post entries (Markdown) and the Keyword Page entries (JSON) |
-| `lib/landing-copy.ts`, `lib/legal-documents.ts`, `lib/blog-posts.ts`, `lib/keyword-pages.ts` | Contentful reads, and the schema each entry must pass |
+| Contentful space TendApp | The live copy: the `landing` Page copy entry (JSON), the `privacy` and `terms` Legal document entries (Markdown), the Blog Post entries (Markdown), the Keyword Page entries (JSON) and the Tool Page entries (JSON) |
+| `lib/landing-copy.ts`, `lib/legal-documents.ts`, `lib/blog-posts.ts`, `lib/keyword-pages.ts`, `lib/tool-pages.ts` | Contentful reads, and the schema each entry must pass |
 | `app/blog/`, `components/blog/` | The Blog index and the Blog Post pages |
 | `app/app/[slug]/` | The Keyword Pages |
+| `app/tools/[slug]/`, `components/tools/` | The Tool Pages and their calculators |
+| `lib/debt-payoff.ts` | The payoff maths of the debt payoff calculator. It is a port of Tend's payoff maths. See [The payoff maths](#the-payoff-maths). |
+| `lib/debt-payoff-form.ts` | Reads the values that a reader types into the debt payoff calculator: text in, numbers and errors out |
+| `lib/debt-payoff-results.ts` | What the results of the debt payoff calculator say: the heading, the first step of a plan, and the month that clears each debt |
 | `lib/content.ts` | Default landing copy. The site shows it only when Contentful fails. |
-| `app/api/revalidate/route.ts` | The Contentful webhook. A publish reaches the site in seconds. A removed Blog Post or Keyword Page leaves it in seconds. |
+| `app/api/revalidate/route.ts` | The Contentful webhook. A publish reaches the site in seconds. A removed Blog Post, Keyword Page or Tool Page leaves it in seconds. |
 | `contentful/` | Content model migrations and the seed script |
 | `lib/site.ts` | Site URL, feedback email, the beta install links and the Waitlist links |
 | `lib/beta-button.ts` | What each beta button does: store, Waitlist or "Coming soon" |
@@ -69,8 +73,11 @@ Analytics and indexing run on the production deployment only. The site reads `VE
 | `Beta Button Clicked` | `beta_button_click` | `platform`, `location`, `available` |
 | `Store Clicked` | `store_click` | `platform`, `location`, `destination` |
 | `Waitlist Clicked` | `waitlist_click` | `platform`, `location` |
+| `Calculator Used` | `calculator_used` | `tool` |
 
-Every event also carries the first and latest touch. Each click also carries `current_page`.
+An event that comes before Amplitude or GA4 has started waits for it. Every event also carries the first and latest touch. Each event except the page view also carries `current_page`.
+
+The calculator sends `calculator_used` on the reader's first change to an input, once per page view. These count: a field, the type of a debt, the slider, the button that adds to the monthly amount, and the choice of a payoff order. The monthly amount of the example counts too, and so does a change before the page has finished loading. An input that the browser restores after Back or a reload does not count. `tool` holds the tool key, such as `debt-payoff`. The event never carries an amount, a debt name or a count of debts.
 
 A click on a "Coming soon" button sends `available: false`. That measures demand for each platform before the beta opens.
 
@@ -137,7 +144,7 @@ Contentful always accepts the publish. The webhook decides if the site uses it.
 |---|---|---|
 | 200 | `"revalidated": true` | The site uses the new copy. `tags` and `paths` list what expired. |
 | 200 | `"revalidated": false` | The change does not affect the site, for example an entry no page reads, an image, or a removed landing or legal entry. |
-| 422 | `"error": …` | The published entry is invalid: landing JSON, a legal document, a Blog Post or a Keyword Page. The site keeps its cached copy. |
+| 422 | `"error": …` | The published entry is invalid: landing JSON, a legal document, a Blog Post, a Keyword Page or a Tool Page. The site keeps its cached copy. |
 | 409 | `"error": …` | A later, invalid publish replaced a valid one. The site keeps its cached copy. |
 | 400 | `"error": …` | The call is not a Contentful entry. Check the webhook settings. |
 | 401 | `"error": …` | The secret in Vercel and the webhook differ. |
@@ -226,12 +233,53 @@ A Keyword Page presents Tend for one search phrase at `/app/<slug>`. An agent dr
 
 The site moved to the permanent domain, `https://tendfinance.co`, on 2026-12-05 (BP-1369). You can publish Keyword Pages.
 
+## Tool Pages
+
+A Tool Page holds one tool at `/tools/<slug>`. The first one is the debt payoff calculator, at `/tools/debt-payoff-calculator`. The tool is code. Its text and its example are copy JSON in Contentful. An agent drafts a Tool Page. Only a Founder publishes it. To add one:
+
+1. Create a Tool Page entry in Contentful, and choose its tool.
+2. Write its copy JSON. `lib/tool-pages.ts` holds the schema of each tool. The schema of `debt-payoff` is `debtPayoffCopySchema`.
+3. Publish it.
+
+- **Copy:** every section is required: `meta`, `intro`, `example`, `labels`, `secondaryCta`, `assumptions`, `faq` and `cta`. Every tool has the same `meta`, `intro`, `secondaryCta`, `assumptions`, `faq` and `cta`. `example` and `labels` belong to the debt payoff calculator. Keep each placeholder, such as `{amount}`. The page puts a value there. Keep the labels short: on a phone, the three fields of a debt share one row.
+- **Example:** three debts and one monthly amount. An APR is a percentage: `24` is 24%. The interest type is `compounds-daily` or `simple-daily`.
+- **Example label:** `example.label` is the heading of the example. It must say that the numbers are an example. The results of the example show `labels.results.exampleNote`.
+- **Example and form:** the page opens with the example debts as text. The reader can try another monthly amount with them. The `enterOwnDebts` button replaces the example with an empty form, and with an empty monthly amount. So example numbers never mix with the reader's numbers. The `seeExample` button shows the example again, and the form keeps the reader's numbers.
+- **Results:** when the two orders differ, the heading and two choices compare them. The reader picks the order whose plan shows below. It opens on smallest balance first. With one debt, or with two orders that are the same, there is no choice to make, so the heading gives the one result. Recommend no order.
+- **Help notes:** `interestHelp` and `monthlyAmountHelp` hold the text behind the "?" buttons. A reader can miss a note, so put no warning there.
+- **Secondary call to action:** `secondaryCta` holds a `heading` and a `body`. The beta buttons show below them. It is in the copy of every tool, and each Tool Page has its own wording. To change it, edit the copy JSON and publish. Promise no outcome. The debt payoff calculator shows it in the reader's own results, when at least one order finishes. It never shows with the example. Its heading can say that Tend keeps the plan up to date: Tend works out the plan again after each logged payment.
+- **Messages:** each `invalid…` message shows at its field, for a wrong value and for an empty field. `invalidMonthlyAmount` also shows in the results, when only the monthly amount is missing. Use no shame and no fear. `incomplete` takes the place of the results until one debt and the monthly amount are usable. The results then use each complete debt, and `labels.results.leftOut` names the others. A debt with no name and no numbers gets no message. `belowMinimums` must not promise a fixed monthly amount: the minimums go down as each debt clears.
+- **Privacy:** the reader's numbers stay in the browser. No amount, debt name or count of debts goes to a server, the URL or analytics.
+- **Assumptions:** state each of these facts. We add interest monthly, from the daily rate. Minimum payments stay as entered. There are no new charges and no fees. State the payoff order and the 600-month limit.
+- **Publish:** within seconds, the page is live at `/tools/<slug>` and in `sitemap.xml`.
+- **Unpublish, archive or delete:** within seconds, the URL returns 404, and the page leaves `sitemap.xml`.
+- **Invalid entry:** the webhook answers 422, and the entry stays published. The live page keeps its last good copy, and the page leaves `sitemap.xml`. The next deploy has no last good copy, so the URL then returns an error (500). Fix the entry before the next deploy.
+- **Beta buttons:** the buttons in the results and in the main call to action all send `location` `tool_page`. The header "Get the beta" link and the FAQ link stay on the page.
+- **Last reviewed:** the same rule as for a Blog Post. The page has no byline. It ends with the "Last reviewed" line and the Education note.
+- **Debt-free dates:** they start from the current month. The page renders again when the month changes. In the two weeks before, it can render about 12 more times, most of them on the last day.
+
+### The payoff maths
+
+`lib/debt-payoff.ts` is a port of the payoff maths of Tend, so both show the same numbers. The source is `TendShared/src/commonMain/kotlin/com/blueplanit/tend/core/PaymentPlan.kt` in the `tend` repo. `lib/debt-payoff.test.ts` holds the matching cases of its `PlanTest.kt`.
+
+A change to Tend's payoff maths needs the same change here, in the module and in its tests. Tend recommends an order. The website does not.
+
+### Before the first deploy of the Tool Page code
+
+Do these steps once, in this order. Steps 1 to 3 are done for the TendApp space (2026-12-17).
+
+1. Run the migration: `npm run contentful:migrate -- contentful/migrations/009-tool-page.cjs`. Without the Tool Page content type, the build can fail.
+2. Open Settings → Webhooks → "tend-web revalidate (production)". Under Filters, add `toolPage` to the content type filter. Without it, no Tool Page change reaches the site.
+3. Run the help text migration: `npm run contentful:migrate -- contentful/migrations/010-tool-page-help-text.cjs`. It adds `secondaryCta` to the help text of the copy field. It changes no entry.
+4. Deploy.
+5. Check: publish a "test-page" entry. Check `/tools/test-page` and `/sitemap.xml`. Unpublish it. Check that `/tools/test-page` returns 404. Delete the entry.
+
 ## Change the content model
 
-Add a file to `contentful/migrations/`. Give it the next free number, for example `009-add-field.cjs`. Then run it once:
+Add a file to `contentful/migrations/`. Give it the next free number, for example `011-add-field.cjs`. Then run it once:
 
 ```bash
-npm run contentful:migrate -- contentful/migrations/009-add-field.cjs
+npm run contentful:migrate -- contentful/migrations/011-add-field.cjs
 ```
 
 Contentful does not record which migrations ran. Run each file once only.

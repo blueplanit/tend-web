@@ -4,6 +4,7 @@ import { lastReviewedDate } from "./dates";
 import { keywordPagePath, type KeywordPage } from "./keyword-pages";
 import type { Faq } from "./landing-copy";
 import { SITE_URL } from "./site";
+import { toolPagePath, type ToolPage } from "./tool-pages";
 
 // The @ids of the site's Organization, WebSite and MobileApplication.
 // SiteStructuredData in components/structured-data.tsx declares them.
@@ -61,5 +62,40 @@ export function keywordPageJsonLd(page: KeywordPage) {
     about: { "@id": APP_ID },
     publisher: { "@id": ORGANIZATION_ID },
     mainEntity: faqMainEntity(page.copy.faq.items),
+  };
+}
+
+// The JSON-LD of a Tool Page: the calculator as a free WebApplication, and its FAQPage.
+// dateModified is the "Last reviewed" date on the page. Tend is the publisher: no byline.
+export function toolPageJsonLd(page: ToolPage) {
+  const url = `${SITE_URL}${toolPagePath(page.slug)}`;
+  const shared = {
+    url,
+    datePublished: page.publishDate,
+    dateModified: lastReviewedDate(page),
+    publisher: { "@id": ORGANIZATION_ID },
+  };
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "@id": `${url}#calculator`,
+        name: page.copy.intro.heading,
+        description: page.copy.meta.description,
+        applicationCategory: "FinanceApplication",
+        operatingSystem: "Any",
+        offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
+        ...shared,
+      },
+      {
+        "@type": "FAQPage",
+        "@id": url,
+        name: page.copy.meta.title,
+        isPartOf: { "@id": WEBSITE_ID },
+        mainEntity: faqMainEntity(page.copy.faq.items),
+        ...shared,
+      },
+    ],
   };
 }

@@ -1,6 +1,7 @@
 import type { BlogPost } from "@/lib/blog-posts";
 import type { KeywordPage } from "@/lib/keyword-pages";
 import type { Faq } from "@/lib/landing-copy";
+import type { ToolPage } from "@/lib/tool-pages";
 import { COMPANY_NAME, FEEDBACK_EMAIL, SITE_NAME, SITE_URL } from "@/lib/site";
 import {
   APP_ID,
@@ -8,6 +9,7 @@ import {
   faqMainEntity,
   keywordPageJsonLd,
   ORGANIZATION_ID,
+  toolPageJsonLd,
   WEBSITE_ID,
 } from "@/lib/structured-data";
 
@@ -78,4 +80,8 @@ export function BlogPostingStructuredData({ post }: { post: BlogPost }) {
 
 export function KeywordPageStructuredData({ page }: { page: KeywordPage }) {
   return <JsonLd data={keywordPageJsonLd(page)} />;
+}
+
+export function ToolPageStructuredData({ page }: { page: ToolPage }) {
+  return <JsonLd data={toolPageJsonLd(page)} />;
 }

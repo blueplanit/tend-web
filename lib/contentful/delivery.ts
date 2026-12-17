@@ -8,6 +8,7 @@ export const CONTENT_TYPES = {
   legalDocument: "legalDocument",
   blogPost: "blogPost",
   keywordPage: "keywordPage",
+  toolPage: "toolPage",
 } as const;
 
 export type ContentType = (typeof CONTENT_TYPES)[keyof typeof CONTENT_TYPES];

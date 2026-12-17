@@ -1,6 +1,7 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_LANDING_COPY } from "@/lib/content";
+import { DEBT_PAYOFF_COPY, TOOL_PAGE_FIELDS } from "@/lib/test-utils/tool-page-entry";
 import { POST } from "./route";
 
 vi.mock("next/cache", () => ({
@@ -319,6 +320,53 @@ describe("a Keyword Page removal", () => {
     expect(response.status).toBe(503);
     expect(expired()).toEqual({ tags: [], paths: [] });
   });
+});
+
+describe("a Tool Page publish", () => {
+  it("expires the page and the listing, and refreshes its path, once the Delivery API serves the version", async () => {
+    const urls = deliveryApi(() => ({ items: [servedEntry(TOOL_PAGE_FIELDS)] }));
+
+    const response = await POST(webhook("publish", entryPayload("toolPage", TOOL_PAGE_FIELDS)));
+
+    expect(response.status).toBe(200);
+    expect(expired()).toEqual({
+      tags: ["contentful:toolPage:debt-payoff-calculator", "contentful:toolPage#listing"],
+      paths: ["/tools/debt-payoff-calculator"],
+    });
+    // The webhook checks the URL that the page reads.
+    expect(urls[0].searchParams.get("content_type")).toBe("toolPage");
+    expect(urls[0].searchParams.get("fields.slug")).toBe("debt-payoff-calculator");
+  });
+
+  it.each([
+    ["invalid copy JSON", { ...TOOL_PAGE_FIELDS, copy: { ...DEBT_PAYOFF_COPY, example: undefined } }, "example"],
+    ["an unknown tool key", { ...TOOL_PAGE_FIELDS, tool: "mortgage" }, "tool"],
+  ])("answers 422 and expires nothing for %s", async (_label, fields, named) => {
+    const urls = deliveryApi(() => ({ items: [servedEntry(TOOL_PAGE_FIELDS)] }));
+
+    const response = await POST(webhook("publish", entryPayload("toolPage", fields)));
+
+    expect(response.status).toBe(422);
+    expect((await response.json()).error).toContain(named);
+    expect(expired()).toEqual({ tags: [], paths: [] });
+    expect(urls).toHaveLength(0);
+  });
+});
+
+describe("a Tool Page removal", () => {
+  it.each(["unpublish", "archive", "delete"])(
+    "%s expires the Tool Page type tag once the entry is gone",
+    async (action) => {
+      const urls = deliveryApi(() => ({ items: [] }));
+
+      const response = await POST(webhook(action, entryPayload("toolPage", undefined, { id: "tool-1" })));
+
+      expect(response.status).toBe(200);
+      expect(expired()).toEqual({ tags: ["contentful:toolPage"], paths: [] });
+      expect(urls[0].searchParams.get("content_type")).toBe("toolPage");
+      expect(urls[0].searchParams.get("sys.id")).toBe("tool-1");
+    },
+  );
 });
 
 describe("the webhook guard", () => {

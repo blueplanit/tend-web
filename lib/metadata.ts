@@ -9,6 +9,15 @@ import { IS_PRODUCTION_DEPLOYMENT, SITE_NAME } from "./site";
 // The Open Graph fields that every page shares. The root layout sets only these.
 export const SHARED_OPEN_GRAPH = { type: "website", siteName: SITE_NAME, locale: "en_US" } as const;
 
+// The site card: the image that a shared link shows. app/opengraph-image.tsx draws it. That file
+// reads its fonts when it loads, so a page that names the card imports these facts from here.
+export const SITE_CARD = {
+  alt: "Tend: Pippy, a calm little creature, in its garden",
+  size: { width: 1200, height: 630 },
+};
+
+export const SITE_CARD_IMAGE = { url: "/opengraph-image", alt: SITE_CARD.alt, ...SITE_CARD.size };
+
 // The metadata of one page: its title, description, canonical URL and Open Graph fields.
 // The layout title template applies to pages below the root only. So the homepage title
 // stays as it is, and a legal page title gets " | Tend".

@@ -1,0 +1,140 @@
+import type { DebtPayoffCopy } from "../tool-pages";
+
+// A valid Tool Page for the tests. The copy is test copy. tend-marketing owns the page copy.
+export const DEBT_PAYOFF_COPY: DebtPayoffCopy = {
+  meta: {
+    title: "Debt payoff calculator",
+    description: "Compare two payoff orders: smallest balance first and highest rate first.",
+  },
+  intro: {
+    heading: "Debt payoff calculator",
+    body: "Compare two ways to pay off your debts.",
+  },
+  example: {
+    label: "Example: three debts",
+    debts: [
+      { name: "Credit card", balance: 3200, apr: 24, minimumPayment: 95, interestType: "compounds-daily" },
+      { name: "Store card", balance: 900, apr: 19, minimumPayment: 35, interestType: "compounds-daily" },
+      { name: "Car loan", balance: 6500, apr: 7.2, minimumPayment: 180, interestType: "simple-daily" },
+    ],
+    monthlyAmount: 450,
+  },
+  labels: {
+    fields: {
+      debts: "Your debts",
+      debt: "Debt {number}",
+      name: "Debt name (optional)",
+      balance: "Balance",
+      apr: "APR",
+      minimumPayment: "Min. a month",
+      interestType: "Type of debt",
+      compoundsDaily: "Credit card",
+      simpleDaily: "Loan",
+      interestHelp: {
+        button: "How credit card and loan interest differ",
+        note: "Most credit cards add interest to interest every day. Most loans do not.",
+      },
+      monthlyAmount: "Monthly payment for all debts combined",
+      monthlyAmountSlider: "Monthly payment for all debts combined, slider",
+      monthlyAmountHelp: {
+        button: "What to include in the monthly payment",
+        note: "The total you plan to pay toward all your debts each month, including minimum payments.",
+        exampleNote: "What this example pays on all three debts each month, including minimum payments.",
+      },
+      monthlyAmountHint: "Include your minimum payments.",
+      minimumsAndExtra: "{minimums} minimums + {extra} extra",
+      minimumsOnly: "{minimums} minimums, nothing extra",
+      belowMinimums: "Below the {minimums} minimums. While the minimums are higher, the results use them instead.",
+      addDebt: "Add a debt",
+      removeDebt: "Remove {name}",
+      exampleDebt: "{apr} APR, {minimum} minimum",
+      enterOwnDebts: "Use my own debts",
+      returnToOwnDebts: "Back to my debts",
+      seeExample: "See example",
+      privacyNote: "Your numbers stay in this browser.",
+    },
+    results: {
+      heading: "Results",
+      exampleNote: "Example, not your numbers",
+      leftOut: "Not in these results yet: {debts}.",
+      orders: "Payoff order to show",
+      smallestFirst: "Smallest balance first",
+      smallestFirstNote: "Snowball",
+      highestRateFirst: "Highest rate first",
+      highestRateFirstNote: "Avalanche",
+      debtFreeDate: "Debt-free date",
+      totalInterest: "Total interest",
+      neverFinishes: "Not within 600 months",
+      extraGoesTo: "Your extra {extra} goes to {debt} first.",
+      exampleExtraGoesTo: "The extra {extra} goes to {debt} first.",
+      noExtra: "Every payment goes to the minimums until a debt clears.",
+      oneDebtAmount: "Up to {amount} a month goes to this debt.",
+      cleared: "Cleared",
+      clearedList: "When each debt clears",
+      moreEachMonth: "{more} more a month finishes {months} sooner.",
+      moreEachMonthSameDate: "{more} more a month finishes in the same month.",
+      addMore: "Add {more}",
+    },
+    messages: {
+      incomplete: {
+        heading: "Your results show here as you type",
+        body: "Add a balance, an APR and a minimum payment for one debt, and your monthly payment for all debts.",
+      },
+      invalidBalance: "Enter a balance above 0, such as 1,200.",
+      invalidApr: "Enter an APR from 0 to 100, such as 19.9.",
+      invalidMinimumPayment: "Enter a minimum payment above 0, such as 35.",
+      invalidMonthlyAmount: "Enter a monthly payment above 0, such as 450.",
+      debtLimit: "The calculator takes up to 10 debts.",
+      neverFinishes: {
+        heading: "These payments do not clear the debts within 600 months",
+        body: "Interest adds up as fast as the payments, or close to it. Try a higher monthly payment.",
+      },
+      oneOrderFinishes: "Only one order clears the debts within 600 months",
+      oneDebt: {
+        heading: "Debt-free in {date}",
+        body: "That is {months}, with {interest} total interest. Add another debt to compare two orders.",
+      },
+      sameOrder: {
+        heading: "Both orders are the same for these debts",
+        body: "Debt-free in {date} ({months}), with {interest} total interest.",
+      },
+      sameInterest: "Same interest either way",
+      lessInterest: "{amount} less interest",
+      highestRateCostsLess: "Paying highest rate first vs. smallest balance first",
+      smallestCostsLess: "Paying smallest balance first vs. highest rate first",
+    },
+  },
+  secondaryCta: {
+    heading: "Keep this plan up to date as you pay",
+    body: "Join the waitlist to beta test the Tend app.",
+  },
+  assumptions: {
+    heading: "How we calculate this",
+    items: [
+      "We add interest once a month, from the daily rate.",
+      "Each minimum payment stays the same as entered.",
+      "There are no new charges and no fees.",
+      "Each month pays every minimum first. The rest goes to the first debt in the order, then to the next one.",
+      "The calculation stops after 600 months.",
+    ],
+  },
+  faq: {
+    heading: "Questions",
+    items: [
+      { question: "What is the snowball method?", answer: "You pay extra on the smallest balance first." },
+      { question: "What is the avalanche method?", answer: "You pay extra on the highest rate first." },
+    ],
+  },
+  cta: {
+    heading: "See your debts as a garden",
+    body: "In Tend, each debt is a weed in Pippy's garden. Each payment cuts it back, because you then owe less.",
+  },
+};
+
+export const TOOL_PAGE_FIELDS = {
+  slug: "debt-payoff-calculator",
+  tool: "debt-payoff",
+  publishDate: "2026-12-10",
+  lastReviewed: "2026-12-12",
+  copy: DEBT_PAYOFF_COPY,
+};

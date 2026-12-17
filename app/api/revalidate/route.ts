@@ -32,6 +32,14 @@ import {
   landingCopySchema,
 } from "@/lib/landing-copy";
 import { legalDocumentSchema, legalLookup, legalTag } from "@/lib/legal-documents";
+import {
+  TOOL_PAGE_LISTING_TAG,
+  TOOL_PAGE_TYPE_TAG,
+  toolPageLookup,
+  toolPagePath,
+  toolPageSchema,
+  toolPageTag,
+} from "@/lib/tool-pages";
 
 // The Contentful webhook calls this route when an entry changes.
 //
@@ -40,9 +48,9 @@ import { legalDocumentSchema, legalLookup, legalTag } from "@/lib/legal-document
 // rebuilds the page. Invalid content expires nothing: 422 when the published content
 // is invalid, 409 when the served version is.
 //
-// Unpublish, archive and delete: only a Blog Post or a Keyword Page leaves the site.
-// The route waits until the Delivery API stops serving it, then expires every read of
-// its content type. The landing and legal pages ignore a removal, so the site never
+// Unpublish, archive and delete: only a Blog Post, a Keyword Page or a Tool Page leaves
+// the site. The route waits until the Delivery API stops serving it, then expires every
+// read of its content type. The landing and legal pages ignore a removal, so the site never
 // loses those pages.
 //
 // Asset topics are ignored. Acting on them would let one deleted image expire every post.
@@ -65,6 +73,8 @@ const REMOVABLE: Partial<Record<string, Expiry>> = {
   [CONTENT_TYPES.blogPost]: { tags: [BLOG_POST_TYPE_TAG], paths: [BLOG_INDEX_PATH] },
   // No Keyword Page index exists, so no path needs a refresh.
   [CONTENT_TYPES.keywordPage]: { tags: [KEYWORD_PAGE_TYPE_TAG], paths: [] },
+  // No Tool Page index exists either.
+  [CONTENT_TYPES.toolPage]: { tags: [TOOL_PAGE_TYPE_TAG], paths: [] },
 };
 
 // Contentful accepts a change before its Delivery API serves it. A visit inside
@@ -235,6 +245,20 @@ function resolveTarget(contentType: string, fields: Record<string, unknown>): Ta
       tags: [keywordPageTag(slug), KEYWORD_PAGE_LISTING_TAG],
       paths: [keywordPagePath(slug)],
       lookup: keywordPageLookup(slug),
+    };
+  }
+
+  if (contentType === CONTENT_TYPES.toolPage) {
+    const page = toolPageSchema.safeParse(fields);
+    if (!page.success) {
+      return { reject: `The Tool Page is invalid:\n${z.prettifyError(page.error)}` };
+    }
+    const { slug } = page.data;
+    // The listing tag also expires a renamed slug, and it reaches the sitemap.
+    return {
+      tags: [toolPageTag(slug), TOOL_PAGE_LISTING_TAG],
+      paths: [toolPagePath(slug)],
+      lookup: toolPageLookup(slug),
     };
   }
 

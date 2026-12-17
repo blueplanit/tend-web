@@ -16,7 +16,7 @@ A Founder does these steps.
 1. **Check the production configuration.** Vercel production needs `NEXT_PUBLIC_GA_MEASUREMENT_ID` and `NEXT_PUBLIC_AMPLITUDE_API_KEY`. "Automatically expose System Environment Variables" must stay on.
    `NEXT_PUBLIC_GA_MEASUREMENT_ID` must match the measurement ID of the web stream, in Admin > Data streams. A wrong ID sends the events to another property.
 2. **Turn off one page view setting.** Go to Admin > Data streams > the web stream > Enhanced measurement > Page views > Show advanced settings. Turn off "Page changes based on browser history events". The website sends its own `page_view` for each page change. With the setting on, GA4 counts each page change twice.
-3. **Register the custom dimensions.** Go to Admin > Data display > Custom definitions > Create custom dimension. Set the scope to Event. Use the event parameter name as the dimension name. Register all 17 parameters in the table below.
+3. **Register the custom dimensions.** Go to Admin > Data display > Custom definitions > Create custom dimension. Set the scope to Event. Use the event parameter name as the dimension name. Register all 18 parameters in the table below.
 4. **Keep local test traffic out of the reports.** A local test with `NEXT_PUBLIC_ANALYTICS_LOCAL=true` sends events to GA4 and Amplitude.
    - **GA4:** Go to Admin > Data filters > Create filter > Developer traffic. Set the filter to Active. Local tests send GA4 events in debug mode. This filter removes them.
    - **Amplitude:** Amplitude has no debug filter. In `.env.local`, set `NEXT_PUBLIC_AMPLITUDE_API_KEY` to the key of a separate test project. An empty key turns Amplitude off for local tests.
@@ -41,13 +41,14 @@ Do step 4 before the first local test. An Active filter is permanent. It never r
 | `latest_content` | All | The `utm_content` of the latest touch. Missing when the touch has none |
 | `latest_paid_status` | All | The paid status of the latest touch |
 | `latest_landing_page` | All | The page path of the latest touch |
-| `current_page` | Clicks | The page path of the click |
+| `current_page` | Clicks and `calculator_used` | The page path of the event |
 | `platform` | Clicks | `android` or `ios` |
-| `location` | Clicks | The button position on the home page: `hero` or `beta_section`. Both buttons on a Keyword Page send `keyword_page` |
+| `location` | Clicks | The button position on the home page: `hero` or `beta_section`. Both buttons on a Keyword Page send `keyword_page`. Every beta button on a Tool Page sends `tool_page` |
 | `destination` | `store_click` | The Destination: `play_store`, `testflight` or `app_store`. Missing when the link goes to another host |
 | `available` | `beta_button_click` | Always `false`. The button had no link yet |
+| `tool` | `calculator_used` | The tool key of the calculator, such as `debt-payoff`. The event carries no amount, no debt name and no count of debts |
 
-These are 17 of the 50 event-scoped custom dimensions that a standard property allows.
+These are 18 of the 50 event-scoped custom dimensions that a standard property allows.
 
 ## Build the reports
 
@@ -91,6 +92,16 @@ Duplicate the store-click exploration. Change the filter to `waitlist_click`. Ch
 A `waitlist_click` counts clicks that open the Waitlist. One visitor can click twice. The site cannot see a submit. The Waitlist Sheets are the only count of responses: one Sheet for each platform. Never add `waitlist_click` to `store_click` or to `beta_button_click`.
 
 GA4 enhanced measurement also sends a `click` event with `outbound` = `true` for each link to another site. A click on a store link therefore sends a `click` event too. Count store clicks with `store_click` only.
+
+### Calculator use
+
+Make a free-form exploration: Explore > Free form.
+
+- **Rows:** `tool` and `current_page`.
+- **Values:** Event count.
+- **Filter:** Event name exactly matches `calculator_used`.
+
+The calculator sends the event on the reader's first change to an input, once per page view. These count: a field, the type of a debt, the slider, the button that adds to the monthly amount, and the choice of a payoff order. The monthly amount of the example counts too, and so does a change before the page has finished loading. An input that the browser restores after Back or a reload does not count. Another button press alone, such as "Use my own debts", does not count.
 
 ## Read the numbers
 

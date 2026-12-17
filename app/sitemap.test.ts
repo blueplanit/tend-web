@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_LANDING_COPY } from "@/lib/content";
+import { TOOL_PAGE_FIELDS } from "@/lib/test-utils/tool-page-entry";
 import { deploymentEnv, importWithEnv } from "@/lib/test-utils/import-with-env";
 
 // The sitemap reads the Blog Post listing. Outside Next.js the cache functions and
@@ -11,15 +12,16 @@ vi.mock("next/server", () => ({ connection: vi.fn(async () => {}) }));
 function deliveryApiServes(
   items: unknown[],
   status = 200,
-  { keywordPages = [] as unknown[] } = {},
+  { keywordPages = [] as unknown[], toolPages = [] as unknown[] } = {},
 ) {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (url: URL) =>
-      url.searchParams.get("content_type") === "keywordPage"
-        ? Response.json({ items: keywordPages })
-        : Response.json({ items }, { status }),
-    ),
+    vi.fn(async (url: URL) => {
+      const contentType = url.searchParams.get("content_type");
+      if (contentType === "keywordPage") return Response.json({ items: keywordPages });
+      if (contentType === "toolPage") return Response.json({ items: toolPages });
+      return Response.json({ items }, { status });
+    }),
   );
 }
 
@@ -112,6 +114,23 @@ describe("sitemap", () => {
       "https://example.com/app/debt-payoff-app",
     ]);
     expect(entries[3].lastModified).toEqual(new Date("2026-12-03T09:00:00Z"));
+  });
+
+  it("adds each published Tool Page at /tools/<slug>", async () => {
+    deliveryApiServes([], 200, {
+      toolPages: [{ sys: { id: "tool-1", updatedAt: "2026-12-11T09:00:00Z" }, fields: TOOL_PAGE_FIELDS }],
+    });
+    const sitemap = await loadSitemap();
+
+    const entries = await sitemap.default();
+
+    expect(entries.map(({ url }) => url)).toEqual([
+      "https://example.com",
+      "https://example.com/privacy",
+      "https://example.com/terms",
+      "https://example.com/tools/debt-payoff-calculator",
+    ]);
+    expect(entries[3].lastModified).toEqual(new Date("2026-12-11T09:00:00Z"));
   });
 
   it("throws when the listing read fails, so no empty sitemap is served", async () => {
