@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { BetaButtonLocation } from "@/lib/beta-button";
 import type { LandingCopy } from "@/lib/landing-copy";
 import { COMPANY_NAME, FEEDBACK_EMAIL } from "@/lib/site";
-import { getToolPageSummaries, toolPagePath, type ToolPageSummary } from "@/lib/tool-pages";
+import { getFooterToolPages, toolPagePath } from "@/lib/tool-pages";
 import { BetaButtons } from "./beta-buttons";
 
 const container = "mx-auto w-full max-w-6xl px-4 sm:px-6";
@@ -277,14 +277,7 @@ export function Faq({ faq }: { faq: LandingCopy["faq"] }) {
 }
 
 export async function SiteFooter({ footer }: { footer: LandingCopy["footer"] }) {
-  let tools: ToolPageSummary[];
-  try {
-    tools = (await getToolPageSummaries()).toSorted((a, b) => a.heading.localeCompare(b.heading, "en"));
-  } catch (error) {
-    // A navigation read must not fail an otherwise working page.
-    console.error("SiteFooter: could not read Tool Pages.", error);
-    tools = [];
-  }
+  const tools = (await getFooterToolPages()).toSorted((a, b) => a.heading.localeCompare(b.heading, "en"));
 
   return (
     <footer className="border-t border-ink/10">

@@ -233,13 +233,29 @@ const LISTING_FIELDS = [
 // The valid pages, and the slugs of the published entries that are invalid.
 type ToolPageListing = { pages: ToolPageSummary[]; invalidSlugs: string[] };
 
-// The one listing read. The sitemap, generateStaticParams and the slug check share it.
-// It returns summaries only, so the cached listing holds no copy.
-// A failed read throws, so no failure is cached.
-async function readListing(): Promise<ToolPageListing> {
+// The sitemap, build and slug check use the strict cache key: failures throw.
+// The footer has a separate key so it can catch failures INSIDE the cache scope.
+// Next's cache transport records thrown errors even when a caller catches them,
+// causing an otherwise working page to answer 500. Only this footer fallback is cached.
+async function readListing(forFooter = false): Promise<ToolPageListing> {
   "use cache";
   cacheTag(TOOL_PAGE_TYPE_TAG, TOOL_PAGE_LISTING_TAG);
-  cacheLife(CONTENTFUL_CACHE_PROFILE);
+
+  try {
+    const listing = await loadListing();
+    cacheLife(CONTENTFUL_CACHE_PROFILE);
+    return listing;
+  } catch (error) {
+    if (!forFooter) throw error;
+    console.error("SiteFooter: could not read Tool Pages.", error);
+    cacheLife("minutes");
+    return { pages: [], invalidSlugs: [] };
+  }
+}
+
+// Shared query and validation for both cache keys. A successful listing holds
+// summaries only, without the full copy JSON.
+async function loadListing(): Promise<ToolPageListing> {
 
   const entries = await findEntries(CONTENT_TYPES.toolPage, {
     select: LISTING_FIELDS,
@@ -264,6 +280,12 @@ async function readListing(): Promise<ToolPageListing> {
 // entry is not one of them, so it never fails a build.
 export async function getToolPageSummaries(): Promise<ToolPageSummary[]> {
   return (await readListing()).pages;
+}
+
+// The footer's failure boundary lives inside readListing's cache scope, so a
+// Delivery API failure can omit navigation without poisoning the route render.
+export async function getFooterToolPages(): Promise<ToolPageSummary[]> {
+  return (await readListing(true)).pages;
 }
 
 // Reads one Tool Page, or null when no published page has this slug.

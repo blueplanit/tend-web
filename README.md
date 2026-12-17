@@ -260,7 +260,9 @@ A Tool Page holds one tool at `/tools/<slug>`. The first one is the debt payoff 
 
 ### Tool Pages in the footer
 
-The shared footer lists every published, valid Tool Page, alphabetically by its `intro.heading`. That heading is also the link label. Publishing, editing or removing a Tool Page updates the list through the existing webhook and cached listing. The links are in the HTML; ordinary page loads do not fetch the list from Contentful. A cache miss or refresh can read Contentful. An empty list hides the Tools group. A failed footer listing read is logged and hides that group; it does not change how the sitemap or Tool Page reader handle failures.
+The shared footer lists every published, valid Tool Page, alphabetically by its `intro.heading`. That heading is also the link label. Publishing, editing or removing a Tool Page updates the list through the existing webhook and cache tags. The links are in the HTML; ordinary page loads do not fetch the list from Contentful. A cache miss or refresh can read Contentful. An empty list hides the Tools group. A failed footer listing read is logged and hides that group; it does not change how the sitemap or Tool Page reader handle failures.
+
+The footer shares the listing query, validation and tags, with its own cache key across footer routes. This can add a read when both cache keys are cold. A failed footer read uses a minutes-long retry cache; successful reads keep the existing seven-day backstop. Catching errors outside a throwing Next cache function still makes a production response fail, so the footer catches failures inside its cache scope. The strict reader continues to throw without caching failed reads.
 
 The landing copy's optional `footer.toolsHeading` controls the group heading everywhere. Without it, the heading is “Tools”, and the other live copy stays intact. Deploy the code before publishing this key. After deployment, run `contentful/migrations/011-footer-tools-help-text.cjs` once to update the editor help; it changes no entry. No heading edit or migration is required for existing entries to continue working.
 
