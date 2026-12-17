@@ -3,58 +3,58 @@ import { formatMonthAfter } from "@/lib/dates";
 import type { PayoffComparison, PayoffOutcome } from "@/lib/debt-payoff";
 import { fillText } from "@/lib/fill-text";
 import type { DebtPayoffCopy } from "@/lib/tool-pages";
+import { dollars, Fact } from "./fact";
 
 type Labels = DebtPayoffCopy["labels"];
-
-const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
 // The results of both payoff orders, and the lines that compare them.
 // They state the difference. They recommend no order.
 // With no comparison, a message takes their place.
 export function DebtPayoffResults({
   comparison,
-  includesExample,
+  isExample,
   month,
   labels,
-  messages,
 }: {
   // Null until every value is usable.
   comparison: PayoffComparison | null;
-  // A debt or the monthly amount is still the example.
-  includesExample: boolean;
+  // The results are the example's, not the reader's.
+  isExample: boolean;
   // The month that the plan starts from, as YYYY-MM.
   month: string;
-  labels: Labels["results"];
-  messages: Labels["messages"];
+  labels: Labels;
 }) {
+  const { results, messages, betaPrompt } = labels;
   const headingId = useId();
   const lines = comparison ? comparisonLines(comparison, messages) : [messages.incomplete];
+  // The prompt is about a plan to follow. A plan that never finishes is not one.
+  const hasPlan = comparison && (comparison.smallestFirst.finishes || comparison.highestRateFirst.finishes);
   return (
     <section
       aria-labelledby={headingId}
       className="rounded-[2rem] bg-garden p-5 sm:p-8 lg:sticky lg:top-20"
     >
       <h2 id={headingId} className="font-display text-2xl font-semibold">
-        {labels.heading}
+        {results.heading}
       </h2>
-      {comparison && includesExample && (
-        <p className="mt-3 rounded-2xl bg-warm px-4 py-2 font-bold">{labels.includesExample}</p>
+      {isExample && (
+        <p className="mt-3 rounded-2xl bg-warm px-4 py-2 font-bold">{results.exampleNote}</p>
       )}
       {comparison && (
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
           <OrderResult
-            heading={labels.smallestFirst}
-            note={labels.smallestFirstNote}
+            heading={results.smallestFirst}
+            note={results.smallestFirstNote}
             outcome={comparison.smallestFirst}
             month={month}
-            labels={labels}
+            labels={results}
           />
           <OrderResult
-            heading={labels.highestRateFirst}
-            note={labels.highestRateFirstNote}
+            heading={results.highestRateFirst}
+            note={results.highestRateFirstNote}
             outcome={comparison.highestRateFirst}
             month={month}
-            labels={labels}
+            labels={results}
           />
         </div>
       )}
@@ -65,6 +65,17 @@ export function DebtPayoffResults({
           <p key={line}>{line}</p>
         ))}
       </div>
+      {hasPlan && !isExample && (
+        <p className="mt-5 border-t border-ink/10 pt-5">
+          {betaPrompt.text}{" "}
+          <a
+            href="#beta"
+            className="inline-block py-1 font-bold text-leaf underline underline-offset-4 hover:text-leaf-dark focus-visible:outline-2 focus-visible:outline-leaf"
+          >
+            {betaPrompt.link}
+          </a>
+        </p>
+      )}
     </section>
   );
 }
@@ -121,16 +132,6 @@ function OrderResult({
           <Fact key={label} label={label} value={value} />
         ))}
       </dl>
-    </div>
-  );
-}
-
-// One label and its value, inside a <dl>.
-function Fact({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-      <dt className="text-muted">{label}</dt>
-      <dd className="font-bold wrap-anywhere tabular-nums">{value}</dd>
     </div>
   );
 }

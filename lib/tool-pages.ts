@@ -52,8 +52,7 @@ export const debtPayoffCopySchema = z.strictObject({
   intro: z.strictObject({ heading: text, body: text }),
   // The worked example that the page opens with. The APR is a percentage: 24 is 24%.
   example: z.strictObject({
-    // After the reader's first change, this label sits on each part that is still the example.
-    // So it must also fit one debt, and the monthly amount.
+    // The heading of the example. It says that the numbers are an example.
     label: text,
     debts: z
       .array(
@@ -86,7 +85,11 @@ export const debtPayoffCopySchema = z.strictObject({
       addDebt: text,
       // Screen readers read it. The button shows a cross.
       removeDebt: textWith("name"),
-      clearExample: text,
+      // Opens the form. The second label takes over after the reader opens it once.
+      enterOwnDebts: text,
+      returnToOwnDebts: text,
+      // Shows the example again. The form keeps the reader's numbers.
+      seeExample: text,
     }),
     results: z.strictObject({
       heading: text,
@@ -99,9 +102,11 @@ export const debtPayoffCopySchema = z.strictObject({
       totalInterest: text,
       // In place of the debt-free date, when the plan never finishes.
       neverFinishes: text,
-      // Shows while a debt or the monthly amount in the results is still the example.
-      includesExample: text,
+      // Says that the results are the example's. It never shows with the reader's results.
+      exampleNote: text,
     }),
+    // Shows under the reader's own results. The link goes to the beta buttons.
+    betaPrompt: z.strictObject({ text, link: text }),
     messages: z.strictObject({
       // In place of the results, until every value is usable.
       incomplete: text,

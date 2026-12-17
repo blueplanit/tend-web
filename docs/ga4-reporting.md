@@ -101,7 +101,7 @@ Make a free-form exploration: Explore > Free form.
 - **Values:** Event count.
 - **Filter:** Event name exactly matches `calculator_used`.
 
-The calculator sends the event on the reader's first change to a field, once per page view. A button press alone, such as "Clear the example", does not count.
+The calculator sends the event on the reader's first change to a field, once per page view. A button press alone, such as "Enter my own debts", does not count.
 
 ## Read the numbers
 

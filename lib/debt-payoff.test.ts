@@ -21,9 +21,9 @@ function debt(
 
 const ids = (debts: PayoffDebt[]) => debts.map(({ id }) => id);
 
-// The app's own cases, from tend/TendShared PlanTest.kt, with the same inputs and the same
-// expected numbers. A failure here means that the website and the app disagree.
-describe("the app's plan cases", () => {
+// Tend's own cases, from tend/TendShared PlanTest.kt, with the same inputs and the same
+// expected numbers. A failure here means that the website and Tend disagree.
+describe("Tend's plan cases", () => {
   it("splits the monthly amount into minimums, then the first debt", () => {
     const order = highestRateOrder([
       debt("Visa", 3180, 0.24, 95),
@@ -143,7 +143,7 @@ describe("the monthly interest", () => {
     expect(simulatePayoff([debt("Loan", 1200, 0.24, 25, "simple-daily")], 2000).interest).toBe(24);
   });
 
-  it("rounds half a cent up, as the app does", () => {
+  it("rounds half a cent up, as Tend does", () => {
     // 100.50 × 0.12 ÷ 12 = 1.005. In binary, 1.005 × 100 is a little below 100.5.
     expect(simulatePayoff([debt("Loan", 100.5, 0.12, 25, "simple-daily")], 200).interest).toBe(1.01);
   });

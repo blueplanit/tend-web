@@ -5,7 +5,7 @@
 // PlanOrder.ordered, PaymentPlan.allocate, OrderAdvisor.simulate and OrderAdvisor.compare.
 // Change both together, so a reader who installs Tend sees the same numbers.
 //
-// The app also recommends an order. This module does not: the page gives education, not advice.
+// Tend also recommends an order. This module does not: the page gives education, not advice.
 
 export const INTEREST_TYPES = ["compounds-daily", "simple-daily"] as const;
 export type InterestType = (typeof INTEREST_TYPES)[number];
@@ -46,11 +46,11 @@ export const MAXIMUM_MONTHS = 600;
 // A balance this small counts as cleared.
 const CLEARED = 0.005;
 
-// The app compares exact decimals. A binary sum can be a little too high: 0.1 + 0.2 is
+// Tend compares exact decimals. A binary sum can be a little too high: 0.1 + 0.2 is
 // above 0.3. This share of the sum is more than that error, and far less than a cent.
 const BINARY_ERROR = 1e-14;
 
-// Rounds half a cent up, as the app's decimal type does. value * 100 alone can fall just
+// Rounds half a cent up, as Tend's decimal type does. value * 100 alone can fall just
 // below the half: 1.005 * 100 is 100.49999999999999. Fifteen digits remove that error.
 function toCents(value: number) {
   return Math.round(Number((value * 100).toPrecision(15))) / 100;

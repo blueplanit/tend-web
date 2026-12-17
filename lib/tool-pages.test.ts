@@ -86,11 +86,16 @@ describe("getToolPage", () => {
       { ...PUBLISHED, copy: withLabels("messages", { highestRateCostsLess: "Costs less." }) },
     ],
     [
-      "no note for results that include the example",
+      "no note for the results of the example",
       {
         ...PUBLISHED,
-        copy: { ...COPY, labels: { ...COPY.labels, results: { ...COPY.labels.results, includesExample: undefined } } },
+        copy: { ...COPY, labels: { ...COPY.labels, results: { ...COPY.labels.results, exampleNote: undefined } } },
       },
+    ],
+    ["no beta prompt", { ...PUBLISHED, copy: { ...COPY, labels: { ...COPY.labels, betaPrompt: undefined } } }],
+    [
+      "no label for the button that opens the form",
+      { ...PUBLISHED, copy: withLabels("fields", { enterOwnDebts: undefined }) },
     ],
     ["no label for a field", { ...PUBLISHED, copy: withLabels("fields", { name: undefined }) }],
     ["a debt label with no {number}", { ...PUBLISHED, copy: withLabels("fields", { debt: "Debt" }) }],

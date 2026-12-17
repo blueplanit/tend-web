@@ -11,7 +11,7 @@ export const DEBT_PAYOFF_COPY: DebtPayoffCopy = {
     body: "Compare two ways to order your extra payments. See the debt-free date and the total interest of each one.",
   },
   example: {
-    label: "Example: replace with your own numbers",
+    label: "Example: three debts",
     debts: [
       { name: "Credit card", balance: 3200, apr: 24, minimumPayment: 95, interestType: "compounds-daily" },
       { name: "Store card", balance: 900, apr: 19, minimumPayment: 35, interestType: "compounds-daily" },
@@ -34,7 +34,9 @@ export const DEBT_PAYOFF_COPY: DebtPayoffCopy = {
       monthlyAmountHelp: "The total you can pay each month, minimum payments included.",
       addDebt: "Add a debt",
       removeDebt: "Remove {name}",
-      clearExample: "Clear the example",
+      enterOwnDebts: "Enter my own debts",
+      returnToOwnDebts: "Back to my debts",
+      seeExample: "See the example again",
     },
     results: {
       heading: "Results",
@@ -46,7 +48,11 @@ export const DEBT_PAYOFF_COPY: DebtPayoffCopy = {
       months: "Months",
       totalInterest: "Total interest",
       neverFinishes: "Not within 600 months",
-      includesExample: "These results include example numbers.",
+      exampleNote: "These are the results of the example.",
+    },
+    betaPrompt: {
+      text: "Keep this plan up to date as you pay.",
+      link: "Get the Tend beta",
     },
     messages: {
       incomplete: "Fill in each debt and the monthly amount to see the results.",

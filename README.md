@@ -240,9 +240,11 @@ A Tool Page holds one tool at `/tools/<slug>`. The first one is the debt payoff 
 2. Write its copy JSON. `lib/tool-pages.ts` holds the schema of each tool. The schema of `debt-payoff` is `debtPayoffCopySchema`.
 3. Publish it.
 
-- **Copy:** every section is required: `meta`, `intro`, `example`, `labels`, `assumptions`, `faq` and `cta`. Keep each placeholder, such as `{amount}`. The page puts a number there.
+- **Copy:** every section is required: `meta`, `intro`, `example`, `labels`, `assumptions`, `faq` and `cta`. Keep each placeholder, such as `{amount}`. The page puts a value there.
 - **Example:** three debts and one monthly amount. An APR is a percentage: `24` is 24%. The interest type is `compounds-daily` or `simple-daily`.
-- **Example label:** `example.label` sits above the example. After the reader's first change, it sits on each debt that is still the example, and on the monthly amount. So write a label that also fits one debt. A change to a debt's name alone keeps its label. While a debt or the monthly amount is still the example, the results show `labels.results.includesExample`.
+- **Example label:** `example.label` is the heading of the example. It must say that the numbers are an example. The results of the example show `labels.results.exampleNote`.
+- **Example and form:** the page opens with the example as text. The `enterOwnDebts` button replaces it with an empty form. So example numbers never mix with the reader's numbers. The `seeExample` button shows the example again, and the form keeps the reader's numbers.
+- **Beta prompt:** `labels.betaPrompt` shows under the reader's own results, when at least one order finishes. It never shows with the example. Its link goes to the beta buttons, so it sends no event of its own. Promise no outcome.
 - **Messages:** each `invalid…` message shows at its field, for a wrong value and for an empty field. Use no shame and no fear. `incomplete` takes the place of the results until every value is usable. The results leave out a debt only when its name and its numbers are all empty.
 - **Privacy:** the reader's numbers stay in the browser. No amount, debt name or count of debts goes to a server, the URL or analytics.
 - **Assumptions:** state each of these facts. We add interest monthly, from the daily rate. Minimum payments stay as entered. There are no new charges and no fees. State the payoff order and the 600-month limit.
@@ -251,7 +253,7 @@ A Tool Page holds one tool at `/tools/<slug>`. The first one is the debt payoff 
 - **Invalid entry:** the webhook answers 422, and the entry stays published. After the next deploy, listing refresh or new render of the page, its URL returns 404. Fix the entry at once.
 - **Beta buttons:** both send `location` `tool_page`. The header "Get the beta" link and the FAQ link stay on the page.
 - **Last reviewed:** the same rule as for a Blog Post. The page has no byline. It ends with the "Last reviewed" line and the Education note.
-- **Debt-free dates:** they start from the current month. The page renders again when the month changes, and a few times in the two weeks before.
+- **Debt-free dates:** they start from the current month. The page renders again when the month changes. In the two weeks before, it can render about 12 more times, most of them on the last day.
 
 ### The payoff maths
 
