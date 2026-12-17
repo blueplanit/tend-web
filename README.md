@@ -24,6 +24,7 @@ npm test         # Vitest
 | `app/app/[slug]/` | The Keyword Pages |
 | `app/tools/[slug]/`, `components/tools/` | The Tool Pages and their calculators |
 | `lib/debt-payoff.ts` | The payoff maths of the debt payoff calculator. It is a port of the app's maths. See [The payoff maths](#the-payoff-maths). |
+| `lib/debt-payoff-form.ts` | Reads the entries of the debt payoff calculator: text in, numbers and errors out |
 | `lib/content.ts` | Default landing copy. The site shows it only when Contentful fails. |
 | `app/api/revalidate/route.ts` | The Contentful webhook. A publish reaches the site in seconds. A removed Blog Post, Keyword Page or Tool Page leaves it in seconds. |
 | `contentful/` | Content model migrations and the seed script |
@@ -71,8 +72,11 @@ Analytics and indexing run on the production deployment only. The site reads `VE
 | `Beta Button Clicked` | `beta_button_click` | `platform`, `location`, `available` |
 | `Store Clicked` | `store_click` | `platform`, `location`, `destination` |
 | `Waitlist Clicked` | `waitlist_click` | `platform`, `location` |
+| `Calculator Used` | `calculator_used` | `tool` |
 
-Every event also carries the first and latest touch. Each click also carries `current_page`.
+Every event also carries the first and latest touch. Each event except the page view also carries `current_page`.
+
+The calculator sends `calculator_used` on the reader's first change to a field, once per page view. `tool` holds the tool key, such as `debt-payoff`. The event never carries an amount, a debt name or a count of debts.
 
 A click on a "Coming soon" button sends `available: false`. That measures demand for each platform before the beta opens.
 
@@ -238,6 +242,9 @@ A Tool Page holds one free tool at `/tools/<slug>`. The first one is the debt pa
 
 - **Copy:** every section is required: `meta`, `intro`, `example`, `labels`, `assumptions`, `faq` and `cta`. Keep each placeholder, such as `{amount}`. The page puts a number there.
 - **Example:** three debts and one monthly amount. An APR is a percentage: `24` is 24%. The interest type is `compounds-daily` or `simple-daily`.
+- **Example label:** `example.label` sits above the example. After the reader's first change, it sits on each debt that is still the example, and on the monthly amount. So write a label that also fits one debt.
+- **Messages:** each `invalid…` message shows at its field, for a wrong entry and for an empty one. Use no shame and no fear. `incomplete` takes the place of the results until every entry is usable.
+- **Privacy:** the reader's numbers stay in the browser. No amount, debt name or count of debts goes to a server, the URL or analytics.
 - **Assumptions:** state each of these facts. We add interest monthly, from the daily rate. Minimum payments stay as entered. There are no new charges and no fees. State the payment order and the 600-month limit.
 - **Publish:** within seconds, the page is live at `/tools/<slug>` and in `sitemap.xml`.
 - **Unpublish, archive or delete:** within seconds, the URL returns 404, and the page leaves `sitemap.xml`.

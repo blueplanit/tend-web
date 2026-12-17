@@ -6,46 +6,56 @@ import type { DebtPayoffCopy } from "@/lib/tool-pages";
 
 type Labels = DebtPayoffCopy["labels"];
 
-export const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
 // The results of both payoff orders, and the lines that compare them.
 // They state the difference. They recommend no order.
+// With no comparison, a message takes their place.
 export function DebtPayoffResults({
   comparison,
   month,
   labels,
   messages,
 }: {
-  comparison: PayoffComparison;
+  // Null until every entry is usable.
+  comparison: PayoffComparison | null;
   // The month that the plan starts from, as YYYY-MM.
   month: string;
   labels: Labels["results"];
   messages: Labels["messages"];
 }) {
   const headingId = useId();
+  const lines = comparison ? comparisonLines(comparison, messages) : [messages.incomplete];
   return (
-    <section aria-labelledby={headingId} className="rounded-[2rem] bg-garden p-5 sm:p-8">
+    <section
+      aria-labelledby={headingId}
+      className="rounded-[2rem] bg-garden p-5 sm:p-8 lg:sticky lg:top-20"
+    >
       <h2 id={headingId} className="font-display text-2xl font-semibold">
         {labels.heading}
       </h2>
-      <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
-        <OrderResult
-          heading={labels.smallestFirst}
-          note={labels.smallestFirstNote}
-          outcome={comparison.smallestFirst}
-          month={month}
-          labels={labels}
-        />
-        <OrderResult
-          heading={labels.highestRateFirst}
-          note={labels.highestRateFirstNote}
-          outcome={comparison.highestRateFirst}
-          month={month}
-          labels={labels}
-        />
-      </div>
-      <div className="mt-5 grid gap-2 font-bold">
-        {comparisonLines(comparison, messages).map((line) => (
+      {comparison && (
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+          <OrderResult
+            heading={labels.smallestFirst}
+            note={labels.smallestFirstNote}
+            outcome={comparison.smallestFirst}
+            month={month}
+            labels={labels}
+          />
+          <OrderResult
+            heading={labels.highestRateFirst}
+            note={labels.highestRateFirstNote}
+            outcome={comparison.highestRateFirst}
+            month={month}
+            labels={labels}
+          />
+        </div>
+      )}
+      {/* A screen reader announces these lines when they change. The two result cards would be
+          too long to hear at each key. */}
+      <div role="status" className="mt-5 grid gap-2 font-bold wrap-anywhere">
+        {lines.map((line) => (
           <p key={line}>{line}</p>
         ))}
       </div>
@@ -110,11 +120,11 @@ function OrderResult({
 }
 
 // One label and its value, inside a <dl>.
-export function Fact({ label, value }: { label: string; value: string }) {
+function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-x-3">
       <dt className="text-muted">{label}</dt>
-      <dd className="font-bold tabular-nums">{value}</dd>
+      <dd className="font-bold wrap-anywhere tabular-nums">{value}</dd>
     </div>
   );
 }

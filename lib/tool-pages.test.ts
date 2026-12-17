@@ -30,6 +30,10 @@ function pageEntry(fields: Record<string, unknown>) {
 
 const [firstDebt, secondDebt, thirdDebt] = COPY.example.debts;
 
+function withLabels(part: "fields" | "messages", change: Record<string, unknown>) {
+  return { ...COPY, labels: { ...COPY.labels, [part]: { ...COPY.labels[part], ...change } } };
+}
+
 function withDebts(...debts: unknown[]) {
   return { ...COPY, example: { ...COPY.example, debts } };
 }
@@ -79,14 +83,12 @@ describe("getToolPage", () => {
     ],
     [
       "a difference message with no {amount}",
-      {
-        ...PUBLISHED,
-        copy: {
-          ...COPY,
-          labels: { ...COPY.labels, messages: { ...COPY.labels.messages, highestRateCostsLess: "Costs less." } },
-        },
-      },
+      { ...PUBLISHED, copy: withLabels("messages", { highestRateCostsLess: "Costs less." }) },
     ],
+    ["no label for a field", { ...PUBLISHED, copy: withLabels("fields", { name: undefined }) }],
+    ["a debt label with no {number}", { ...PUBLISHED, copy: withLabels("fields", { debt: "Debt" }) }],
+    ["a remove label with no {name}", { ...PUBLISHED, copy: withLabels("fields", { removeDebt: "Remove" }) }],
+    ["an empty message for a wrong APR", { ...PUBLISHED, copy: withLabels("messages", { invalidApr: " " }) }],
   ])("throws for an entry with %s, when the page read serves a version newer than the listing", async (_label, fields) => {
     deliveryApiServes({ items: [pageEntry(PUBLISHED)] }, { items: [pageEntry(fields)] });
 

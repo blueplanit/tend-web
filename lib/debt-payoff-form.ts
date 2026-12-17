@@ -1,0 +1,79 @@
+import type { InterestType, PayoffDebt } from "./debt-payoff";
+
+// Reads what the reader typed into the debt payoff calculator. Pure, so it needs no browser.
+
+export const MAXIMUM_DEBTS = 10;
+
+const NUMBER_FIELDS = ["balance", "apr", "minimumPayment"] as const;
+export type DebtNumberField = (typeof NUMBER_FIELDS)[number];
+
+// One debt as typed. The APR is a percentage: "24" is 24%.
+export type DebtEntry = { id: string; interestType: InterestType } & Record<DebtNumberField, string>;
+
+// "incomplete" is an empty field, or a number that the reader can still finish, such as "3,1".
+// "invalid" is a value that the calculator cannot use.
+export type EntryError = "incomplete" | "invalid";
+
+export type DebtErrors = Partial<Record<DebtNumberField, EntryError>>;
+
+export type FormReading = {
+  // The errors of each debt, by debt id. A debt with no errors has no key.
+  debtErrors: Record<string, DebtErrors>;
+  monthlyAmountError?: EntryError;
+  // The numbers for the payoff maths, or null until every entry is usable.
+  input: { debts: PayoffDebt[]; monthlyAmount: number } | null;
+};
+
+// 3180, 3180.50, .5 or 12. with no commas.
+const PLAIN_NUMBER = /^(\d+\.?\d*|\.\d+)$/;
+// 3,180 or 3,180.50. A comma only separates thousands, so "3,50" is never read as 350.
+const GROUPED_NUMBER = /^\d{1,3}(,\d{3})+(\.\d*)?$/;
+// An empty field, a lone point, or a comma group that still needs digits.
+const UNFINISHED_NUMBER = /^(\.?|\d{1,3}(,\d{3})*,\d{0,2})$/;
+
+const isAboveZero = (value: number) => value > 0;
+const isUsable: Record<DebtNumberField, (value: number) => boolean> = {
+  balance: isAboveZero,
+  apr: (value) => value <= 100,
+  minimumPayment: isAboveZero,
+};
+
+// Reads one number, with or without its $ or % sign.
+function readNumber(text: string, usable: (value: number) => boolean): number | EntryError {
+  const digits = text.trim().replace(/^\$\s*/, "").replace(/\s*%$/, "");
+  if (UNFINISHED_NUMBER.test(digits)) return "incomplete";
+  if (!PLAIN_NUMBER.test(digits) && !GROUPED_NUMBER.test(digits)) return "invalid";
+  const value = Number(digits.replaceAll(",", ""));
+  return Number.isFinite(value) && usable(value) ? value : "invalid";
+}
+
+// A debt with no numbers yet, such as a new one. The calculator leaves it out.
+function isBlank(entry: DebtEntry) {
+  return NUMBER_FIELDS.every((field) => entry[field].trim() === "");
+}
+
+export function readForm(entries: readonly DebtEntry[], monthlyAmountText: string): FormReading {
+  const debtErrors: Record<string, DebtErrors> = {};
+  const debts: PayoffDebt[] = [];
+
+  for (const entry of entries) {
+    if (isBlank(entry)) continue;
+    const { id, interestType } = entry;
+    const numbers = { balance: 0, apr: 0, minimumPayment: 0 };
+    const errors: DebtErrors = {};
+    for (const field of NUMBER_FIELDS) {
+      const result = readNumber(entry[field], isUsable[field]);
+      if (typeof result === "number") numbers[field] = result;
+      else errors[field] = result;
+    }
+    if (Object.keys(errors).length > 0) debtErrors[id] = errors;
+    else debts.push({ id, interestType, ...numbers, apr: numbers.apr / 100 });
+  }
+
+  const monthlyAmount = readNumber(monthlyAmountText, isAboveZero);
+  if (typeof monthlyAmount === "string") {
+    return { debtErrors, monthlyAmountError: monthlyAmount, input: null };
+  }
+  const isReady = debts.length > 0 && Object.keys(debtErrors).length === 0;
+  return { debtErrors, input: isReady ? { debts, monthlyAmount } : null };
+}

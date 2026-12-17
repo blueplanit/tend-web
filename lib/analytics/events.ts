@@ -22,6 +22,12 @@ export const EVENTS = {
     amplitude: "Waitlist Clicked",
     ga: "waitlist_click",
   },
+  // The reader's first change to a field of a calculator, once per page view. It carries the
+  // tool key only. Send it with trackCalculatorUsed in ./calculator.ts, so no amount can reach it.
+  calculatorUsed: {
+    amplitude: "Calculator Used",
+    ga: "calculator_used",
+  },
 } as const;
 
 export type EventKey = keyof typeof EVENTS;
@@ -29,7 +35,7 @@ export type EventKey = keyof typeof EVENTS;
 export type EventProperties = Record<string, string | number | boolean>;
 
 // Sends one event to Amplitude and to GA4. Each tool is off when its key is missing.
-// current_page is the page of the click. The landing pages are attribution fields.
+// current_page is the page that sends the event. The landing pages are attribution fields.
 export function trackEvent(
   event: (typeof EVENTS)[keyof typeof EVENTS],
   properties?: EventProperties,

@@ -114,6 +114,7 @@ The other differences:
 - **A tool key.** The `tool` field picks the calculator component and the copy schema. `toolPageSchema` in `lib/tool-pages.ts` holds one schema for each key. An unknown key is an invalid entry. A new tool needs a component, a schema and a migration that extends the list in Contentful.
 - **The page renders again when the month changes.** The HTML holds the debt-free dates of the example, and they start from the current month. Cache Components rejects `new Date()` in a prerender. So a cached function reads the month, and its lifetime ends when the next UTC month starts. The first visit after that can still get the old HTML. The browser then shows the dates from the reader's own month.
 - **No daily render.** A daily lifetime also keeps the month current. On Vercel, a render reads Contentful again, so it also reads an invalid published entry. The page then returns 404 a day after a bad publish. The month lifetime keeps the 7-day backstop for most renders.
+- **The reader's numbers stay in the browser.** The payoff maths run in the browser. The `calculator_used` event takes the tool key only. The calculator uses no `<form>`, because GA4 enhanced measurement tracks each form.
 - **Two structured data nodes.** A `WebApplication` is not a `WebPage`. So one node holds the free calculator and a second node holds the `FAQPage`. Both hold the dates and the publisher.
 
 ## Consequences

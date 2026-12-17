@@ -52,6 +52,8 @@ export const debtPayoffCopySchema = z.strictObject({
   intro: z.strictObject({ heading: text, body: text }),
   // The worked example that the page opens with. The APR is a percentage: 24 is 24%.
   example: z.strictObject({
+    // After the reader's first change, this label sits on each part that is still the example.
+    // So it must also fit one debt, and the monthly amount.
     label: text,
     debts: z
       .array(
@@ -70,6 +72,9 @@ export const debtPayoffCopySchema = z.strictObject({
     // The labels of the debts and the monthly amount. The two interest types have a label each.
     fields: z.strictObject({
       debts: text,
+      // The name of a debt until the reader gives it one, such as "Debt 2".
+      debt: textWith("number"),
+      name: text,
       balance: text,
       apr: text,
       minimumPayment: text,
@@ -77,6 +82,11 @@ export const debtPayoffCopySchema = z.strictObject({
       compoundsDaily: text,
       simpleDaily: text,
       monthlyAmount: text,
+      monthlyAmountHelp: text,
+      addDebt: text,
+      // Screen readers read it. The button shows a cross.
+      removeDebt: textWith("name"),
+      clearExample: text,
     }),
     results: z.strictObject({
       heading: text,
@@ -91,6 +101,15 @@ export const debtPayoffCopySchema = z.strictObject({
       neverFinishes: text,
     }),
     messages: z.strictObject({
+      // In place of the results, until every entry is usable.
+      incomplete: text,
+      // Each one shows at its field, for a wrong entry and for an empty one.
+      invalidBalance: text,
+      invalidApr: text,
+      invalidMinimumPayment: text,
+      invalidMonthlyAmount: text,
+      // The list is full.
+      debtLimit: text,
       belowMinimums: textWith("minimums"),
       // One order or both never finish.
       neverFinishes: text,

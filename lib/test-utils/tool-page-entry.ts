@@ -11,7 +11,7 @@ export const DEBT_PAYOFF_COPY: DebtPayoffCopy = {
     body: "Compare two ways to order your extra payments. See the debt-free date and the total interest of each one.",
   },
   example: {
-    label: "Example debts, not your numbers",
+    label: "Example: replace with your own numbers",
     debts: [
       { name: "Credit card", balance: 3200, apr: 24, minimumPayment: 95, interestType: "compounds-daily" },
       { name: "Store card", balance: 900, apr: 19, minimumPayment: 35, interestType: "compounds-daily" },
@@ -21,7 +21,9 @@ export const DEBT_PAYOFF_COPY: DebtPayoffCopy = {
   },
   labels: {
     fields: {
-      debts: "Debts",
+      debts: "Your debts",
+      debt: "Debt {number}",
+      name: "Name (optional)",
       balance: "Balance",
       apr: "APR",
       minimumPayment: "Minimum payment",
@@ -29,6 +31,10 @@ export const DEBT_PAYOFF_COPY: DebtPayoffCopy = {
       compoundsDaily: "Compounds daily (most credit cards)",
       simpleDaily: "Simple daily (most loans)",
       monthlyAmount: "Monthly amount for all debts",
+      monthlyAmountHelp: "The total you can pay each month, minimum payments included.",
+      addDebt: "Add a debt",
+      removeDebt: "Remove {name}",
+      clearExample: "Clear the example",
     },
     results: {
       heading: "Results",
@@ -42,6 +48,12 @@ export const DEBT_PAYOFF_COPY: DebtPayoffCopy = {
       neverFinishes: "Not within 600 months",
     },
     messages: {
+      incomplete: "Fill in each debt and the monthly amount to see the results.",
+      invalidBalance: "Enter a balance above 0, such as 1,200.",
+      invalidApr: "Enter an APR from 0 to 100, such as 19.9.",
+      invalidMinimumPayment: "Enter a minimum payment above 0, such as 35.",
+      invalidMonthlyAmount: "Enter a monthly amount above 0, such as 450.",
+      debtLimit: "The calculator takes up to 10 debts.",
       belowMinimums: "This monthly amount is below the minimum payments. The results use the minimums: {minimums} a month.",
       neverFinishes: "In at least one order, these payments do not clear the debts within 600 months. The interest adds up faster than the payments, or close to it.",
       sameOrder: "Both orders are the same for these debts, so the results are the same.",
