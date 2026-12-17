@@ -244,10 +244,10 @@ A Tool Page holds one tool at `/tools/<slug>`. The first one is the debt payoff 
 - **Example:** three debts and one monthly amount. An APR is a percentage: `24` is 24%. The interest type is `compounds-daily` or `simple-daily`.
 - **Example label:** `example.label` is the heading of the example. It must say that the numbers are an example. The results of the example show `labels.results.exampleNote`.
 - **Example and form:** the page opens with the example debts as text. The reader can try another monthly amount with them. The `enterOwnDebts` button replaces the example with an empty form, and with an empty monthly amount. So example numbers never mix with the reader's numbers. The `seeExample` button shows the example again, and the form keeps the reader's numbers.
-- **Results:** the heading and the two choices always compare both orders. The reader picks the order whose plan shows below them. It opens on smallest balance first. Recommend no order.
+- **Results:** when the two orders differ, the heading and two choices compare them. The reader picks the order whose plan shows below. It opens on smallest balance first. With one debt, or with two orders that are the same, there is no choice to make, so the heading gives the one result. Recommend no order.
 - **Help notes:** `interestHelp` and `monthlyAmountHelp` hold the text behind the "?" buttons. A reader can miss a note, so put no warning there.
 - **Secondary call to action:** `secondaryCta` holds a `heading` and a `body`. The beta buttons show below them. It is in the copy of every tool, and each Tool Page has its own wording. To change it, edit the copy JSON and publish. Promise no outcome. The debt payoff calculator shows it in the reader's own results, when at least one order finishes. It never shows with the example. Its heading can say that Tend keeps the plan up to date: Tend works out the plan again after each logged payment.
-- **Messages:** each `invalid…` message shows at its field, for a wrong value and for an empty field. Use no shame and no fear. `incomplete` takes the place of the results until every value is usable. The results leave out a debt only when its name and its numbers are all empty.
+- **Messages:** each `invalid…` message shows at its field, for a wrong value and for an empty field. Use no shame and no fear. `incomplete` takes the place of the results until one debt and the monthly amount are usable. The results then use each complete debt, and `labels.results.leftOut` names the others. A debt with no name and no numbers gets no message. `belowMinimums` must not promise a fixed monthly amount: the minimums go down as each debt clears.
 - **Privacy:** the reader's numbers stay in the browser. No amount, debt name or count of debts goes to a server, the URL or analytics.
 - **Assumptions:** state each of these facts. We add interest monthly, from the daily rate. Minimum payments stay as entered. There are no new charges and no fees. State the payoff order and the 600-month limit.
 - **Publish:** within seconds, the page is live at `/tools/<slug>` and in `sitemap.xml`.
@@ -265,17 +265,20 @@ A change to Tend's payoff maths needs the same change here, in the module and in
 
 ### Before the first deploy of the Tool Page code
 
+Do these steps once, in this order. Steps 1 and 2 are done for the TendApp space (2026-12-17).
+
 1. Run the migration: `npm run contentful:migrate -- contentful/migrations/009-tool-page.cjs`. Without the Tool Page content type, the build can fail.
 2. Open Settings → Webhooks → "tend-web revalidate (production)". Under Filters, add `toolPage` to the content type filter. Without it, no Tool Page change reaches the site.
-3. Deploy.
-4. Check: publish a "test-page" entry. Check `/tools/test-page` and `/sitemap.xml`. Unpublish it. Check that `/tools/test-page` returns 404. Delete the entry.
+3. Run the help text migration: `npm run contentful:migrate -- contentful/migrations/010-tool-page-help-text.cjs`. It adds `secondaryCta` to the help text of the copy field. It changes no entry.
+4. Deploy.
+5. Check: publish a "test-page" entry. Check `/tools/test-page` and `/sitemap.xml`. Unpublish it. Check that `/tools/test-page` returns 404. Delete the entry.
 
 ## Change the content model
 
-Add a file to `contentful/migrations/`. Give it the next free number, for example `010-add-field.cjs`. Then run it once:
+Add a file to `contentful/migrations/`. Give it the next free number, for example `011-add-field.cjs`. Then run it once:
 
 ```bash
-npm run contentful:migrate -- contentful/migrations/010-add-field.cjs
+npm run contentful:migrate -- contentful/migrations/011-add-field.cjs
 ```
 
 Contentful does not record which migrations ran. Run each file once only.

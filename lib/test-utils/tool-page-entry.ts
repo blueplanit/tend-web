@@ -44,7 +44,7 @@ export const DEBT_PAYOFF_COPY: DebtPayoffCopy = {
       monthlyAmountHint: "Include your minimum payments.",
       minimumsAndExtra: "{minimums} minimums + {extra} extra",
       minimumsOnly: "{minimums} minimums, nothing extra",
-      belowMinimums: "Below the {minimums} minimums. The results use {minimums} a month.",
+      belowMinimums: "Below the {minimums} minimums. While the minimums are higher, the results use them instead.",
       addDebt: "Add a debt",
       removeDebt: "Remove {name}",
       exampleDebt: "{apr} APR, {minimum} minimum",
@@ -56,6 +56,7 @@ export const DEBT_PAYOFF_COPY: DebtPayoffCopy = {
     results: {
       heading: "Results",
       exampleNote: "Example, not your numbers",
+      leftOut: "Not in these results yet: {debts}.",
       orders: "Payoff order to show",
       smallestFirst: "Smallest balance first",
       smallestFirstNote: "Snowball",
@@ -67,7 +68,7 @@ export const DEBT_PAYOFF_COPY: DebtPayoffCopy = {
       extraGoesTo: "Your extra {extra} goes to {debt} first.",
       exampleExtraGoesTo: "The extra {extra} goes to {debt} first.",
       noExtra: "Every payment goes to the minimums until a debt clears.",
-      oneDebtAmount: "All {amount} goes to this debt each month.",
+      oneDebtAmount: "Up to {amount} a month goes to this debt.",
       cleared: "Cleared",
       clearedList: "When each debt clears",
       moreEachMonth: "{more} more a month finishes {months} sooner.",
@@ -91,11 +92,11 @@ export const DEBT_PAYOFF_COPY: DebtPayoffCopy = {
       oneOrderFinishes: "Only one order clears the debts within 600 months",
       oneDebt: {
         heading: "Debt-free in {date}",
-        body: "Total interest: {interest}. Add another debt to compare two orders.",
+        body: "That is {months}, with {interest} total interest. Add another debt to compare two orders.",
       },
       sameOrder: {
         heading: "Both orders are the same for these debts",
-        body: "Debt-free in {date}, with {interest} total interest.",
+        body: "Debt-free in {date} ({months}), with {interest} total interest.",
       },
       sameInterest: "Same interest either way",
       lessInterest: "{amount} less interest",
@@ -126,7 +127,7 @@ export const DEBT_PAYOFF_COPY: DebtPayoffCopy = {
   },
   cta: {
     heading: "See your debts as a garden",
-    body: "In Tend, each debt is a weed in Pippy's garden. Your payments cut it back.",
+    body: "In Tend, each debt is a weed in Pippy's garden. Each payment cuts it back, because you then owe less.",
   },
 };
 

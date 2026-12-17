@@ -22,7 +22,7 @@ export const EVENTS = {
     amplitude: "Waitlist Clicked",
     ga: "waitlist_click",
   },
-  // The reader's first change to a field of a calculator, once per page view. It carries the
+  // The reader's first change to a value of a calculator, once per page view. It carries the
   // tool key only. Send it with trackCalculatorUsed in ./calculator.ts, so no amount can reach it.
   calculatorUsed: {
     amplitude: "Calculator Used",

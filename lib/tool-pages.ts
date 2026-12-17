@@ -106,6 +106,7 @@ export const debtPayoffCopySchema = z.strictObject({
       // Below the monthly amount, with the results.
       minimumsAndExtra: textWith("minimums", "extra"),
       minimumsOnly: textWith("minimums"),
+      // The plan pays the minimums of the open debts, in each month that they are higher.
       belowMinimums: textWith("minimums"),
       addDebt: text,
       // Screen readers read it. The button shows a cross.
@@ -125,6 +126,8 @@ export const debtPayoffCopySchema = z.strictObject({
       heading: text,
       // Says that the results are the example's. It never shows with the reader's results.
       exampleNote: text,
+      // Names the debts that still miss a usable number. The results leave them out.
+      leftOut: textWith("debts"),
       // Screen readers read it, before the two orders. The reader picks the one to see.
       orders: text,
       smallestFirst: text,
@@ -138,7 +141,8 @@ export const debtPayoffCopySchema = z.strictObject({
       // Where the money above the minimums goes first.
       extraGoesTo: textWith("extra", "debt"),
       exampleExtraGoesTo: textWith("extra", "debt"),
-      // In its place, with no extra or with one debt.
+      // In its place, when no debt can use an extra, or with one debt. The last payment of a
+      // debt is smaller, so oneDebtAmount says "up to".
       noExtra: text,
       oneDebtAmount: textWith("amount"),
       // Above the month that clears each debt.
@@ -151,7 +155,8 @@ export const debtPayoffCopySchema = z.strictObject({
       addMore: textWith("more"),
     }),
     messages: z.strictObject({
-      // In place of the results, until every value is usable.
+      // In place of the results, until one debt and the monthly amount are usable. With a
+      // usable debt, invalidMonthlyAmount takes the place of the body.
       incomplete: z.strictObject({ heading: text, body: text }),
       // Each one shows at its field, for a wrong value and for an empty field.
       invalidBalance: text,
@@ -163,8 +168,8 @@ export const debtPayoffCopySchema = z.strictObject({
       // The heading of the results. One of these shows (lib/debt-payoff-results.ts).
       neverFinishes: z.strictObject({ heading: text, body: text }),
       oneOrderFinishes: text,
-      oneDebt: z.strictObject({ heading: textWith("date"), body: textWith("interest") }),
-      sameOrder: z.strictObject({ heading: text, body: textWith("date", "interest") }),
+      oneDebt: z.strictObject({ heading: textWith("date"), body: textWith("months", "interest") }),
+      sameOrder: z.strictObject({ heading: text, body: textWith("date", "months", "interest") }),
       // The orders differ, but their interest is the same to the cent.
       sameInterest: text,
       lessInterest: textWith("amount"),

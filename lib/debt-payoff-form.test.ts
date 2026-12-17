@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readForm, type TypedDebt } from "./debt-payoff-form";
+import { readDebts, readMonthlyAmount, type TypedDebt } from "./debt-payoff-form";
 
 const VISA: TypedDebt = {
   id: "visa",
@@ -10,16 +10,11 @@ const VISA: TypedDebt = {
   interestType: "compounds-daily",
 };
 
-describe("readForm", () => {
+describe("readDebts", () => {
   it("gives the payoff maths the numbers, with the APR as a fraction", () => {
-    expect(readForm([VISA], "520")).toEqual({
+    expect(readDebts([VISA])).toEqual({
       debtErrors: {},
-      input: {
-        debts: [
-          { id: "visa", balance: 3180.5, apr: 0.24, minimumPayment: 95, interestType: "compounds-daily" },
-        ],
-        monthlyAmount: 520,
-      },
+      debts: [{ id: "visa", balance: 3180.5, apr: 0.24, minimumPayment: 95, interestType: "compounds-daily" }],
     });
   });
 
@@ -37,26 +32,18 @@ describe("readForm", () => {
     ["an APR above 100", { apr: "100.01" }, { apr: "invalid" }],
     ["a zero minimum payment", { minimumPayment: "0" }, { minimumPayment: "invalid" }],
     ["two wrong fields", { balance: "-5", apr: "101" }, { balance: "invalid", apr: "invalid" }],
-  ])("names the field for %s, and gives no numbers", (_label, change, errors) => {
-    const reading = readForm([{ ...VISA, ...change }, { ...VISA, id: "loan" }], "520");
+  ])("names the field for %s, and leaves out that debt only", (_label, change, errors) => {
+    const reading = readDebts([{ ...VISA, ...change }, { ...VISA, id: "loan" }]);
 
     expect(reading.debtErrors).toEqual({ visa: errors });
-    expect(reading.input).toBeNull();
-  });
-
-  it.each(["0", "-1", "lots", "24%"])("names the monthly amount %j as invalid, and gives no numbers", (amount) => {
-    expect(readForm([VISA], amount)).toEqual({
-      debtErrors: {},
-      monthlyAmountError: "invalid",
-      input: null,
-    });
+    expect(reading.debts.map(({ id }) => id)).toEqual(["loan"]);
   });
 
   it.each([
     ["0", 0],
     ["100", 1],
   ])("accepts an APR of %s", (apr, fraction) => {
-    expect(readForm([{ ...VISA, apr }], "520").input?.debts[0].apr).toBe(fraction);
+    expect(readDebts([{ ...VISA, apr }]).debts[0].apr).toBe(fraction);
   });
 
   it.each([
@@ -66,45 +53,45 @@ describe("readForm", () => {
     [".5", 0.5],
     ["12.", 12],
   ])("reads the amount %j", (text, value) => {
-    expect(readForm([{ ...VISA, balance: text }], text).input).toMatchObject({
-      debts: [{ balance: value }],
-      monthlyAmount: value,
-    });
+    expect(readDebts([{ ...VISA, balance: text }]).debts).toMatchObject([{ balance: value }]);
+    expect(readMonthlyAmount(text)).toBe(value);
   });
 
   // The page shows no message for these until the reader leaves the field.
   it.each(["", "  ", "$", ".", "3,", "3,1", "3,18", "1,234,5"])(
     "names the unfinished amount %j as incomplete",
     (text) => {
-      expect(readForm([{ ...VISA, balance: text }], text)).toEqual({
+      expect(readDebts([{ ...VISA, balance: text }])).toEqual({
         debtErrors: { visa: { balance: "incomplete" } },
-        monthlyAmountError: "incomplete",
-        input: null,
+        debts: [],
       });
+      expect(readMonthlyAmount(text)).toBe("incomplete");
     },
   );
 
-  it("leaves out a wholly blank debt, so a new debt does not hide the results", () => {
+  it("leaves out a wholly blank debt with no error, so a new debt shows no message", () => {
     const blank: TypedDebt = { ...VISA, id: "new", name: " ", balance: "", apr: " ", minimumPayment: "" };
 
-    const reading = readForm([VISA, blank], "520");
+    const reading = readDebts([VISA, blank]);
 
     expect(reading.debtErrors).toEqual({});
-    expect(reading.input?.debts.map(({ id }) => id)).toEqual(["visa"]);
+    expect(reading.debts.map(({ id }) => id)).toEqual(["visa"]);
   });
 
-  it("names the empty fields of a debt with a name and no numbers, and gives no numbers", () => {
+  it("names the empty fields of a debt with a name and no numbers, and keeps the other debt", () => {
     const named: TypedDebt = { ...VISA, id: "loan", name: "Loan", balance: "", apr: "", minimumPayment: "" };
 
-    expect(readForm([VISA, named], "520")).toEqual({
-      debtErrors: { loan: { balance: "incomplete", apr: "incomplete", minimumPayment: "incomplete" } },
-      input: null,
+    const reading = readDebts([VISA, named]);
+
+    expect(reading.debtErrors).toEqual({
+      loan: { balance: "incomplete", apr: "incomplete", minimumPayment: "incomplete" },
     });
+    expect(reading.debts.map(({ id }) => id)).toEqual(["visa"]);
   });
+});
 
-  it("gives no numbers when every debt is blank", () => {
-    const blank: TypedDebt = { ...VISA, name: "", balance: "", apr: "", minimumPayment: "" };
-
-    expect(readForm([blank], "520")).toEqual({ debtErrors: {}, input: null });
+describe("readMonthlyAmount", () => {
+  it.each(["0", "-1", "lots", "24%"])("names %j as invalid", (text) => {
+    expect(readMonthlyAmount(text)).toBe("invalid");
   });
 });

@@ -19,12 +19,11 @@ export type ValueError = "incomplete" | "invalid";
 
 export type DebtErrors = Partial<Record<DebtNumberField, ValueError>>;
 
-export type FormReading = {
+export type DebtsReading = {
   // The errors of each debt, by debt id. A debt with no errors has no key.
   debtErrors: Record<string, DebtErrors>;
-  monthlyAmountError?: ValueError;
-  // The numbers for the payoff maths, or null until every value is usable.
-  input: { debts: PayoffDebt[]; monthlyAmount: number } | null;
+  // The debts that the payoff maths can use. A debt with an error is not one of them.
+  debts: PayoffDebt[];
 };
 
 // 3180, 3180.50, .5 or 12. with no commas.
@@ -65,7 +64,7 @@ export function readMonthlyAmount(text: string) {
   return readNumber(text, DOLLARS);
 }
 
-export function readForm(typedDebts: readonly TypedDebt[], monthlyAmountText: string): FormReading {
+export function readDebts(typedDebts: readonly TypedDebt[]): DebtsReading {
   const debtErrors: Record<string, DebtErrors> = {};
   const debts: PayoffDebt[] = [];
 
@@ -82,11 +81,5 @@ export function readForm(typedDebts: readonly TypedDebt[], monthlyAmountText: st
     if (Object.keys(errors).length > 0) debtErrors[id] = errors;
     else debts.push({ id, interestType, ...numbers, apr: numbers.apr / 100 });
   }
-
-  const monthlyAmount = readMonthlyAmount(monthlyAmountText);
-  if (typeof monthlyAmount === "string") {
-    return { debtErrors, monthlyAmountError: monthlyAmount, input: null };
-  }
-  const isReady = debts.length > 0 && Object.keys(debtErrors).length === 0;
-  return { debtErrors, input: isReady ? { debts, monthlyAmount } : null };
+  return { debtErrors, debts };
 }

@@ -4,7 +4,7 @@ import {
   comparePayoffOrders,
   highestRateOrder,
   MAXIMUM_MONTHS,
-  raisedMonthlyAmount,
+  raiseMonthlyAmount,
   simulatePayoff,
   smallestBalanceOrder,
   type PayoffDebt,
@@ -179,8 +179,12 @@ describe("a cleared debt", () => {
 });
 
 describe("the raised monthly amount", () => {
-  it("adds $50 to the amount, or to the minimums when they are higher", () => {
-    expect(raisedMonthlyAmount(400, 210)).toBe(450);
-    expect(raisedMonthlyAmount(150, 210)).toBe(260);
+  it("adds $50 to an amount that covers the minimums", () => {
+    expect(raiseMonthlyAmount(400, 210)).toEqual({ monthlyAmount: 450, added: 50 });
+  });
+
+  it("adds $50 to the minimums when they are higher, and gives the whole difference", () => {
+    expect(raiseMonthlyAmount(100, 310)).toEqual({ monthlyAmount: 360, added: 260 });
+    expect(raiseMonthlyAmount(100.1, 310)).toEqual({ monthlyAmount: 360, added: 259.9 });
   });
 });

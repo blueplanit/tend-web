@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { comparePayoffOrders, type PayoffDebt, simulatePayoff } from "./debt-payoff";
-import { clearTimeline, resultsHeadline } from "./debt-payoff-results";
+import { clearTimeline, firstStep, resultsHeadline } from "./debt-payoff-results";
 import { DEBT_PAYOFF_COPY } from "./test-utils/tool-page-entry";
 
 function debt(
@@ -57,14 +57,14 @@ describe("the heading of the results", () => {
 
     expect(headline(debts, 100)).toEqual({
       heading: "Both orders are the same for these debts",
-      body: "Debt-free in December 2027, with $0.00 total interest.",
+      body: "Debt-free in December 2027 (12 months), with $0.00 total interest.",
     });
   });
 
   it("gives the date of one debt, and compares nothing", () => {
     expect(headline([debt("Only", 1200, 0, 100)], 100)).toEqual({
       heading: "Debt-free in December 2027",
-      body: "Total interest: $0.00. Add another debt to compare two orders.",
+      body: "That is 12 months, with $0.00 total interest. Add another debt to compare two orders.",
     });
   });
 
@@ -81,6 +81,44 @@ describe("the heading of the results", () => {
     expect(
       resultsHeadline({ ...comparison, smallestFirst }, "2026-12", DEBT_PAYOFF_COPY.labels.messages),
     ).toEqual({ heading: "Only one order clears the debts within 600 months" });
+  });
+});
+
+describe("the first step of the plan", () => {
+  function step(debts: PayoffDebt[], monthlyAmount: number) {
+    const comparison = comparePayoffOrders(debts, monthlyAmount);
+    const names = new Map(debts.map(({ id }) => [id, id]));
+    return firstStep(
+      { debts, names, leftOut: [], monthlyAmount, comparison },
+      "smallestFirst",
+      false,
+      DEBT_PAYOFF_COPY.labels.results,
+    );
+  }
+
+  it("names the first debt in the payoff order", () => {
+    expect(step([debt("Big", 2000, 0.2, 50), debt("Small", 900, 0.1, 25)], 200)).toBe(
+      "Your extra $125 goes to Small first.",
+    );
+  });
+
+  it("skips a debt that its own minimum clears", () => {
+    // Tiny takes its $20 balance. The other $130 has nowhere to go but Next.
+    expect(step([debt("Tiny", 20, 0.2, 25), debt("Next", 1000, 0.2, 50)], 200)).toBe(
+      "Your extra $130 goes to Next first.",
+    );
+  });
+
+  it("names no debt when there is no extra, or when the minimums clear every debt", () => {
+    const { noExtra } = DEBT_PAYOFF_COPY.labels.results;
+
+    expect(step([debt("A", 900, 0.1, 25), debt("B", 2000, 0.2, 50)], 75)).toBe(noExtra);
+    expect(step([debt("A", 20, 0.1, 25), debt("B", 30, 0.2, 50)], 200)).toBe(noExtra);
+  });
+
+  it("gives one debt up to the monthly amount, or up to its minimum when that is higher", () => {
+    expect(step([debt("Only", 100, 0, 25)], 500)).toBe("Up to $500 a month goes to this debt.");
+    expect(step([debt("Only", 1000, 0, 50)], 20)).toBe("Up to $50 a month goes to this debt.");
   });
 });
 

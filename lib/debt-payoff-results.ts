@@ -1,12 +1,30 @@
 import { formatMonthAfter } from "./dates";
-import type { PayoffComparison, PayoffOutcome } from "./debt-payoff";
+import type { PayoffComparison, PayoffDebt, PayoffOrder, PayoffOutcome } from "./debt-payoff";
 import { fillText } from "./fill-text";
-import { dollars } from "./money";
+import { dollars, shortDollars } from "./money";
 import type { DebtPayoffCopy } from "./tool-pages";
 
 // What the results of the debt payoff calculator say. Pure, so it needs no browser.
 
-type Messages = DebtPayoffCopy["labels"]["messages"];
+type Labels = DebtPayoffCopy["labels"];
+
+// The debts and the monthly amount of one plan, the example's or the reader's.
+export type Plan = {
+  debts: PayoffDebt[];
+  // The name of each debt, by debt id.
+  names: ReadonlyMap<string, string>;
+  // The names of the debts that the plan leaves out, because they miss a usable number.
+  leftOut: string[];
+  monthlyAmount: number;
+  comparison: PayoffComparison;
+};
+
+const monthCount = new Intl.NumberFormat("en-US", { style: "unit", unit: "month", unitDisplay: "long" });
+
+// A number of months, such as "27 months".
+export function formatMonths(months: number) {
+  return monthCount.format(months);
+}
 
 export type Headline = { heading: string; body?: string };
 
@@ -16,7 +34,7 @@ export function resultsHeadline(
   comparison: PayoffComparison,
   // The month that the plan starts from, as YYYY-MM.
   month: string,
-  messages: Messages,
+  messages: Labels["messages"],
 ): Headline {
   const { smallestFirst, highestRateFirst, interestDifference, sameOrder } = comparison;
   if (!smallestFirst.finishes && !highestRateFirst.finishes) return messages.neverFinishes;
@@ -28,6 +46,7 @@ export function resultsHeadline(
     const { heading, body } = smallestFirst.clearMonths.length === 1 ? messages.oneDebt : messages.sameOrder;
     const values = {
       date: formatMonthAfter(month, smallestFirst.months),
+      months: formatMonths(smallestFirst.months),
       interest: dollars.format(smallestFirst.interest),
     };
     return { heading: fillText(heading, values), body: fillText(body, values) };
@@ -37,6 +56,31 @@ export function resultsHeadline(
     heading: fillText(messages.lessInterest, { amount: dollars.format(Math.abs(interestDifference)) }),
     body: interestDifference > 0 ? messages.highestRateCostsLess : messages.smallestCostsLess,
   };
+}
+
+// Where the money goes at the start of the plan of one order.
+export function firstStep(
+  { debts, names, monthlyAmount, comparison }: Plan,
+  order: PayoffOrder,
+  isExample: boolean,
+  labels: Labels["results"],
+) {
+  const { minimumsTotal, extra } = comparison;
+  if (debts.length === 1) {
+    // "Up to": the last payment is only what is left of the debt.
+    return fillText(labels.oneDebtAmount, {
+      amount: shortDollars.format(Math.max(monthlyAmount, minimumsTotal)),
+    });
+  }
+  // A debt that its own minimum clears has no use for the extra. The next one gets it.
+  const target = comparison[order].clearMonths
+    .map(({ id }) => debts.find((debt) => debt.id === id))
+    .find((debt) => debt && debt.minimumPayment < debt.balance);
+  if (extra === 0 || !target) return labels.noExtra;
+  return fillText(isExample ? labels.exampleExtraGoesTo : labels.extraGoesTo, {
+    extra: shortDollars.format(extra),
+    debt: names.get(target.id) ?? "",
+  });
 }
 
 export type TimelineDebt = {

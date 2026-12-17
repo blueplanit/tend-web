@@ -1,33 +1,30 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { formatMonthAfter } from "@/lib/dates";
 import {
-  ADDED_AMOUNT,
   comparePayoffOrders,
   PAYOFF_ORDERS,
-  raisedMonthlyAmount,
+  raiseMonthlyAmount,
   type PayoffComparison,
-  type PayoffDebt,
   type PayoffOrder,
   type PayoffOutcome,
 } from "@/lib/debt-payoff";
-import { clearTimeline, resultsHeadline, type Headline } from "@/lib/debt-payoff-results";
+import {
+  clearTimeline,
+  firstStep,
+  formatMonths,
+  resultsHeadline,
+  type Headline,
+  type Plan,
+} from "@/lib/debt-payoff-results";
 import { fillText } from "@/lib/fill-text";
 import { dollars, shortDollars } from "@/lib/money";
 import type { DebtPayoffCopy } from "@/lib/tool-pages";
 import { SecondaryCta, type SecondaryCtaProps } from "./secondary-cta";
+import { useEarlyEdit } from "./use-early-edit";
 
 type Labels = DebtPayoffCopy["labels"];
-
-// The debts and the monthly amount of one plan, the example's or the reader's.
-export type Plan = {
-  debts: PayoffDebt[];
-  // The name of each debt, by debt id.
-  names: ReadonlyMap<string, string>;
-  monthlyAmount: number;
-  comparison: PayoffComparison;
-};
 
 // One color for each debt, by its place in the list. So a debt keeps its color in both orders.
 const DEBT_COLORS = [
@@ -43,10 +40,10 @@ const DEBT_COLORS = [
   "#cfe3cc",
 ];
 
-const monthCount = new Intl.NumberFormat("en-US", { style: "unit", unit: "month", unitDisplay: "long" });
+const nameList = new Intl.ListFormat("en-US");
 
-// The results. The heading and the two choices always compare both payoff orders. The reader
-// picks the order whose plan shows below them. Nothing here recommends an order.
+// The results. When the two payoff orders differ, the heading and two choices compare them.
+// The reader picks the order whose plan shows below. Nothing here recommends an order.
 export function DebtPayoffResults({
   plan,
   waiting,
@@ -56,7 +53,7 @@ export function DebtPayoffResults({
   secondaryCta,
   onMonthlyAmountChange,
 }: {
-  // Null until every value is usable.
+  // Null until one debt and the monthly amount are usable.
   plan: Plan | null;
   // Takes the place of the results until then.
   waiting: Headline;
@@ -87,6 +84,9 @@ export function DebtPayoffResults({
           {heading}
         </h2>
         {body && <p className="mt-1.5 text-lg">{body}</p>}
+        {plan && plan.leftOut.length > 0 && (
+          <p className="mt-1.5">{fillText(results.leftOut, { debts: nameList.format(plan.leftOut) })}</p>
+        )}
       </div>
       {shown && (
         <>
@@ -127,9 +127,15 @@ function OrderChoice({
   onChange: (order: PayoffOrder) => void;
 }) {
   const name = useId();
+  const group = useRef<HTMLDivElement>(null);
+  useEarlyEdit(() => {
+    const checked = group.current?.querySelector<HTMLInputElement>("input:checked")?.value;
+    const early = PAYOFF_ORDERS.find((each) => each === checked);
+    if (early && early !== order) onChange(early);
+  });
   const notes = { smallestFirst: labels.smallestFirstNote, highestRateFirst: labels.highestRateFirstNote };
   return (
-    <div role="radiogroup" aria-label={labels.orders} className="grid grid-cols-2 gap-2.5">
+    <div ref={group} role="radiogroup" aria-label={labels.orders} className="grid grid-cols-2 gap-2.5">
       {PAYOFF_ORDERS.map((each) => {
         const outcome = comparison[each];
         return (
@@ -141,6 +147,7 @@ function OrderChoice({
               <input
                 type="radio"
                 name={name}
+                value={each}
                 checked={order === each}
                 onChange={() => onChange(each)}
                 className="mt-0.5 size-5 shrink-0 accent-leaf outline-none"
@@ -150,7 +157,11 @@ function OrderChoice({
                 <span className="block text-sm">{notes[each]}</span>
               </span>
             </span>
-            <Figure label={labels.debtFreeDate} value={debtFreeDate(outcome, month, labels)} />
+            <Figure
+              label={labels.debtFreeDate}
+              value={debtFreeDate(outcome, month, labels)}
+              note={outcome.finishes ? formatMonths(outcome.months) : undefined}
+            />
             {/* A plan that never finishes has no total interest. */}
             {outcome.finishes && (
               <Figure label={labels.totalInterest} value={dollars.format(outcome.interest)} />
@@ -162,11 +173,14 @@ function OrderChoice({
   );
 }
 
-function Figure({ label, value }: { label: string; value: string }) {
+function Figure({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
     <span>
       <span className="block text-sm">{label}</span>{" "}
-      <span className="block font-bold tabular-nums sm:text-lg">{value}</span>
+      {/* The note goes below the value when both do not fit on one line. */}
+      <span className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
+        <span className="font-bold sm:text-lg">{value}</span> {note && <span className="text-sm">{note}</span>}
+      </span>
     </span>
   );
 }
@@ -191,7 +205,7 @@ function PlanDetail({
   const color = new Map(debts.map(({ id }, index) => [id, DEBT_COLORS[index % DEBT_COLORS.length]]));
   return (
     <div className="rounded-3xl bg-white p-4 wrap-anywhere sm:p-6">
-      <p className="font-bold">{firstStep(plan, outcome, isExample, labels)}</p>
+      <p className="font-bold">{firstStep(plan, order, isExample, labels)}</p>
       {/* The list below says the same in text. */}
       {outcome.finishes && (
         <div aria-hidden="true" className="mt-4 flex h-6 gap-0.75 overflow-hidden rounded-full">
@@ -224,24 +238,6 @@ function PlanDetail({
   );
 }
 
-function firstStep(
-  { debts, names, monthlyAmount, comparison: { minimumsTotal, extra } }: Plan,
-  { clearMonths }: PayoffOutcome,
-  isExample: boolean,
-  labels: Labels["results"],
-) {
-  if (debts.length === 1) {
-    return fillText(labels.oneDebtAmount, {
-      amount: shortDollars.format(Math.max(monthlyAmount, minimumsTotal)),
-    });
-  }
-  if (extra === 0) return labels.noExtra;
-  return fillText(isExample ? labels.exampleExtraGoesTo : labels.extraGoesTo, {
-    extra: shortDollars.format(extra),
-    debt: names.get(clearMonths[0].id) ?? "",
-  });
-}
-
 // What a higher monthly amount does to the plan of one order, and the button that sets it.
 function MoreEachMonth({
   plan: { debts, monthlyAmount, comparison },
@@ -254,24 +250,24 @@ function MoreEachMonth({
   labels: Labels["results"];
   onAdd: (text: string) => void;
 }) {
-  const raisedAmount = raisedMonthlyAmount(monthlyAmount, comparison.minimumsTotal);
+  const offer = raiseMonthlyAmount(monthlyAmount, comparison.minimumsTotal);
   const now = comparison[order];
-  const raised = comparePayoffOrders(debts, raisedAmount)[order];
+  const raised = comparePayoffOrders(debts, offer.monthlyAmount)[order];
   // A plan that never finishes has no date to compare.
   if (!now.finishes || !raised.finishes) return null;
   const monthsSooner = now.months - raised.months;
-  const more = shortDollars.format(ADDED_AMOUNT);
+  const more = shortDollars.format(offer.added);
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
       <p className="flex-[1_1_12.5rem]">
         {fillText(monthsSooner > 0 ? labels.moreEachMonth : labels.moreEachMonthSameDate, {
           more,
-          months: monthCount.format(monthsSooner),
+          months: formatMonths(monthsSooner),
         })}
       </p>
       <button
         type="button"
-        onClick={() => onAdd(String(raisedAmount))}
+        onClick={() => onAdd(String(offer.monthlyAmount))}
         className="min-h-11 cursor-pointer rounded-full border-2 border-leaf px-5 font-bold text-leaf-dark transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf"
       >
         {fillText(labels.addMore, { more })}

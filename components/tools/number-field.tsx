@@ -22,6 +22,7 @@ export function FieldError({ id, message }: { id: string; message?: string }) {
 }
 
 export function NumberInput({
+  ref,
   id,
   unit,
   value,
@@ -31,6 +32,7 @@ export function NumberInput({
   onChange,
   onLeave,
 }: {
+  ref?: React.Ref<HTMLInputElement>;
   id: string;
   unit: "$" | "%";
   value: string;
@@ -50,6 +52,7 @@ export function NumberInput({
       </span>
       {/* Text, not number: a number field hides a wrong value from the code. */}
       <input
+        ref={ref}
         id={id}
         type="text"
         inputMode="decimal"

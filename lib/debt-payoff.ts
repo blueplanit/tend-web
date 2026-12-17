@@ -154,10 +154,11 @@ export function comparePayoffOrders(
 }
 
 // The amount that the calculator offers to add to the monthly amount.
-export const ADDED_AMOUNT = 50;
+const ADDED_AMOUNT = 50;
 
-// The monthly amount with ADDED_AMOUNT on top. Below the minimums, the plan pays the
-// minimums, so the added amount goes on top of them.
-export function raisedMonthlyAmount(monthlyAmount: number, minimumsTotal: number) {
-  return toCents(Math.max(monthlyAmount, minimumsTotal) + ADDED_AMOUNT);
+// A higher monthly amount to offer, and how much more it is. Below the minimums, the plan
+// pays the minimums. So ADDED_AMOUNT goes on top of them, and the reader adds more than that.
+export function raiseMonthlyAmount(monthlyAmount: number, minimumsTotal: number) {
+  const raised = toCents(Math.max(monthlyAmount, minimumsTotal) + ADDED_AMOUNT);
+  return { monthlyAmount: raised, added: toCents(raised - monthlyAmount) };
 }

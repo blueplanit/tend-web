@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { trackCalculatorUsed } from "@/lib/analytics/calculator";
 import { comparePayoffOrders, type PayoffDebt } from "@/lib/debt-payoff";
-import { readForm, readMonthlyAmount } from "@/lib/debt-payoff-form";
+import { readDebts, readMonthlyAmount } from "@/lib/debt-payoff-form";
+import type { Plan } from "@/lib/debt-payoff-results";
 import type { DebtPayoffCopy } from "@/lib/tool-pages";
 import { DebtPayoffExample } from "./debt-payoff-example";
 import {
@@ -13,7 +14,7 @@ import {
   errorMessage,
   type TypedAmount,
 } from "./debt-payoff-form";
-import { DebtPayoffResults, type Plan } from "./debt-payoff-results";
+import { DebtPayoffResults } from "./debt-payoff-results";
 import { MonthlyAmount } from "./monthly-amount";
 import type { SecondaryCtaProps } from "./secondary-cta";
 
@@ -25,8 +26,13 @@ import type { SecondaryCtaProps } from "./secondary-cta";
 
 type Example = DebtPayoffCopy["example"];
 
-function makePlan(debts: PayoffDebt[], names: Plan["names"], monthlyAmount: number): Plan {
-  return { debts, names, monthlyAmount, comparison: comparePayoffOrders(debts, monthlyAmount) };
+function makePlan(
+  debts: PayoffDebt[],
+  names: Plan["names"],
+  leftOut: string[],
+  monthlyAmount: number,
+): Plan {
+  return { debts, names, leftOut, monthlyAmount, comparison: comparePayoffOrders(debts, monthlyAmount) };
 }
 
 function examplePlan({ debts }: Example, monthlyAmount: number) {
@@ -40,6 +46,7 @@ function examplePlan({ debts }: Example, monthlyAmount: number) {
       interestType: debt.interestType,
     })),
     new Map(debts.map(({ name }, index) => [id(index), name])),
+    [],
     monthlyAmount,
   );
 }
@@ -111,13 +118,14 @@ export function DebtPayoffCalculator({
 
   const typedAmount = showsExample ? exampleAmount : form.monthlyAmount;
   const amount = readMonthlyAmount(typedAmount.text);
-  const reading = readForm(form.rows, form.monthlyAmount.text);
+  const { debts, debtErrors } = readDebts(form.rows);
+  const hasDebt = showsExample || debts.length > 0;
 
   let plan: Plan | null = null;
-  if (showsExample) {
-    if (typeof amount === "number") plan = examplePlan(example, amount);
-  } else if (reading.input) {
-    plan = makePlan(reading.input.debts, debtNames(form, fields), reading.input.monthlyAmount);
+  if (typeof amount === "number" && hasDebt) {
+    const names = debtNames(form, fields);
+    const leftOut = Object.keys(debtErrors).map((id) => names.get(id) ?? "");
+    plan = showsExample ? examplePlan(example, amount) : makePlan(debts, names, leftOut, amount);
   }
 
   return (
@@ -138,6 +146,9 @@ export function DebtPayoffCalculator({
           fields={fields}
           autoFocus={!showsExample}
           onChange={setAmountText}
+          // It does not count as a use: analytics has not started yet, so the event would be
+          // lost. The next change counts.
+          onEarlyEdit={(text) => changeAmount({ text })}
           onLeave={() => changeAmount({ isVisited: true })}
         />
         <div className="mt-5 border-t border-ink/10 pt-5">
@@ -152,7 +163,7 @@ export function DebtPayoffCalculator({
             <DebtPayoffForm
               form={form}
               setForm={setForm}
-              debtErrors={reading.debtErrors}
+              debtErrors={debtErrors}
               labels={labels}
               onFieldChange={countUse}
               onSeeExample={() => setShowsExample(true)}
@@ -163,8 +174,8 @@ export function DebtPayoffCalculator({
       <DebtPayoffResults
         plan={plan}
         waiting={
-          // The example has its debts. Only its monthly amount can be missing.
-          showsExample ? { ...messages.incomplete, body: messages.invalidMonthlyAmount } : messages.incomplete
+          // With a debt, only the monthly amount is missing.
+          hasDebt ? { ...messages.incomplete, body: messages.invalidMonthlyAmount } : messages.incomplete
         }
         isExample={showsExample}
         month={month}
