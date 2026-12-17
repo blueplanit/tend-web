@@ -419,6 +419,11 @@ describe("a Tool Page publish", () => {
   it.each([
     ["invalid copy JSON", { ...TOOL_PAGE_FIELDS, copy: { ...DEBT_PAYOFF_COPY, example: undefined } }, "example"],
     ["an unknown tool key", { ...TOOL_PAGE_FIELDS, tool: "mortgage" }, "tool"],
+    [
+      "a Read more link with no label",
+      { ...TOOL_PAGE_FIELDS, copy: { ...DEBT_PAYOFF_COPY, readMore: { href: "/blog/debt-payoff-plan" } } },
+      "readMore",
+    ],
   ])("answers 422 and expires nothing for %s", async (_label, fields, named) => {
     const urls = deliveryApi(() => ({ items: [servedEntry(TOOL_PAGE_FIELDS)] }));
 
@@ -428,6 +433,39 @@ describe("a Tool Page publish", () => {
     expect((await response.json()).error).toContain(named);
     expect(expired()).toEqual({ tags: [], paths: [] });
     expect(urls).toHaveLength(0);
+  });
+
+  // Only a path on this site. Browsers read "//host" and "/\host" as other sites.
+  it.each([
+    "https://example.com/blog",
+    "//example.com/blog",
+    "/\\example.com/blog",
+    "blog/debt-payoff-plan",
+    "/blog/debt payoff",
+    "javascript:alert(1)",
+  ])("answers 422 and expires nothing for a Read more link to %s", async (href) => {
+    const urls = deliveryApi(() => ({ items: [servedEntry(TOOL_PAGE_FIELDS)] }));
+    const fields = { ...TOOL_PAGE_FIELDS, copy: { ...DEBT_PAYOFF_COPY, readMore: { label: "Read more", href } } };
+
+    const response = await POST(webhook("publish", entryPayload("toolPage", fields)));
+
+    expect(response.status).toBe(422);
+    expect((await response.json()).error).toContain("readMore");
+    expect(expired()).toEqual({ tags: [], paths: [] });
+    expect(urls).toHaveLength(0);
+  });
+
+  it("expires the page for a Read more link to a site path", async () => {
+    const fields = {
+      ...TOOL_PAGE_FIELDS,
+      copy: { ...DEBT_PAYOFF_COPY, readMore: { label: "Read more", href: "/blog/debt-payoff-plan#step-1" } },
+    };
+    deliveryApi(() => ({ items: [servedEntry(fields)] }));
+
+    const response = await POST(webhook("publish", entryPayload("toolPage", fields)));
+
+    expect(response.status).toBe(200);
+    expect(expired().paths).toEqual(["/tools/debt-payoff-calculator"]);
   });
 });
 

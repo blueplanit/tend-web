@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { cacheLife } from "next/cache";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EducationNote } from "@/components/education-note";
 import { Beta, Faq, SiteFooter, SiteHeader } from "@/components/landing/sections";
 import { LastReviewed } from "@/components/last-reviewed";
+import { linkClass } from "@/components/markdown";
 import { ToolPageStructuredData } from "@/components/structured-data";
 import { DebtPayoffCalculator } from "@/components/tools/debt-payoff-calculator";
 import { currentMonth } from "@/lib/dates";
@@ -85,6 +87,16 @@ export default async function ToolPagePage({ params }: PageProps<"/tools/[slug]"
             {copy.intro.heading}
           </h1>
           <p className="mt-4 max-w-2xl text-lg text-muted">{copy.intro.body}</p>
+          {copy.readMore && (
+            <p className="mt-3 max-w-2xl">
+              <Link
+                href={copy.readMore.href}
+                className={linkClass}
+              >
+                {copy.readMore.label}
+              </Link>
+            </p>
+          )}
           <div className="mt-8">
             <Tool page={page} comingSoonNotice={site.beta.comingSoonNotice} />
           </div>
