@@ -8,19 +8,22 @@ const NUMBER_FIELDS = ["balance", "apr", "minimumPayment"] as const;
 export type DebtNumberField = (typeof NUMBER_FIELDS)[number];
 
 // One debt as typed. The APR is a percentage: "24" is 24%.
-export type DebtEntry = { id: string; interestType: InterestType } & Record<DebtNumberField, string>;
+export type TypedDebt = { id: string; name: string; interestType: InterestType } & Record<
+  DebtNumberField,
+  string
+>;
 
 // "incomplete" is an empty field, or a number that the reader can still finish, such as "3,1".
 // "invalid" is a value that the calculator cannot use.
-export type EntryError = "incomplete" | "invalid";
+export type ValueError = "incomplete" | "invalid";
 
-export type DebtErrors = Partial<Record<DebtNumberField, EntryError>>;
+export type DebtErrors = Partial<Record<DebtNumberField, ValueError>>;
 
 export type FormReading = {
   // The errors of each debt, by debt id. A debt with no errors has no key.
   debtErrors: Record<string, DebtErrors>;
-  monthlyAmountError?: EntryError;
-  // The numbers for the payoff maths, or null until every entry is usable.
+  monthlyAmountError?: ValueError;
+  // The numbers for the payoff maths, or null until every value is usable.
   input: { debts: PayoffDebt[]; monthlyAmount: number } | null;
 };
 
@@ -39,7 +42,7 @@ const isUsable: Record<DebtNumberField, (value: number) => boolean> = {
 };
 
 // Reads one number, with or without its $ or % sign.
-function readNumber(text: string, usable: (value: number) => boolean): number | EntryError {
+function readNumber(text: string, usable: (value: number) => boolean): number | ValueError {
   const digits = text.trim().replace(/^\$\s*/, "").replace(/\s*%$/, "");
   if (UNFINISHED_NUMBER.test(digits)) return "incomplete";
   if (!PLAIN_NUMBER.test(digits) && !GROUPED_NUMBER.test(digits)) return "invalid";
@@ -47,22 +50,22 @@ function readNumber(text: string, usable: (value: number) => boolean): number | 
   return Number.isFinite(value) && usable(value) ? value : "invalid";
 }
 
-// A debt with no numbers yet, such as a new one. The calculator leaves it out.
-function isBlank(entry: DebtEntry) {
-  return NUMBER_FIELDS.every((field) => entry[field].trim() === "");
+// A debt with no name and no numbers yet, such as a new one. The calculator leaves it out.
+function isBlank(debt: TypedDebt) {
+  return debt.name.trim() === "" && NUMBER_FIELDS.every((field) => debt[field].trim() === "");
 }
 
-export function readForm(entries: readonly DebtEntry[], monthlyAmountText: string): FormReading {
+export function readForm(typedDebts: readonly TypedDebt[], monthlyAmountText: string): FormReading {
   const debtErrors: Record<string, DebtErrors> = {};
   const debts: PayoffDebt[] = [];
 
-  for (const entry of entries) {
-    if (isBlank(entry)) continue;
-    const { id, interestType } = entry;
+  for (const typed of typedDebts) {
+    if (isBlank(typed)) continue;
+    const { id, interestType } = typed;
     const numbers = { balance: 0, apr: 0, minimumPayment: 0 };
     const errors: DebtErrors = {};
     for (const field of NUMBER_FIELDS) {
-      const result = readNumber(entry[field], isUsable[field]);
+      const result = readNumber(typed[field], isUsable[field]);
       if (typeof result === "number") numbers[field] = result;
       else errors[field] = result;
     }

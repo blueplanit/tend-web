@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { readForm, type DebtEntry } from "./debt-payoff-form";
+import { readForm, type TypedDebt } from "./debt-payoff-form";
 
-const VISA: DebtEntry = {
+const VISA: TypedDebt = {
   id: "visa",
+  name: "Visa",
   balance: "$3,180.50",
   apr: "24%",
   minimumPayment: "95",
@@ -81,8 +82,8 @@ describe("readForm", () => {
     },
   );
 
-  it("leaves out a debt with no numbers, so a new debt does not hide the results", () => {
-    const blank: DebtEntry = { ...VISA, id: "new", balance: "", apr: " ", minimumPayment: "" };
+  it("leaves out a wholly blank debt, so a new debt does not hide the results", () => {
+    const blank: TypedDebt = { ...VISA, id: "new", name: " ", balance: "", apr: " ", minimumPayment: "" };
 
     const reading = readForm([VISA, blank], "520");
 
@@ -90,8 +91,17 @@ describe("readForm", () => {
     expect(reading.input?.debts.map(({ id }) => id)).toEqual(["visa"]);
   });
 
+  it("names the empty fields of a debt with a name and no numbers, and gives no numbers", () => {
+    const named: TypedDebt = { ...VISA, id: "loan", name: "Loan", balance: "", apr: "", minimumPayment: "" };
+
+    expect(readForm([VISA, named], "520")).toEqual({
+      debtErrors: { loan: { balance: "incomplete", apr: "incomplete", minimumPayment: "incomplete" } },
+      input: null,
+    });
+  });
+
   it("gives no numbers when every debt is blank", () => {
-    const blank: DebtEntry = { ...VISA, balance: "", apr: "", minimumPayment: "" };
+    const blank: TypedDebt = { ...VISA, name: "", balance: "", apr: "", minimumPayment: "" };
 
     expect(readForm([blank], "520")).toEqual({ debtErrors: {}, input: null });
   });

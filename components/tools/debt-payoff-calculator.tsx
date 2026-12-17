@@ -6,9 +6,9 @@ import { comparePayoffOrders, INTEREST_TYPES } from "@/lib/debt-payoff";
 import {
   MAXIMUM_DEBTS,
   readForm,
-  type DebtEntry,
+  type TypedDebt,
   type DebtNumberField,
-  type EntryError,
+  type ValueError,
 } from "@/lib/debt-payoff-form";
 import { fillText } from "@/lib/fill-text";
 import type { DebtPayoffCopy } from "@/lib/tool-pages";
@@ -19,19 +19,17 @@ import { DebtPayoffResults } from "./debt-payoff-results";
 // holds them without JavaScript.
 // The fields are in no <form>: GA4 enhanced measurement tracks each <form>.
 
-type DebtRow = DebtEntry & {
-  name: string;
-  // True until the reader changes this debt.
+type DebtRow = TypedDebt & {
+  // True until the reader changes this debt. A new name alone does not count: the numbers
+  // are still the example's.
   isExample: boolean;
-  // The number fields that the reader has left. An unfinished entry shows its message only then.
+  // The number fields that the reader has left. An unfinished value shows its message only then.
   visited: Partial<Record<DebtNumberField, boolean>>;
 };
 
 type FormState = {
   rows: DebtRow[];
-  monthlyAmount: string;
-  isMonthlyAmountExample: boolean;
-  isMonthlyAmountVisited: boolean;
+  monthlyAmount: { text: string; isExample: boolean; isVisited: boolean };
   // The whole form is still the example.
   isUntouched: boolean;
   nextRowNumber: number;
@@ -49,9 +47,7 @@ function exampleState({ debts, monthlyAmount }: DebtPayoffCopy["example"]): Form
       isExample: true,
       visited: {},
     })),
-    monthlyAmount: String(monthlyAmount),
-    isMonthlyAmountExample: true,
-    isMonthlyAmountVisited: false,
+    monthlyAmount: { text: String(monthlyAmount), isExample: true, isVisited: false },
     isUntouched: true,
     nextRowNumber: debts.length,
   };
@@ -76,9 +72,9 @@ function withoutExample(form: FormState): FormState {
   const own = {
     ...form,
     rows: form.rows.filter((row) => !row.isExample),
-    ...(form.isMonthlyAmountExample
-      ? { monthlyAmount: "", isMonthlyAmountExample: false, isMonthlyAmountVisited: false }
-      : {}),
+    monthlyAmount: form.monthlyAmount.isExample
+      ? { text: "", isExample: false, isVisited: false }
+      : form.monthlyAmount,
   };
   return own.rows.length > 0 ? own : withBlankRow(own);
 }
@@ -91,8 +87,8 @@ function browserMonth() {
 
 const noSubscription = () => () => {};
 
-// An invalid entry shows its message at once. An unfinished one waits until the reader leaves.
-function errorMessage(error: EntryError | undefined, isVisited: boolean | undefined, message: string) {
+// An invalid value shows its message at once. An unfinished one waits until the reader leaves.
+function errorMessage(error: ValueError | undefined, isVisited: boolean | undefined, message: string) {
   return error === "invalid" || (error === "incomplete" && isVisited) ? message : undefined;
 }
 
@@ -121,7 +117,7 @@ export function DebtPayoffCalculator({
     isCounted.current = false;
   }, []);
 
-  const { input, debtErrors, monthlyAmountError } = readForm(form.rows, form.monthlyAmount);
+  const { input, debtErrors, monthlyAmountError } = readForm(form.rows, form.monthlyAmount.text);
   const comparison = input && comparePayoffOrders(input.debts, input.monthlyAmount);
 
   // Each change to the debts or the amount goes through here.
@@ -140,13 +136,16 @@ export function DebtPayoffCalculator({
     countUse();
     change((current) => ({
       ...current,
-      rows: current.rows.map((row) => (row.id === id ? { ...row, ...values, isExample: false } : row)),
+      rows: current.rows.map((row) => (row.id === id ? { ...row, ...values } : row)),
     }));
   }
 
-  function changeMonthlyAmount(monthlyAmount: string) {
+  function changeMonthlyAmount(text: string) {
     countUse();
-    change((current) => ({ ...current, monthlyAmount, isMonthlyAmountExample: false }));
+    change((current) => ({
+      ...current,
+      monthlyAmount: { ...current.monthlyAmount, text, isExample: false },
+    }));
   }
 
   function leaveRowField(id: string, field: DebtNumberField) {
@@ -203,7 +202,7 @@ export function DebtPayoffCalculator({
                 isReadOnly={!isReady}
                 value={row[field]}
                 error={errorMessage(debtErrors[row.id]?.[field], row.visited[field], message)}
-                onChange={(value) => changeRow(row.id, { [field]: value })}
+                onChange={(value) => changeRow(row.id, { [field]: value, isExample: false })}
                 onLeave={() => leaveRowField(row.id, field)}
               />
             );
@@ -267,7 +266,7 @@ export function DebtPayoffCalculator({
                             name={`${id}-interest`}
                             checked={row.interestType === type}
                             disabled={!isReady}
-                            onChange={() => changeRow(row.id, { interestType: type })}
+                            onChange={() => changeRow(row.id, { interestType: type, isExample: false })}
                             className="size-5 shrink-0 accent-leaf focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf"
                           />
                           {interestLabel[type]}
@@ -297,7 +296,7 @@ export function DebtPayoffCalculator({
         </div>
 
         <div className="mt-6 border-t border-ink/10 pt-6">
-          {form.isMonthlyAmountExample && !form.isUntouched && (
+          {form.monthlyAmount.isExample && !form.isUntouched && (
             <div className="mb-3">
               <ExampleLabel>{example.label}</ExampleLabel>
             </div>
@@ -308,19 +307,25 @@ export function DebtPayoffCalculator({
             help={fields.monthlyAmountHelp}
             unit="$"
             isReadOnly={!isReady}
-            value={form.monthlyAmount}
+            value={form.monthlyAmount.text}
             error={errorMessage(
               monthlyAmountError,
-              form.isMonthlyAmountVisited,
+              form.monthlyAmount.isVisited,
               messages.invalidMonthlyAmount,
             )}
             onChange={changeMonthlyAmount}
-            onLeave={() => setForm((current) => ({ ...current, isMonthlyAmountVisited: true }))}
+            onLeave={() =>
+              setForm((current) => ({
+                ...current,
+                monthlyAmount: { ...current.monthlyAmount, isVisited: true },
+              }))
+            }
           />
         </div>
       </section>
       <DebtPayoffResults
         comparison={comparison}
+        includesExample={hasExampleRow || form.monthlyAmount.isExample}
         month={month}
         labels={labels.results}
         messages={messages}
@@ -414,7 +419,7 @@ function NumberField({
         >
           {unit}
         </span>
-        {/* Text, not number: a number field hides a wrong entry from the code. */}
+        {/* Text, not number: a number field hides a wrong value from the code. */}
         <input
           id={id}
           type="text"

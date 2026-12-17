@@ -84,6 +84,24 @@ describe("the app's plan cases", () => {
   });
 });
 
+describe("the check against the minimum payments", () => {
+  it("compares the exact minimum, not a total rounded to cents", () => {
+    // 33.335 rounds up to 33.34, which is above 33.335.
+    expect(comparePayoffOrders([debt("Card", 500, 0.1, 33.335)], 33.335).isBelowMinimums).toBe(false);
+  });
+
+  it("accepts an amount equal to the minimums when their binary sum is a little higher", () => {
+    // In binary, 0.1 + 0.2 is above 0.3.
+    const debts = [debt("A", 5, 0.1, 0.1), debt("B", 5, 0.1, 0.2)];
+
+    expect(comparePayoffOrders(debts, 0.3).isBelowMinimums).toBe(false);
+  });
+
+  it("says so when the amount is a little below the minimums", () => {
+    expect(comparePayoffOrders([debt("Card", 500, 0.1, 33.335)], 33.334).isBelowMinimums).toBe(true);
+  });
+});
+
 describe("the payoff orders", () => {
   it("puts the higher APR first when two balances are the same", () => {
     expect(ids(smallestBalanceOrder([debt("Low", 500, 0.1, 25), debt("High", 500, 0.2, 25)]))).toEqual([

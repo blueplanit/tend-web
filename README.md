@@ -24,7 +24,7 @@ npm test         # Vitest
 | `app/app/[slug]/` | The Keyword Pages |
 | `app/tools/[slug]/`, `components/tools/` | The Tool Pages and their calculators |
 | `lib/debt-payoff.ts` | The payoff maths of the debt payoff calculator. It is a port of the app's maths. See [The payoff maths](#the-payoff-maths). |
-| `lib/debt-payoff-form.ts` | Reads the entries of the debt payoff calculator: text in, numbers and errors out |
+| `lib/debt-payoff-form.ts` | Reads the values that a reader types into the debt payoff calculator: text in, numbers and errors out |
 | `lib/content.ts` | Default landing copy. The site shows it only when Contentful fails. |
 | `app/api/revalidate/route.ts` | The Contentful webhook. A publish reaches the site in seconds. A removed Blog Post, Keyword Page or Tool Page leaves it in seconds. |
 | `contentful/` | Content model migrations and the seed script |
@@ -234,7 +234,7 @@ The site moved to the permanent domain, `https://tendfinance.co`, on 2026-12-05 
 
 ## Tool Pages
 
-A Tool Page holds one free tool at `/tools/<slug>`. The first one is the debt payoff calculator, at `/tools/debt-payoff-calculator`. The tool is code. Its text and its example are copy JSON in Contentful. An agent drafts a Tool Page. Only a Founder publishes it. To add one:
+A Tool Page holds one tool at `/tools/<slug>`. The first one is the debt payoff calculator, at `/tools/debt-payoff-calculator`. The tool is code. Its text and its example are copy JSON in Contentful. An agent drafts a Tool Page. Only a Founder publishes it. To add one:
 
 1. Create a Tool Page entry in Contentful, and choose its tool.
 2. Write its copy JSON. `lib/tool-pages.ts` holds the schema of each tool. The schema of `debt-payoff` is `debtPayoffCopySchema`.
@@ -242,10 +242,10 @@ A Tool Page holds one free tool at `/tools/<slug>`. The first one is the debt pa
 
 - **Copy:** every section is required: `meta`, `intro`, `example`, `labels`, `assumptions`, `faq` and `cta`. Keep each placeholder, such as `{amount}`. The page puts a number there.
 - **Example:** three debts and one monthly amount. An APR is a percentage: `24` is 24%. The interest type is `compounds-daily` or `simple-daily`.
-- **Example label:** `example.label` sits above the example. After the reader's first change, it sits on each debt that is still the example, and on the monthly amount. So write a label that also fits one debt.
-- **Messages:** each `invalid…` message shows at its field, for a wrong entry and for an empty one. Use no shame and no fear. `incomplete` takes the place of the results until every entry is usable.
+- **Example label:** `example.label` sits above the example. After the reader's first change, it sits on each debt that is still the example, and on the monthly amount. So write a label that also fits one debt. A change to a debt's name alone keeps its label. While a debt or the monthly amount is still the example, the results show `labels.results.includesExample`.
+- **Messages:** each `invalid…` message shows at its field, for a wrong value and for an empty field. Use no shame and no fear. `incomplete` takes the place of the results until every value is usable. The results leave out a debt only when its name and its numbers are all empty.
 - **Privacy:** the reader's numbers stay in the browser. No amount, debt name or count of debts goes to a server, the URL or analytics.
-- **Assumptions:** state each of these facts. We add interest monthly, from the daily rate. Minimum payments stay as entered. There are no new charges and no fees. State the payment order and the 600-month limit.
+- **Assumptions:** state each of these facts. We add interest monthly, from the daily rate. Minimum payments stay as entered. There are no new charges and no fees. State the payoff order and the 600-month limit.
 - **Publish:** within seconds, the page is live at `/tools/<slug>` and in `sitemap.xml`.
 - **Unpublish, archive or delete:** within seconds, the URL returns 404, and the page leaves `sitemap.xml`.
 - **Invalid entry:** the webhook answers 422, and the entry stays published. After the next deploy or listing refresh, its URL returns 404. Fix the entry at once.
@@ -255,7 +255,7 @@ A Tool Page holds one free tool at `/tools/<slug>`. The first one is the debt pa
 
 ### The payoff maths
 
-`lib/debt-payoff.ts` is a port of the plan maths of the Tend app, so both show the same numbers. The source is `TendShared/src/commonMain/kotlin/com/blueplanit/tend/core/PaymentPlan.kt` in the `tend` repo. `lib/debt-payoff.test.ts` holds the matching cases of its `PlanTest.kt`.
+`lib/debt-payoff.ts` is a port of the payoff maths of the Tend app, so both show the same numbers. The source is `TendShared/src/commonMain/kotlin/com/blueplanit/tend/core/PaymentPlan.kt` in the `tend` repo. `lib/debt-payoff.test.ts` holds the matching cases of its `PlanTest.kt`.
 
 A change to the app's payoff maths needs the same change here, in the module and in its tests. The app recommends an order. The website does not.
 

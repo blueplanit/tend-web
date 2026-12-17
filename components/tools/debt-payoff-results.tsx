@@ -13,12 +13,15 @@ const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "U
 // With no comparison, a message takes their place.
 export function DebtPayoffResults({
   comparison,
+  includesExample,
   month,
   labels,
   messages,
 }: {
-  // Null until every entry is usable.
+  // Null until every value is usable.
   comparison: PayoffComparison | null;
+  // A debt or the monthly amount is still the example.
+  includesExample: boolean;
   // The month that the plan starts from, as YYYY-MM.
   month: string;
   labels: Labels["results"];
@@ -34,6 +37,9 @@ export function DebtPayoffResults({
       <h2 id={headingId} className="font-display text-2xl font-semibold">
         {labels.heading}
       </h2>
+      {comparison && includesExample && (
+        <p className="mt-3 rounded-2xl bg-warm px-4 py-2 font-bold">{labels.includesExample}</p>
+      )}
       {comparison && (
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
           <OrderResult

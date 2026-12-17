@@ -1,6 +1,6 @@
 // The payoff maths of the debt payoff calculator. Pure: no browser, no network, no clock.
 //
-// This is a port of the Tend app's plan maths. The source is
+// This is a port of the Tend app's payoff maths. The source is
 // tend/TendShared/src/commonMain/kotlin/com/blueplanit/tend/core/PaymentPlan.kt:
 // PlanOrder.ordered, PaymentPlan.allocate, OrderAdvisor.simulate and OrderAdvisor.compare.
 // Change both together, so a reader who installs Tend sees the same numbers.
@@ -45,6 +45,10 @@ export const MAXIMUM_MONTHS = 600;
 
 // A balance this small counts as cleared.
 const CLEARED = 0.005;
+
+// The app compares exact decimals. A binary sum can be a little too high: 0.1 + 0.2 is
+// above 0.3. This share of the sum is more than that error, and far less than a cent.
+const BINARY_ERROR = 1e-14;
 
 // Rounds half a cent up, as the app's decimal type does. value * 100 alone can fall just
 // below the half: 1.005 * 100 is 100.49999999999999. Fifteen digits remove that error.
@@ -131,15 +135,13 @@ export function comparePayoffOrders(
   const highest = highestRateOrder(open);
   const smallestFirst = simulatePayoff(smallest, monthlyAmount);
   const highestRateFirst = simulatePayoff(highest, monthlyAmount);
-  const minimumsTotal = toCents(
-    open.reduce((total, debt) => total + Math.min(debt.minimumPayment, debt.balance), 0),
-  );
+  const minimums = open.reduce((total, debt) => total + Math.min(debt.minimumPayment, debt.balance), 0);
   return {
     smallestFirst,
     highestRateFirst,
     interestDifference: toCents(smallestFirst.interest - highestRateFirst.interest),
     sameOrder: smallest.every((debt, index) => debt.id === highest[index].id),
-    minimumsTotal,
-    isBelowMinimums: monthlyAmount < minimumsTotal,
+    minimumsTotal: toCents(minimums),
+    isBelowMinimums: minimums - monthlyAmount > minimums * BINARY_ERROR,
   };
 }

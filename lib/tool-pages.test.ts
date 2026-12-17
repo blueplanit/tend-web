@@ -85,6 +85,13 @@ describe("getToolPage", () => {
       "a difference message with no {amount}",
       { ...PUBLISHED, copy: withLabels("messages", { highestRateCostsLess: "Costs less." }) },
     ],
+    [
+      "no note for results that include the example",
+      {
+        ...PUBLISHED,
+        copy: { ...COPY, labels: { ...COPY.labels, results: { ...COPY.labels.results, includesExample: undefined } } },
+      },
+    ],
     ["no label for a field", { ...PUBLISHED, copy: withLabels("fields", { name: undefined }) }],
     ["a debt label with no {number}", { ...PUBLISHED, copy: withLabels("fields", { debt: "Debt" }) }],
     ["a remove label with no {name}", { ...PUBLISHED, copy: withLabels("fields", { removeDebt: "Remove" }) }],

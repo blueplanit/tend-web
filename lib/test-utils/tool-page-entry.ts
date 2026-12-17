@@ -46,6 +46,7 @@ export const DEBT_PAYOFF_COPY: DebtPayoffCopy = {
       months: "Months",
       totalInterest: "Total interest",
       neverFinishes: "Not within 600 months",
+      includesExample: "These results include example numbers.",
     },
     messages: {
       incomplete: "Fill in each debt and the monthly amount to see the results.",

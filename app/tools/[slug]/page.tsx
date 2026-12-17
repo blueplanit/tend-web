@@ -9,7 +9,7 @@ import { DebtPayoffCalculator } from "@/components/tools/debt-payoff-calculator"
 import { getLandingCopy } from "@/lib/landing-copy";
 import { getToolPage, getToolPageSummaries, toolPageMetadata, type ToolPage } from "@/lib/tool-pages";
 
-// A Tool Page holds one free tool, such as the debt payoff calculator. The tool is code.
+// A Tool Page holds one tool, such as the debt payoff calculator. The tool is code.
 // Its copy lives in Contentful. There is no /tools index page, so /tools returns 404.
 
 // An unlisted slug waits for its complete static render, not the App Shell.

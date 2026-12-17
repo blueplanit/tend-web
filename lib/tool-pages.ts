@@ -14,7 +14,7 @@ import {
 import { contentfulDate, slugSchema } from "./contentful/fields";
 import { INTEREST_TYPES } from "./debt-payoff";
 import { landingCopySchema } from "./landing-copy";
-import { pageMetadata } from "./metadata";
+import { pageMetadata, SITE_CARD_IMAGE } from "./metadata";
 
 // Tool Pages live in Contentful toolPage entries. The tool is code. The copy is JSON.
 // A publish puts a page live at /tools/<slug>. A removal takes it down.
@@ -99,11 +99,13 @@ export const debtPayoffCopySchema = z.strictObject({
       totalInterest: text,
       // In place of the debt-free date, when the plan never finishes.
       neverFinishes: text,
+      // Shows while a debt or the monthly amount in the results is still the example.
+      includesExample: text,
     }),
     messages: z.strictObject({
-      // In place of the results, until every entry is usable.
+      // In place of the results, until every value is usable.
       incomplete: text,
-      // Each one shows at its field, for a wrong entry and for an empty one.
+      // Each one shows at its field, for a wrong value and for an empty field.
       invalidBalance: text,
       invalidApr: text,
       invalidMinimumPayment: text,
@@ -216,15 +218,6 @@ async function readToolPage(slug: string): Promise<ToolPage | null> {
   if (!entry) return null;
   return toToolPage(entry);
 }
-
-// The same image, size and text as app/opengraph-image.tsx. That file reads its fonts when it
-// loads, so this module does not import it.
-const SITE_CARD_IMAGE = {
-  url: "/opengraph-image",
-  width: 1200,
-  height: 630,
-  alt: "Tend: Pippy, a calm little creature, in its garden",
-};
 
 // The path of a Tool Page. Every Tool Page sits under /tools/, so one report filter shows them all.
 export function toolPagePath(slug: string) {

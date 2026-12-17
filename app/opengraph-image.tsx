@@ -1,9 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
+import { SITE_CARD } from "@/lib/metadata";
 
-export const alt = "Tend: Pippy, a calm little creature, in its garden";
-export const size = { width: 1200, height: 630 };
+export const alt = SITE_CARD.alt;
+export const size = SITE_CARD.size;
 export const contentType = "image/png";
 
 const pippy = await readFile(
