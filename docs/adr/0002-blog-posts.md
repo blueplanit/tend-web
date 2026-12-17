@@ -64,7 +64,7 @@ As in asv2-web ADR-0003 decision 4, the post read first checks the slug against 
 
 - **`/blog/<slug>` sets `ensureStatic = "navigation"`.** Partial Prefetching otherwise serves the App Shell for an unlisted slug, with status 200. `notFound()` then streams in later. The setting makes the first visit wait for the complete render. An unknown slug then answers 404.
 - **A placeholder slug.** Cache Components rejects an empty `generateStaticParams`. With no Blog Posts, it returns the slug `_none`. That slug is not valid, so the slug check returns 404 with no Contentful call.
-- **The hidden blog.** With no published Blog Post, `/blog` returns 404 and the sitemap does not list the blog.
+- **The empty Blog index.** With no published Blog Post, `/blog` says that the first post is on the way. It has a `noindex` tag, and the sitemap does not list the blog. Until issue #37, it returned 404.
 
 ### 7. Differences from asv2-web ADR-0003
 
@@ -121,10 +121,32 @@ The other differences:
 - **The reader's numbers stay in the browser.** The payoff maths run in the browser. The `calculator_used` event takes the tool key only. The calculator uses no `<form>`, because GA4 enhanced measurement tracks each form.
 - **Two structured data nodes.** A `WebApplication` is not a `WebPage`. So one node holds the free calculator and a second node holds the `FAQPage`. Both hold the dates and the publisher.
 
+### 10. Images in a Blog Post body
+
+Issue #37 allows the Markdown image in a Blog Post body. The legal pages still show no images.
+
+- **Contentful images only.** The site shows an image only from `https://images.ctfassets.net`. The path must hold the space, the asset, the version and the file name. The site reads `//` as `https://`, because the Contentful editor inserts it. No other host can then track a reader.
+- **Alt text for any other address.** The page shows the alt text as plain text. A wrong address never fails a build.
+- **A plain lazy image, not `next/image`.** That component needs a width and a height, and Markdown holds neither. The site asks Contentful for WebP files in three widths, and the browser picks one. The largest is about twice the width of the text column.
+- **The webhook refuses a wrong address.** It answers 422 and names each address. It answers 409 when a newer served version holds a wrong address. The check finds the images with the page's Markdown renderer and plugin list, so the two never disagree.
+- **The check is in the webhook only.** The page reads do not use it. Contentful still shows a refused Blog Post as published, as for each other invalid entry.
+- **A refused version can still show.** The Delivery API serves only the latest published version. So the site keeps the last good version only while its cache does. A valid publish of the same Blog Post or of the landing copy can expire that cache. The page then shows the refused version, with the alt text in place of the image. A refused first Blog Post can go live the same way. It then shows on the Blog index and in the sitemap, and search engines can index it.
+- **We accept this.** A Founder fixes a refused Blog Post at once. Each alternative is worse. An error takes the Blog Post down. A listing that leaves out a refused Blog Post cannot tell a first publish from an edit. So a refused edit of the only Blog Post would empty the Blog index and give it a `noindex` tag.
+- **No check that an image is published.** That check adds a Contentful read to each publish. A Founder sees the mistake on the page.
+
+### 11. The footer links to the Blog index
+
+Issue #37 adds a "Blog" link to the footer row with the legal links. The header does not change, because its job is the beta.
+
+- **The link is static.** It shows on every page, and it reads nothing from Contentful. So it never depends on a Blog Post or on an outage.
+- **The Blog index always answers.** With no Blog Post, it shows a short message and not a 404. So the link always opens a page.
+- **Rejected: a link that shows only while a Blog Post is live.** The footer and the Blog index have separate caches. The link could then open a 404 after a refused first publish.
+
 ## Consequences
 
 - If a Founder replaces a cover image and does not publish the Blog Post again, the site keeps the old image for up to 7 days. The webhook ignores Asset topics. Acting on them would let one deleted image expire every cached post.
 - A removal expires every Blog Post read. Each Blog Post then costs one Delivery API call on its next visit. At this publish volume, the cost is small.
 - Each deploy reads the listing once and each Blog Post once. This adds to the 3 calls per deploy in ADR-0001.
 - Run migration `006-blog-post.cjs` before the first deploy of this code. Run `008-keyword-page.cjs` before the first deploy of the Keyword Page code. Run `009-tool-page.cjs` before the first deploy of the Tool Page code. The Delivery API can reject a query for a content type that does not exist. The build then fails.
-- The blog has no header or footer link yet. Add one when the first Blog Post goes live.
+- The text below an image in a body can move when the image loads late. We accept this. Review it if Google's page experience report flags it.
+- A Blog Post with a draft image in its body goes live with a broken image. A Founder publishes the images first.

@@ -77,7 +77,7 @@ Analytics and indexing run on the production deployment only. The site reads `VE
 
 An event that comes before Amplitude or GA4 has started waits for it. Every event also carries the first and latest touch. Each event except the page view also carries `current_page`.
 
-The calculator sends `calculator_used` on the reader's first change to an input, once per page view. These count: a field, the type of a debt, the slider, the button that adds to the monthly amount, and the choice of a payoff order. The monthly amount of the example counts too, and so does a change before the page has finished loading. An input that the browser restores after Back or a reload does not count. `tool` holds the tool key, such as `debt-payoff`. The event never carries an amount, a debt name or a count of debts.
+The calculator sends `calculator_used` on the reader's first change to an input, once per page view. These count: a field, the type of a debt, the slider, the button that adds to the monthly amount, and the choice of a Payoff method. The monthly amount of the example counts too, and so does a change before the page has finished loading. An input that the browser restores after Back or a reload does not count. `tool` holds the tool key, such as `debt-payoff`. The event never carries an amount, a debt name or a count of debts.
 
 A click on a "Coming soon" button sends `available: false`. That measures demand for each platform before the beta opens.
 
@@ -160,10 +160,26 @@ A Blog Post is a Blog Post entry in Contentful, with a Markdown body. Each field
 - **Unpublish, archive or delete:** within seconds, the Blog Post URL returns 404, and the Blog Post leaves the Blog index and `sitemap.xml`.
 - **Change the slug:** the old URL returns 404 at once. Only the new URL is live.
 - **Replace the cover image:** publish the Blog Post again. The site ignores a change to an image alone.
+- **Social preview image:** a shared Blog Post shows its cover image. A Blog Post with no cover image shows the site card.
 
-Until a Founder publishes the first Blog Post, the Blog index is hidden: `/blog` returns 404, and the sitemap does not list it. The site has no link to the Blog index yet. Add one when the first Blog Post goes live.
+The footer of each page always links to the Blog index. Until a Founder publishes the first Blog Post, `/blog` says that the first post is on the way. It has a `noindex` tag, and the sitemap does not list it. The first publish removes the tag and shows the list.
 
 The Never-unpublish rule in [After you publish](#after-you-publish) is for the `landing` entry and the Legal document entries only. A Blog Post is safe to unpublish.
+
+### Images in the body
+
+**Publish the images first, then the Blog Post.** The webhook does not check that an image is published. A Blog Post with a draft image goes live with a broken image.
+
+- **Add an image:**
+  1. Upload the file as a Contentful asset. Use a file about 1,400 pixels wide.
+  2. Publish the asset.
+  3. Insert the image in the Contentful Markdown editor, or write `![alt text](image address)` in the body. The alt text gives the same facts as the image.
+  4. Publish the Blog Post. Open the page and look at each image.
+- **Replace an image:** a new file gets a new image address. Publish the asset, change the image address in the body, and publish the Blog Post again.
+- **The image address:** use the full Contentful image address, `https://images.ctfassets.net/<space>/<asset>/<version>/<file name>`. It can also start with `//`.
+- **A wrong image address:** the webhook answers 422 and names each wrong image address. The site keeps its cached copy for a short time only. Another publish, such as a change to the landing copy, can make the site read the refused version. The page then shows the alt text in place of the image. A refused first Blog Post can also go live this way, on the Blog index and in the sitemap. Fix the entry at once, as [After you publish](#after-you-publish) says.
+
+Legal pages show no images.
 
 ### One-time setup
 
@@ -174,7 +190,7 @@ Do these steps once, in this order, before the first deploy of the blog code. St
    - Under Triggers, keep Entry Publish on. Turn on Entry Unpublish, Entry Archive and Entry Delete. Without them, a removed Blog Post stays live for up to 7 days.
    - Under Filters, add `blogPost` to the content type filter. Without it, no Blog Post change reaches the site.
 3. Deploy.
-4. Check: publish a "Test post" entry. Check `/blog`, the Blog Post and `/sitemap.xml`. Unpublish it. Check that the Blog Post returns 404 and that `/blog` returns 404 again. Delete the entry.
+4. Check: publish a "Test post" entry. Check `/blog`, the Blog Post and `/sitemap.xml`. Unpublish it. Check that the Blog Post returns 404 and that `/blog` no longer lists it. Delete the entry.
 
 ### Author and "Last reviewed"
 

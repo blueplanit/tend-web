@@ -40,6 +40,14 @@ _Avoid_: reminder, nudge
 A payment on a Weed above its minimum payment.
 _Avoid_: overpayment, additional payment, bonus payment
 
+**Payoff method**:
+The rule that decides which debt gets the extra money first. The two are smallest balance first (snowball) and highest rate first (avalanche).
+_Avoid_: strategy
+
+**Payoff order**:
+The sequence in which a plan pays off a user's debts. A Payoff method sets it. Two methods can give the same order.
+_Avoid_: payoff method (that is the rule, not the sequence)
+
 ## Visitors
 
 **Campaign**:

@@ -299,7 +299,8 @@ export async function SiteFooter({ footer }: { footer: LandingCopy["footer"] }) 
         <p>
           © {COMPANY_NAME}. {footer.disclaimer}
         </p>
-        <nav aria-label="Legal and contact" className="flex flex-wrap gap-x-5 gap-y-1 font-bold">
+        <nav aria-label="Blog, legal and contact" className="flex flex-wrap gap-x-5 gap-y-1 font-bold">
+          <Link href="/blog" className="hover:text-ink">Blog</Link>
           <Link href="/privacy" className="hover:text-ink">Privacy policy</Link>
           <Link href="/terms" className="hover:text-ink">Terms of use</Link>
           <a href={`mailto:${FEEDBACK_EMAIL}`} className="hover:text-ink">

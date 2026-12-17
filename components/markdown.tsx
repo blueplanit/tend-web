@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Markdown, { type Components } from "react-markdown";
-import remarkGfm from "remark-gfm";
+import { contentfulImage } from "@/lib/contentful/images";
+import { GFM_PLUGINS } from "@/lib/markdown-plugins";
 
 // Renders Markdown from Contentful in Tend's styles. Raw HTML is never rendered.
 // Each page names the elements it allows. A disallowed element shows its text only.
@@ -39,6 +40,24 @@ const components: Components = {
     <th className="border-b-2 border-garden px-3 py-2 font-bold text-ink">{children}</th>
   ),
   td: ({ children }) => <td className="border-b border-ink/10 px-3 py-2 align-top">{children}</td>,
+  // Only a Contentful image shows. Another host could track the reader, so the alt text shows.
+  img: ({ src, alt = "" }) => {
+    const image = typeof src === "string" ? contentfulImage(src) : null;
+    if (!image) return <>{alt}</>;
+    return (
+      // next/image needs a width and a height. Markdown holds neither.
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        {...image}
+        // The text column, without the padding of the page and the article.
+        sizes="(min-width: 816px) 688px, (min-width: 640px) calc(100vw - 128px), calc(100vw - 80px)"
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+        className="mt-6 h-auto w-full rounded-2xl"
+      />
+    );
+  },
   a: ({ href = "", children }) => {
     // Browsers read "//host" and "/\host" as links to another site, not site paths.
     const otherSite = /^[/\\]{2}/.test(href);
@@ -73,7 +92,7 @@ export function MarkdownBody({
 }) {
   return (
     <Markdown
-      remarkPlugins={gfm ? [remarkGfm] : []}
+      remarkPlugins={gfm ? GFM_PLUGINS : []}
       allowedElements={[...allowedElements]}
       unwrapDisallowed
       components={components}

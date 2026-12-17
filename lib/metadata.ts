@@ -41,7 +41,8 @@ export function pageMetadata({
 // The robots tag of the root layout.
 // - Production: undefined. The pages get no robots tag, so search engines can index them.
 // - Previews and local runs: noindex and nofollow on every page.
-// A page robots field replaces this value. So no page sets its own robots field.
+// A page robots field replaces this value. So no page sets its own robots field, with one
+// exception: the Blog index with no Blog Posts. It keeps this value when there is one.
 export const NON_PRODUCTION_NOINDEX: Metadata["robots"] = IS_PRODUCTION_DEPLOYMENT
   ? undefined
   : { index: false, follow: false };

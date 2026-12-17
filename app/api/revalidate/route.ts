@@ -6,7 +6,7 @@ import {
   BLOG_POST_TYPE_TAG,
   blogPostLookup,
   blogPostPath,
-  blogPostSchema,
+  blogPostPublishSchema,
   blogPostTag,
 } from "@/lib/blog-posts";
 import {
@@ -220,7 +220,7 @@ function resolveTarget(contentType: string, fields: Record<string, unknown>): Ta
   }
 
   if (contentType === CONTENT_TYPES.blogPost) {
-    const post = blogPostSchema.safeParse(fields);
+    const post = blogPostPublishSchema.safeParse(fields);
     if (!post.success) {
       return { reject: `The Blog Post is invalid:\n${z.prettifyError(post.error)}` };
     }

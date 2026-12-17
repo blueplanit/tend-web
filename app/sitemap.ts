@@ -37,7 +37,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
   ];
 
-  // The blog stays hidden until the first Blog Post is published.
+  // Search engines must not index the Blog index until the first Blog Post is published.
   if (posts.length === 0) return pages;
 
   return [
