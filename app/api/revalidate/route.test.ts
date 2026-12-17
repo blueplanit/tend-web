@@ -115,6 +115,21 @@ describe("a Blog Post publish", () => {
     // The webhook checks the URL that the post page reads.
     expect(urls[0].searchParams.get("fields.slug")).toBe("how-interest-grows");
   });
+
+  it.each([
+    "![A chart](https://images.ctfassets.net/space/asset/version/chart.png)",
+    "![A chart](//images.ctfassets.net/space/asset/version/chart.png)",
+    "The code `![A chart](https://example.com/chart.png)` is not an image.",
+  ])("accepts a body with no wrong image address (%s)", async (body) => {
+    const fields = { ...POST_FIELDS, body };
+    deliveryApi(() => ({ items: [servedEntry(fields)] }));
+
+    const response = await POST(webhook("publish", entryPayload("blogPost", fields)));
+
+    expect(response.status).toBe(200);
+    expect(expired().tags).toContain("contentful:blogPost:how-interest-grows");
+  });
+
   it("waits while the Delivery API still serves the earlier version", async () => {
     vi.useFakeTimers();
     let calls = 0;
@@ -203,6 +218,69 @@ describe("a rejected Blog Post change", () => {
     expect(response.status).toBe(422);
     expect(expired()).toEqual({ tags: [], paths: [] });
     expect(urls).toHaveLength(0);
+  });
+
+  it.each([
+    ["another host", "https://example.com/space/asset/version/chart.png"],
+    ["another host with //", "//example.com/space/asset/version/chart.png"],
+    ["http", "http://images.ctfassets.net/space/asset/version/chart.png"],
+    ["a site path", "/space/asset/version/chart.png"],
+    ["an address that is cut short", "https://images.ctfassets.net/space/asset/version"],
+  ])("answers 422, names the image address and expires nothing for %s", async (_, address) => {
+    const urls = deliveryApi(() => ({ items: [servedEntry(POST_FIELDS)] }));
+
+    const response = await POST(
+      webhook("publish", entryPayload("blogPost", { ...POST_FIELDS, body: `![A chart](${address})` })),
+    );
+
+    expect(response.status).toBe(422);
+    expect((await response.json()).error).toContain(`"${address}"`);
+    expect(expired()).toEqual({ tags: [], paths: [] });
+    expect(urls).toHaveLength(0);
+  });
+
+  it("names each wrong image address, and no good one", async () => {
+    deliveryApi(() => ({ items: [servedEntry(POST_FIELDS)] }));
+    const body = [
+      "![One](https://example.com/one.png)",
+      "![Two](https://images.ctfassets.net/space/asset/version/two.png)",
+      "| A table |\n|---|\n| ![Three][three] |",
+      "[three]: /three.png",
+    ].join("\n\n");
+
+    const response = await POST(webhook("publish", entryPayload("blogPost", { ...POST_FIELDS, body })));
+
+    expect(response.status).toBe(422);
+    const { error } = await response.json();
+    expect(error).toContain('"https://example.com/one.png"');
+    expect(error).toContain('"/three.png"');
+    expect(error).not.toContain("two.png");
+  });
+
+  it.each([
+    ["a non-ASCII file name", "![A chart](https://example.com/日本.png)", "https://example.com/日本.png"],
+    ["an escaped space", "![A chart](/my%20chart.png)", "/my%20chart.png"],
+    ["a space", "![A chart](</my chart.png>)", "/my chart.png"],
+    ["a malformed escape", "![A chart](/%E0%A4%A)", "/%E0%A4%A"],
+    ["a reference", "![A chart][chart]\n\n[chart]: /日本.png#top", "/日本.png#top"],
+  ])("names the image address as the Founder wrote it, with %s", async (_, body, address) => {
+    deliveryApi(() => ({ items: [servedEntry(POST_FIELDS)] }));
+
+    const response = await POST(webhook("publish", entryPayload("blogPost", { ...POST_FIELDS, body })));
+
+    expect(response.status).toBe(422);
+    expect((await response.json()).error).toContain(`"${address}"`);
+  });
+
+  it("answers 409 and names the image address when a newer version with a wrong one is served", async () => {
+    const newer = { ...POST_FIELDS, body: "![A chart](https://example.com/chart.png)" };
+    deliveryApi(() => ({ items: [servedEntry(newer, "2026-12-04T10:00:05.000Z")] }));
+
+    const response = await POST(webhook("publish", entryPayload("blogPost", POST_FIELDS)));
+
+    expect(response.status).toBe(409);
+    expect((await response.json()).error).toContain('"https://example.com/chart.png"');
+    expect(expired()).toEqual({ tags: [], paths: [] });
   });
 
   it("answers 409 and expires nothing when a newer invalid version is served", async () => {

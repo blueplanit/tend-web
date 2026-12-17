@@ -13,7 +13,8 @@ import {
 } from "./contentful/delivery";
 import { contentfulDate, slugSchema } from "./contentful/fields";
 import { AUTHOR_NAMES, type AuthorName } from "./authors";
-import { pageMetadata } from "./metadata";
+import { refusedImages } from "./markdown-images";
+import { pageMetadata, SITE_CARD_IMAGE } from "./metadata";
 
 // Blog Posts live in Contentful blogPost entries. The body is Markdown.
 // A publish puts a post live. A removal takes it down. There is no default copy.
@@ -47,6 +48,19 @@ export const blogPostSchema = z.object({
   authorName: z.enum(AUTHOR_NAMES, { error: `Use one of the allowed Author names: ${AUTHOR_NAMES.join(", ")}.` }),
   // The last day a Founder checked the facts. Empty until the first review.
   lastReviewed: contentfulDate.optional(),
+});
+
+// The webhook checks a publish with this schema. It also refuses an image that the site cannot show.
+// The page reads use blogPostSchema, so a wrong image address never fails a build.
+export const blogPostPublishSchema = blogPostSchema.extend({
+  body: text.superRefine((body, context) => {
+    for (const address of refusedImages(body)) {
+      context.addIssue({
+        code: "custom",
+        message: `The site cannot show the image "${address}". Upload it to Contentful and use its full https://images.ctfassets.net address.`,
+      });
+    }
+  }),
 });
 
 const summarySchema = blogPostSchema.omit({ body: true });
@@ -123,13 +137,34 @@ const SUMMARY_FIELDS = [
   "fields.coverImage",
 ];
 
-// The one listing read. The Blog index, the sitemap, generateStaticParams and the
+// The strict listing read. The Blog index, the sitemap, generateStaticParams and the
 // slug check all share it. A failed read throws, so no failure is cached.
 export async function getBlogPostSummaries(): Promise<BlogPostSummary[]> {
   "use cache";
   cacheTag(BLOG_POST_TYPE_TAG, BLOG_LISTING_TAG);
   cacheLife(CONTENTFUL_CACHE_PROFILE);
+  return loadSummaries();
+}
 
+// Says if a valid Blog Post is live. The footer links to the Blog index only then.
+// A failed read hides the link for minutes, and the page still renders.
+// The catch must be INSIDE the cache scope. See readListing in lib/tool-pages.ts.
+export async function hasBlogPosts(): Promise<boolean> {
+  "use cache";
+  cacheTag(BLOG_POST_TYPE_TAG, BLOG_LISTING_TAG);
+  try {
+    const summaries = await loadSummaries();
+    cacheLife(CONTENTFUL_CACHE_PROFILE);
+    return summaries.length > 0;
+  } catch (error) {
+    console.error("SiteFooter: could not read Blog Posts.", error);
+    cacheLife("minutes");
+    return false;
+  }
+}
+
+// The query and the checks that both cached reads share.
+async function loadSummaries(): Promise<BlogPostSummary[]> {
   const entries = await findEntries(CONTENT_TYPES.blogPost, {
     select: SUMMARY_FIELDS,
     order: "-fields.publishDate",
@@ -140,7 +175,7 @@ export async function getBlogPostSummaries(): Promise<BlogPostSummary[]> {
     try {
       return [toSummary(entry)];
     } catch (error) {
-      console.error(`getBlogPostSummaries: leaving out invalid blogPost ${entry.id}.`, error);
+      console.error(`Blog Post listing: the blogPost ${entry.id} is invalid.`, error);
       return [];
     }
   });
@@ -174,7 +209,8 @@ export function blogPostPath(slug: string) {
 }
 
 // The metadata of a Blog Post page. The SEO title wins over the heading.
-// The excerpt is the meta description. The cover image is the social preview.
+// The excerpt is the meta description. The cover image is the social preview image.
+// Without a cover image, the site card is the social preview image, as on a Tool Page.
 export function blogPostMetadata(post: BlogPost): Metadata {
   const base = pageMetadata({
     path: blogPostPath(post.slug),
@@ -197,7 +233,7 @@ export function blogPostMetadata(post: BlogPost): Metadata {
       ...base.openGraph,
       type: "article",
       publishedTime: post.publishDate,
-      ...(images ? { images } : {}),
+      images: images ?? [SITE_CARD_IMAGE],
     },
     // The root layout sets the card type. A page twitter field replaces it whole.
     ...(images ? { twitter: { card: "summary_large_image", images } } : {}),

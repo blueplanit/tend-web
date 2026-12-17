@@ -121,10 +121,31 @@ The other differences:
 - **The reader's numbers stay in the browser.** The payoff maths run in the browser. The `calculator_used` event takes the tool key only. The calculator uses no `<form>`, because GA4 enhanced measurement tracks each form.
 - **Two structured data nodes.** A `WebApplication` is not a `WebPage`. So one node holds the free calculator and a second node holds the `FAQPage`. Both hold the dates and the publisher.
 
+### 10. Images in a Blog Post body
+
+Issue #37 allows the Markdown image in a Blog Post body. The legal pages still show no images.
+
+- **Contentful images only.** The site shows an image only from `https://images.ctfassets.net`. The path must hold the space, the asset, the version and the file name. The site reads `//` as `https://`, because the Contentful editor inserts it. No other host can then track a reader.
+- **Alt text for any other address.** The page shows the alt text as plain text. A wrong address never fails a build.
+- **A plain lazy image, not `next/image`.** That component needs a width and a height, and Markdown holds neither. The site asks Contentful for WebP files in three widths, and the browser picks one. The largest is about twice the width of the text column.
+- **The webhook refuses a wrong address.** It answers 422 and names each address. It answers 409 when a newer served version holds a wrong address. The check finds the images with the page's Markdown renderer and plugin list, so the two never disagree.
+- **The check is in the webhook only.** The page reads do not use it. Contentful still shows a refused Blog Post as published, as for each other invalid entry. After the next rebuild, the page shows the alt text.
+- **No check that an image is published.** That check adds a Contentful read to each publish. A Founder sees the mistake on the page.
+
+### 11. The footer links to the Blog index
+
+Issue #37 adds a "Blog" link to the footer row with the legal links. The header does not change, because its job is the beta.
+
+- **The link follows the listing.** It shows only while at least one valid Blog Post is live. A Founder changes no copy.
+- **A separate cached read.** The footer reads the listing with the same query and tags, under its own cache key.
+- **The cache keeps a failed read.** This is an exception to decision 5, where a failed read throws and the cache keeps nothing. Here, a failed read hides the link for minutes, and the page still renders.
+- **The catch is inside the cached function.** Next.js records an error that leaves a cached function, even when the caller catches it. The page then answers 500. The Tool Page links in the footer use the same design.
+
 ## Consequences
 
 - If a Founder replaces a cover image and does not publish the Blog Post again, the site keeps the old image for up to 7 days. The webhook ignores Asset topics. Acting on them would let one deleted image expire every cached post.
 - A removal expires every Blog Post read. Each Blog Post then costs one Delivery API call on its next visit. At this publish volume, the cost is small.
-- Each deploy reads the listing once and each Blog Post once. This adds to the 3 calls per deploy in ADR-0001.
+- Each deploy reads the listing twice and each Blog Post once. The second listing read is the footer's, under its own cache key. This adds to the 3 calls per deploy in ADR-0001.
 - Run migration `006-blog-post.cjs` before the first deploy of this code. Run `008-keyword-page.cjs` before the first deploy of the Keyword Page code. Run `009-tool-page.cjs` before the first deploy of the Tool Page code. The Delivery API can reject a query for a content type that does not exist. The build then fails.
-- The blog has no header or footer link yet. Add one when the first Blog Post goes live.
+- The text below an image in a body can move when the image loads late. We accept this. Review it if Google's page experience report flags it.
+- A Blog Post with a draft image in its body goes live with a broken image. A Founder publishes the images first.

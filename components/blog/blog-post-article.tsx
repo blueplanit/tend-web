@@ -9,7 +9,7 @@ import { formatDate } from "@/lib/dates";
 // The elements a Blog Post body may use. The h1 is the post title, so the body starts at h2.
 const ALLOWED_ELEMENTS = [
   "p", "h2", "h3", "h4", "ul", "ol", "li", "strong", "em", "del", "a", "br",
-  "blockquote", "hr", "code", "table", "thead", "tbody", "tr", "th", "td",
+  "blockquote", "hr", "code", "table", "thead", "tbody", "tr", "th", "td", "img",
 ];
 
 export function BlogPostArticle({ post }: { post: BlogPost }) {
