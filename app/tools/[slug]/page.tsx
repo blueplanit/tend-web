@@ -109,7 +109,7 @@ export default async function ToolPagePage({ params }: PageProps<"/tools/[slug]"
           <EducationNote />
         </div>
       </main>
-      <SiteFooter disclaimer={site.footer.disclaimer} />
+      <SiteFooter footer={site.footer} />
       <ToolPageStructuredData page={page} />
     </>
   );

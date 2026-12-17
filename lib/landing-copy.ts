@@ -57,7 +57,7 @@ export const landingCopySchema = z.strictObject({
     comingSoonNotice: text,
   }),
   faq: z.strictObject({ heading: text, items: z.array(faqSchema).min(1) }),
-  footer: z.strictObject({ disclaimer: text }),
+  footer: z.strictObject({ disclaimer: text, toolsHeading: text.default("Tools") }),
 });
 
 export type LandingCopy = z.infer<typeof landingCopySchema>;

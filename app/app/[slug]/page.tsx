@@ -80,7 +80,7 @@ export default async function KeywordPagePage({ params }: PageProps<"/app/[slug]
           <EducationNote />
         </div>
       </main>
-      <SiteFooter disclaimer={site.footer.disclaimer} />
+      <SiteFooter footer={site.footer} />
       <KeywordPageStructuredData page={page} />
     </>
   );
