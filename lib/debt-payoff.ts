@@ -40,9 +40,11 @@ export type PayoffComparison = Record<PayoffOrder, PayoffOutcome> & {
   // Interest that highest rate first saves. Negative when smallest balance first costs less.
   interestDifference: number;
   sameOrder: boolean;
+  // The minimums as Tend totals them, before the first month's interest.
   minimumsTotal: number;
-  // What the first month's amount leaves after the minimums. 0 when nothing is left.
-  extra: number;
+  // How the first month splits the monthly amount, after its interest. The two make up the
+  // amount. An amount below the minimums all goes to them, so its extra is 0.
+  firstMonth: { minimums: number; extra: number };
   // The monthly amount does not cover the minimums. The plan pays the minimums anyway.
   isBelowMinimums: boolean;
 };
@@ -101,6 +103,11 @@ export function firstMonthBalance(debt: PayoffDebt) {
   return debt.balance + monthlyInterest(debt.balance, debt);
 }
 
+// The first month's minimum. A minimum above the balance also pays the first interest.
+export function firstMonthMinimum(debt: PayoffDebt) {
+  return Math.min(debt.minimumPayment, firstMonthBalance(debt));
+}
+
 // Runs the plan month by month. `order` holds the debts in payoff order.
 // Each month, interest is added first. Then the plan pays.
 export function simulatePayoff(order: readonly PayoffDebt[], monthlyAmount: number): PayoffOutcome {
@@ -147,13 +154,15 @@ export function comparePayoffOrders(
   const smallestFirst = simulatePayoff(smallest, monthlyAmount);
   const highestRateFirst = simulatePayoff(highest, monthlyAmount);
   const minimums = open.reduce((total, debt) => total + Math.min(debt.minimumPayment, debt.balance), 0);
+  const minimumsWithInterest = open.reduce((total, debt) => total + firstMonthMinimum(debt), 0);
+  const extra = toCents(Math.max(0, monthlyAmount - minimumsWithInterest));
   return {
     smallestFirst,
     highestRateFirst,
     interestDifference: toCents(smallestFirst.interest - highestRateFirst.interest),
     sameOrder: smallest.every((debt, index) => debt.id === highest[index].id),
     minimumsTotal: toCents(minimums),
-    extra: toCents(Math.max(0, monthlyAmount - minimums)),
+    firstMonth: { minimums: toCents(monthlyAmount - extra), extra },
     isBelowMinimums: minimums - monthlyAmount > minimums * BINARY_ERROR,
   };
 }

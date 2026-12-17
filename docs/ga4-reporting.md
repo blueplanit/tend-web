@@ -101,7 +101,7 @@ Make a free-form exploration: Explore > Free form.
 - **Values:** Event count.
 - **Filter:** Event name exactly matches `calculator_used`.
 
-The calculator sends the event on the reader's first change to an input, once per page view. These count: a field, the slider, the button that adds to the monthly amount, and the choice of a payoff order. The monthly amount of the example counts too, and so does a change before the page has finished loading. Another button press alone, such as "Use my own debts", does not count.
+The calculator sends the event on the reader's first change to an input, once per page view. These count: a field, the type of a debt, the slider, the button that adds to the monthly amount, and the choice of a payoff order. The monthly amount of the example counts too, and so does a change before the page has finished loading. An input that the browser restores after Back or a reload does not count. Another button press alone, such as "Use my own debts", does not count.
 
 ## Read the numbers
 

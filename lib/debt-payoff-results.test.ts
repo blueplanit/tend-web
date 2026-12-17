@@ -94,9 +94,9 @@ describe("the first step of the plan", () => {
   });
 
   it("skips a debt that its own minimum clears", () => {
-    // Tiny takes its $20 balance. The other $130 has nowhere to go but Next.
+    // Tiny takes its $20 balance and $0.34 of interest. Next takes its $50 minimum.
     expect(step([debt("Tiny", 20, 0.2, 25), debt("Next", 1000, 0.2, 50)], 200)).toBe(
-      "Your extra $130 goes to Next first.",
+      "Your extra $129.66 goes to Next first.",
     );
   });
 
@@ -112,6 +112,8 @@ describe("the first step of the plan", () => {
 
     expect(step([debt("A", 900, 0.1, 25), debt("B", 2000, 0.2, 50)], 75)).toBe(noExtra);
     expect(step([debt("A", 20, 0.1, 25), debt("B", 30, 0.2, 50)], 200)).toBe(noExtra);
+    // The balances and the minimums leave $5. The first interest of A takes it.
+    expect(step([debt("A", 100, 1, 150, "simple-daily"), debt("B", 5000, 0.1, 100)], 205)).toBe(noExtra);
   });
 
   it("gives one debt up to the monthly amount, or up to its minimum when that is higher", () => {

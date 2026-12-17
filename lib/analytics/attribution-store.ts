@@ -17,7 +17,8 @@ function readSaved(): string | null {
   return safely("Attribution read", () => window.localStorage.getItem(STORAGE_KEY)) ?? null;
 }
 
-function navigationType() {
+// How this page load started: "navigate", "reload" or "back_forward".
+export function navigationType() {
   const [entry] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
   return entry?.type;
 }

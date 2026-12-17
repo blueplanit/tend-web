@@ -77,7 +77,7 @@ Analytics and indexing run on the production deployment only. The site reads `VE
 
 An event that comes before Amplitude or GA4 has started waits for it. Every event also carries the first and latest touch. Each event except the page view also carries `current_page`.
 
-The calculator sends `calculator_used` on the reader's first change to an input, once per page view. These count: a field, the slider, the button that adds to the monthly amount, and the choice of a payoff order. The monthly amount of the example counts too, and so does a change before the page has finished loading. `tool` holds the tool key, such as `debt-payoff`. The event never carries an amount, a debt name or a count of debts.
+The calculator sends `calculator_used` on the reader's first change to an input, once per page view. These count: a field, the type of a debt, the slider, the button that adds to the monthly amount, and the choice of a payoff order. The monthly amount of the example counts too, and so does a change before the page has finished loading. An input that the browser restores after Back or a reload does not count. `tool` holds the tool key, such as `debt-payoff`. The event never carries an amount, a debt name or a count of debts.
 
 A click on a "Coming soon" button sends `available: false`. That measures demand for each platform before the beta opens.
 

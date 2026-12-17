@@ -120,9 +120,9 @@ export function MonthlyAmount({
   );
 }
 
-function split({ minimumsTotal, extra }: PayoffComparison, fields: Fields) {
+function split({ firstMonth: { minimums, extra } }: PayoffComparison, fields: Fields) {
   return fillText(extra > 0 ? fields.minimumsAndExtra : fields.minimumsOnly, {
-    minimums: shortDollars.format(minimumsTotal),
+    minimums: shortDollars.format(minimums),
     extra: shortDollars.format(extra),
   });
 }

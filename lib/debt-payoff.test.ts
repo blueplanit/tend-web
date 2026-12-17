@@ -25,7 +25,7 @@ describe("Tend's plan cases", () => {
 
     expect(ids(order)).toEqual(["Visa", "Car", "Loan"]);
     expect(allocateMonth(order, 520)).toEqual([220, 180, 120]);
-    expect(comparePayoffOrders(order, 520)).toMatchObject({ minimumsTotal: 395, isBelowMinimums: false, extra: 125 });
+    expect(comparePayoffOrders(order, 520)).toMatchObject({ minimumsTotal: 395, isBelowMinimums: false, firstMonth: { extra: 125 } });
   });
 
   it("spills the money that the first debt cannot use to the next debt", () => {
@@ -39,7 +39,7 @@ describe("Tend's plan cases", () => {
     const debts = [debt("Visa", 3180, 0.24, 95), debt("Car", 1080, 0.072, 180)];
 
     expect(allocateMonth(debts, 200)).toEqual([95, 180]);
-    expect(comparePayoffOrders(debts, 200)).toMatchObject({ isBelowMinimums: true, minimumsTotal: 275, extra: 0 });
+    expect(comparePayoffOrders(debts, 200)).toMatchObject({ isBelowMinimums: true, minimumsTotal: 275, firstMonth: { extra: 0 } });
     expect(comparePayoffOrders(debts, 275).isBelowMinimums).toBe(false);
   });
 
@@ -166,6 +166,31 @@ describe("a cleared debt", () => {
       { id: "A", month: 1 },
       { id: "B", month: 3 },
     ]);
+  });
+});
+
+describe("the first month's split", () => {
+  it("gives the minimums, and the rest as extra", () => {
+    const debts = [debt("A", 900, 0.19, 35), debt("B", 3200, 0.24, 95)];
+
+    expect(comparePayoffOrders(debts, 200).firstMonth).toEqual({ minimums: 130, extra: 70 });
+    expect(comparePayoffOrders(debts, 130).firstMonth).toEqual({ minimums: 130, extra: 0 });
+  });
+
+  it("adds the first interest of a debt that its minimum clears", () => {
+    // $500 and $10.10 of interest, then the $100 minimum. Tend's total of the minimums is $600.
+    const debts = [debt("A", 500, 0.24, 600), debt("B", 3000, 0.2, 100)];
+
+    const comparison = comparePayoffOrders(debts, 700);
+
+    expect(comparison.firstMonth).toEqual({ minimums: 610.1, extra: 89.9 });
+    expect(comparison.minimumsTotal).toBe(600);
+  });
+
+  it("has no extra when the first interest takes it", () => {
+    const debts = [debt("A", 100, 1, 150, "simple-daily"), debt("B", 5000, 0.1, 100)];
+
+    expect(comparePayoffOrders(debts, 205).firstMonth).toEqual({ minimums: 205, extra: 0 });
   });
 });
 
