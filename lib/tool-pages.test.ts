@@ -92,7 +92,7 @@ describe("getToolPage", () => {
         copy: { ...COPY, labels: { ...COPY.labels, results: { ...COPY.labels.results, exampleNote: undefined } } },
       },
     ],
-    ["no beta prompt", { ...PUBLISHED, copy: { ...COPY, labels: { ...COPY.labels, betaPrompt: undefined } } }],
+    ["no secondary call to action", { ...PUBLISHED, copy: { ...COPY, secondaryCta: undefined } }],
     [
       "no label for the button that opens the form",
       { ...PUBLISHED, copy: withLabels("fields", { enterOwnDebts: undefined }) },
@@ -107,7 +107,8 @@ describe("getToolPage", () => {
     await expect(getToolPage("debt-payoff-calculator")).rejects.toThrow("invalid");
   });
 
-  it("leaves an invalid entry out of the listing, so its URL returns 404 and the build never reads it", async () => {
+  // A throw keeps the last good page in Next.js. A null is a 404, which replaces that page.
+  it("throws for an invalid entry in the listing, and leaves it out of the summaries that the build renders", async () => {
     const listing = {
       items: [pageEntry({ ...PUBLISHED, tool: "mortgage" }), pageEntry({ ...PUBLISHED, slug: "snowball-calculator" })],
     };
@@ -115,9 +116,15 @@ describe("getToolPage", () => {
     const urls = deliveryApiServes(listing, listing);
 
     expect((await getToolPageSummaries()).map((summary) => summary.slug)).toEqual(["snowball-calculator"]);
-    expect(await getToolPage("debt-payoff-calculator")).toBeNull();
+    await expect(getToolPage("debt-payoff-calculator")).rejects.toThrow("invalid");
     expect(urls).toHaveLength(2); // two listing reads, no page read
     expect(console.error).toHaveBeenCalled();
+  });
+
+  it("returns null for an unknown slug while another entry is invalid", async () => {
+    deliveryApiServes({ items: [pageEntry({ ...PUBLISHED, tool: "mortgage" })] });
+
+    expect(await getToolPage("made-up-slug")).toBeNull();
   });
 
   it("returns null for an unknown slug, and reads only the listing", async () => {

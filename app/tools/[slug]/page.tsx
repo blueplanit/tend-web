@@ -60,6 +60,7 @@ async function Tool({ page }: { page: ToolPage }) {
         <DebtPayoffCalculator
           example={page.copy.example}
           labels={page.copy.labels}
+          secondaryCta={page.copy.secondaryCta}
           serverMonth={await getServerMonth()}
         />
       );

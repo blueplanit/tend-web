@@ -2,7 +2,8 @@ import { useId } from "react";
 import { formatMonthAfter } from "@/lib/dates";
 import type { PayoffComparison, PayoffOutcome } from "@/lib/debt-payoff";
 import { fillText } from "@/lib/fill-text";
-import type { DebtPayoffCopy } from "@/lib/tool-pages";
+import type { SecondaryCtaCopy, DebtPayoffCopy } from "@/lib/tool-pages";
+import { SecondaryCta } from "./secondary-cta";
 import { dollars, Fact } from "./fact";
 
 type Labels = DebtPayoffCopy["labels"];
@@ -15,6 +16,7 @@ export function DebtPayoffResults({
   isExample,
   month,
   labels,
+  secondaryCta,
 }: {
   // Null until every value is usable.
   comparison: PayoffComparison | null;
@@ -23,8 +25,9 @@ export function DebtPayoffResults({
   // The month that the plan starts from, as YYYY-MM.
   month: string;
   labels: Labels;
+  secondaryCta: SecondaryCtaCopy;
 }) {
-  const { results, messages, betaPrompt } = labels;
+  const { results, messages } = labels;
   const headingId = useId();
   const lines = comparison ? comparisonLines(comparison, messages) : [messages.incomplete];
   // The prompt is about a plan to follow. A plan that never finishes is not one.
@@ -65,17 +68,7 @@ export function DebtPayoffResults({
           <p key={line}>{line}</p>
         ))}
       </div>
-      {hasPlan && !isExample && (
-        <p className="mt-5 border-t border-ink/10 pt-5">
-          {betaPrompt.text}{" "}
-          <a
-            href="#beta"
-            className="inline-block py-1 font-bold text-leaf underline underline-offset-4 hover:text-leaf-dark focus-visible:outline-2 focus-visible:outline-leaf"
-          >
-            {betaPrompt.link}
-          </a>
-        </p>
-      )}
+      {hasPlan && !isExample && <SecondaryCta {...secondaryCta} />}
     </section>
   );
 }

@@ -50,10 +50,6 @@ export const DEBT_PAYOFF_COPY: DebtPayoffCopy = {
       neverFinishes: "Not within 600 months",
       exampleNote: "These are the results of the example.",
     },
-    betaPrompt: {
-      text: "Keep this plan up to date as you pay.",
-      link: "Get the Tend beta",
-    },
     messages: {
       incomplete: "Fill in each debt and the monthly amount to see the results.",
       invalidBalance: "Enter a balance above 0, such as 1,200.",
@@ -68,6 +64,10 @@ export const DEBT_PAYOFF_COPY: DebtPayoffCopy = {
       highestRateCostsLess: "Highest rate first costs {amount} less interest.",
       smallestCostsLess: "Smallest balance first costs {amount} less interest.",
     },
+  },
+  secondaryCta: {
+    text: "Keep this plan up to date as you pay.",
+    link: "Get the Tend beta",
   },
   assumptions: {
     heading: "How we calculate this",

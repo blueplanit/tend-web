@@ -46,10 +46,21 @@ function textWith(placeholder: string) {
   });
 }
 
-// The copy of the debt payoff calculator.
-export const debtPayoffCopySchema = z.strictObject({
+// The copy sections of every Tool Page. Each tool adds its own sections to them.
+const sharedCopy = {
   meta: landingCopySchema.shape.meta,
   intro: z.strictObject({ heading: text, body: text }),
+  // One line and a link to the main call to action (cta), next to the reader's own results
+  // (components/tools/secondary-cta.tsx). Each tool decides when it shows.
+  secondaryCta: z.strictObject({ text, link: text }),
+  assumptions: z.strictObject({ heading: text, items: z.array(text).min(1) }),
+  faq: landingCopySchema.shape.faq,
+  cta: z.strictObject({ heading: text, body: text }),
+};
+
+// The copy of the debt payoff calculator.
+export const debtPayoffCopySchema = z.strictObject({
+  ...sharedCopy,
   // The worked example that the page opens with. The APR is a percentage: 24 is 24%.
   example: z.strictObject({
     // The heading of the example. It says that the numbers are an example.
@@ -105,8 +116,6 @@ export const debtPayoffCopySchema = z.strictObject({
       // Says that the results are the example's. It never shows with the reader's results.
       exampleNote: text,
     }),
-    // Shows under the reader's own results. The link goes to the beta buttons.
-    betaPrompt: z.strictObject({ text, link: text }),
     messages: z.strictObject({
       // In place of the results, until every value is usable.
       incomplete: text,
@@ -127,9 +136,6 @@ export const debtPayoffCopySchema = z.strictObject({
       smallestCostsLess: textWith("amount"),
     }),
   }),
-  assumptions: z.strictObject({ heading: text, items: z.array(text).min(1) }),
-  faq: landingCopySchema.shape.faq,
-  cta: z.strictObject({ heading: text, body: text }),
 });
 
 export type DebtPayoffCopy = z.infer<typeof debtPayoffCopySchema>;
@@ -155,6 +161,8 @@ export type ToolPage = ToolPageFields & { id: string; updatedAt: string };
 
 export type ToolPageSummary = Omit<ToolPage, "copy">;
 
+export type SecondaryCtaCopy = ToolPage["copy"]["secondaryCta"];
+
 // Checks the whole entry, copy included. An invalid entry throws.
 function toToolPage(entry: DeliveredEntry): ToolPage {
   const parsed = toolPageSchema.safeParse(entry.fields);
@@ -168,7 +176,7 @@ function toSummary({ id, updatedAt, slug, tool, publishDate, lastReviewed }: Too
   return { id, updatedAt, slug, tool, publishDate, ...(lastReviewed ? { lastReviewed } : {}) };
 }
 
-// The listing reads the copy too, so it can leave out a page with invalid copy JSON.
+// The listing reads the copy too, so it can find a page with invalid copy JSON.
 const LISTING_FIELDS = [
   "sys.id",
   "sys.updatedAt",
@@ -179,10 +187,13 @@ const LISTING_FIELDS = [
   "fields.copy",
 ];
 
+// The valid pages, and the slugs of the published entries that are invalid.
+type ToolPageListing = { pages: ToolPageSummary[]; invalidSlugs: string[] };
+
 // The one listing read. The sitemap, generateStaticParams and the slug check share it.
 // It returns summaries only, so the cached listing holds no copy.
 // A failed read throws, so no failure is cached.
-export async function getToolPageSummaries(): Promise<ToolPageSummary[]> {
+async function readListing(): Promise<ToolPageListing> {
   "use cache";
   cacheTag(TOOL_PAGE_TYPE_TAG, TOOL_PAGE_LISTING_TAG);
   cacheLife(CONTENTFUL_CACHE_PROFILE);
@@ -191,24 +202,38 @@ export async function getToolPageSummaries(): Promise<ToolPageSummary[]> {
     select: LISTING_FIELDS,
     order: "fields.slug",
   });
-  // Contentful cannot check the copy JSON. An invalid entry leaves the listing.
-  // Its URL then returns 404. The other Tool Pages stay live.
-  return entries.flatMap((entry) => {
+  // Contentful cannot check the copy JSON, so an invalid entry can stay published.
+  // The listing keeps its slug apart. The other Tool Pages stay live.
+  const listing: ToolPageListing = { pages: [], invalidSlugs: [] };
+  for (const entry of entries) {
     try {
-      return [toSummary(toToolPage(entry))];
+      listing.pages.push(toSummary(toToolPage(entry)));
     } catch (error) {
-      console.error(`getToolPageSummaries: leaving out invalid toolPage ${entry.id}.`, error);
-      return [];
+      console.error(`Tool Page listing: the toolPage ${entry.id} is invalid.`, error);
+      const slug = slugSchema.safeParse(entry.fields.slug);
+      if (slug.success) listing.invalidSlugs.push(slug.data);
     }
-  });
+  }
+  return listing;
+}
+
+// The valid Tool Pages. The sitemap lists them and the build renders them. An invalid
+// entry is not one of them, so it never fails a build.
+export async function getToolPageSummaries(): Promise<ToolPageSummary[]> {
+  return (await readListing()).pages;
 }
 
 // Reads one Tool Page, or null when no published page has this slug.
 // The reader checks the slug against the cached listing first, so an unknown slug
 // costs no Contentful call.
+// An invalid entry throws. Next.js then keeps the last good page. A null is a 404, and
+// the 404 replaces the last good page.
 export async function getToolPage(slug: string): Promise<ToolPage | null> {
-  const summaries = await getToolPageSummaries();
-  if (!summaries.some((summary) => summary.slug === slug)) return null;
+  const { pages, invalidSlugs } = await readListing();
+  if (invalidSlugs.includes(slug)) {
+    throw new Error(`The published Tool Page "${slug}" is invalid. Fix the entry in Contentful.`);
+  }
+  if (!pages.some((page) => page.slug === slug)) return null;
   return readToolPage(slug);
 }
 

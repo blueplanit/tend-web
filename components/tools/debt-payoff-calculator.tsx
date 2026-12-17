@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { trackCalculatorUsed } from "@/lib/analytics/calculator";
 import { comparePayoffOrders } from "@/lib/debt-payoff";
 import { readForm } from "@/lib/debt-payoff-form";
-import type { DebtPayoffCopy } from "@/lib/tool-pages";
+import type { SecondaryCtaCopy, DebtPayoffCopy } from "@/lib/tool-pages";
 import { DebtPayoffExample } from "./debt-payoff-example";
 import { BLANK_FORM, DebtPayoffForm } from "./debt-payoff-form";
 import { DebtPayoffResults } from "./debt-payoff-results";
@@ -39,10 +39,12 @@ const noSubscription = () => () => {};
 export function DebtPayoffCalculator({
   example,
   labels,
+  secondaryCta,
   serverMonth,
 }: {
   example: DebtPayoffCopy["example"];
   labels: DebtPayoffCopy["labels"];
+  secondaryCta: SecondaryCtaCopy;
   // The month of the server render, as YYYY-MM. The browser then uses its own month.
   serverMonth: string;
 }) {
@@ -99,6 +101,7 @@ export function DebtPayoffCalculator({
         isExample={showsExample}
         month={month}
         labels={labels}
+        secondaryCta={secondaryCta}
       />
     </div>
   );
