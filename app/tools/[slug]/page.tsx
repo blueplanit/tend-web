@@ -6,6 +6,7 @@ import { Beta, Faq, SiteFooter, SiteHeader } from "@/components/landing/sections
 import { LastReviewed } from "@/components/last-reviewed";
 import { ToolPageStructuredData } from "@/components/structured-data";
 import { DebtPayoffCalculator } from "@/components/tools/debt-payoff-calculator";
+import { currentMonth } from "@/lib/dates";
 import { getLandingCopy } from "@/lib/landing-copy";
 import { getToolPage, getToolPageSummaries, toolPageMetadata, type ToolPage } from "@/lib/tool-pages";
 
@@ -36,20 +37,19 @@ export async function generateMetadata({ params }: PageProps<"/tools/[slug]">): 
 }
 
 // The current month, as YYYY-MM, for the debt-free dates of the example in the HTML.
-// Cache Components allows new Date() only in a cached function here. The month changes
-// when the next UTC month starts, so the page renders again then. The browser uses the
-// reader's own month.
+// Cache Components allows new Date() only in a cached function here. currentMonth sets how
+// long the page lives, so it renders again when the UTC month changes. The browser uses
+// the reader's own month.
 async function getServerMonth() {
   "use cache";
-  const now = new Date();
-  const nextMonth = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1);
+  const { month, revalidate } = currentMonth(new Date());
   cacheLife({
     stale: 60 * 5,
-    revalidate: Math.ceil((nextMonth - now.getTime()) / 1000),
+    revalidate,
     // As long as a Contentful read. A failed render then keeps the last good page.
     expire: 60 * 60 * 24 * 365,
   });
-  return now.toISOString().slice(0, 7);
+  return month;
 }
 
 // The tool key picks the calculator.

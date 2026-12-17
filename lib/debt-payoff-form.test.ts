@@ -31,6 +31,8 @@ describe("readForm", () => {
     ["a balance in scientific notation", { balance: "1e5" }, { balance: "invalid" }],
     ["a balance too long for a number", { balance: "9".repeat(400) }, { balance: "invalid" }],
     ["a comma as the decimal point", { balance: "3.180,50" }, { balance: "invalid" }],
+    ["a balance with a percent sign", { balance: "24%" }, { balance: "invalid" }],
+    ["an APR with a dollar sign", { apr: "$5" }, { apr: "invalid" }],
     ["a negative APR", { apr: "-1" }, { apr: "invalid" }],
     ["an APR above 100", { apr: "100.01" }, { apr: "invalid" }],
     ["a zero minimum payment", { minimumPayment: "0" }, { minimumPayment: "invalid" }],
@@ -42,7 +44,7 @@ describe("readForm", () => {
     expect(reading.input).toBeNull();
   });
 
-  it.each(["0", "-1", "lots"])("names the monthly amount %j as invalid, and gives no numbers", (amount) => {
+  it.each(["0", "-1", "lots", "24%"])("names the monthly amount %j as invalid, and gives no numbers", (amount) => {
     expect(readForm([VISA], amount)).toEqual({
       debtErrors: {},
       monthlyAmountError: "invalid",
