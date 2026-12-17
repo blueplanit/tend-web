@@ -52,6 +52,7 @@ export function DebtPayoffResults({
   labels,
   secondaryCta,
   onMonthlyAmountChange,
+  onOrderChange,
 }: {
   // Null until one debt and the monthly amount are usable.
   plan: Plan | null;
@@ -64,6 +65,8 @@ export function DebtPayoffResults({
   labels: Labels;
   secondaryCta: SecondaryCtaProps;
   onMonthlyAmountChange: (text: string) => void;
+  // Runs when the reader picks an order to see.
+  onOrderChange: () => void;
 }) {
   const { results, messages } = labels;
   const [order, setOrder] = useState<PayoffOrder>("smallestFirst");
@@ -78,15 +81,20 @@ export function DebtPayoffResults({
     >
       {/* A screen reader announces the heading when it changes. The rest would be too long to
           hear at each key. */}
-      <div role="status" className="wrap-anywhere">
-        {isExample && <p className="mb-1.5 font-bold">{results.exampleNote}</p>}
-        <h2 className="font-display text-3xl leading-tight font-semibold text-balance sm:text-4xl">
-          {heading}
-        </h2>
-        {body && <p className="mt-1.5 text-lg">{body}</p>}
-        {plan && plan.leftOut.length > 0 && (
-          <p className="mt-1.5">{fillText(results.leftOut, { debts: nameList.format(plan.leftOut) })}</p>
-        )}
+      <div className="wrap-anywhere">
+        <div role="status">
+          {isExample && <p className="mb-1.5 font-bold">{results.exampleNote}</p>}
+          <h2 className="font-display text-3xl leading-tight font-semibold text-balance sm:text-4xl">
+            {heading}
+          </h2>
+          {body && <p className="mt-1.5 text-lg">{body}</p>}
+        </div>
+        {/* Apart from the heading, so a change here does not announce the heading again. */}
+        <div aria-live="polite">
+          {plan && plan.leftOut.length > 0 && (
+            <p className="mt-1.5">{fillText(results.leftOut, { debts: nameList.format(plan.leftOut) })}</p>
+          )}
+        </div>
       </div>
       {shown && (
         <>
@@ -96,7 +104,10 @@ export function DebtPayoffResults({
               order={order}
               month={month}
               labels={results}
-              onChange={setOrder}
+              onChange={(picked) => {
+                onOrderChange();
+                setOrder(picked);
+              }}
             />
           )}
           <PlanDetail plan={shown} order={order} isExample={isExample} month={month} labels={results} />

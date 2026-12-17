@@ -96,6 +96,11 @@ function monthlyInterest(balance: number, { apr, interestType }: PayoffDebt) {
     : (balance * apr) / 12;
 }
 
+// What the first month's payments can go to: the balance and its first interest.
+export function firstMonthBalance(debt: PayoffDebt) {
+  return debt.balance + monthlyInterest(debt.balance, debt);
+}
+
 // Runs the plan month by month. `order` holds the debts in payoff order.
 // Each month, interest is added first. Then the plan pays.
 export function simulatePayoff(order: readonly PayoffDebt[], monthlyAmount: number): PayoffOutcome {

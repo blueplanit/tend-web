@@ -13,6 +13,8 @@ const PAGE_URL_KEYS = ["[Amplitude] Page Location", "[Amplitude] Page URL"];
 const AMPLITUDE_API_KEY = process.env.NEXT_PUBLIC_AMPLITUDE_API_KEY;
 
 let initialized = false;
+// The events that came before Amplitude started.
+let waitingEvents: [name: string, properties?: Record<string, unknown>][] = [];
 
 // Amplitude's page view plugin adds these campaign values to each page view, even
 // with attribution capture off. They hold raw tags, click IDs and the full referrer
@@ -86,6 +88,9 @@ export function initAmplitude() {
   });
   if (!initialized) return;
 
+  for (const event of waitingEvents) trackAmplitude(...event);
+  waitingEvents = [];
+
   // Amplitude sends queued events about once a second. A store link leaves the page
   // at once, so store_click would wait until the visitor comes back. A beacon still
   // sends after the page hides. Back on the page, the normal transport returns.
@@ -104,6 +109,9 @@ export function trackAmplitude(
   eventName: string,
   eventProperties?: Record<string, unknown>,
 ) {
-  if (!initialized) return;
+  if (!initialized) {
+    if (AMPLITUDE_API_KEY && ANALYTICS_ENABLED) waitingEvents.push([eventName, eventProperties]);
+    return;
+  }
   safely(`track ${eventName}`, () => amplitude.track(eventName, eventProperties));
 }

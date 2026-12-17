@@ -9,16 +9,7 @@ import {
   smallestBalanceOrder,
   type PayoffDebt,
 } from "./debt-payoff";
-
-function debt(
-  id: string,
-  balance: number,
-  apr: number,
-  minimumPayment: number,
-  interestType: PayoffDebt["interestType"] = "compounds-daily",
-): PayoffDebt {
-  return { id, balance, apr, minimumPayment, interestType };
-}
+import { debt } from "./test-utils/payoff-debt";
 
 const ids = (debts: PayoffDebt[]) => debts.map(({ id }) => id);
 

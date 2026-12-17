@@ -21,6 +21,8 @@ import { FieldError, keepFocus, labelClass, NumberInput } from "./number-field";
 type DebtRow = TypedDebt & {
   // The number fields that the reader has left. An unfinished value shows its message only then.
   visited: Partial<Record<DebtNumberField, boolean>>;
+  // The name when the reader last left its field.
+  settledName: string;
 };
 
 // The monthly amount as typed.
@@ -44,6 +46,7 @@ function withBlankRow(form: FormState): FormState {
     minimumPayment: "",
     interestType: "compounds-daily",
     visited: {},
+    settledName: "",
   };
   return { ...form, rows: [...form.rows, row], nextRowNumber: form.nextRowNumber + 1, focusRowId: id };
 }
@@ -73,6 +76,18 @@ function defaultName(index: number, fields: DebtPayoffCopy["labels"]["fields"]) 
 // The name of each debt, by debt id.
 export function debtNames({ rows }: FormState, fields: DebtPayoffCopy["labels"]["fields"]) {
   return new Map(rows.map((row, index) => [row.id, row.name.trim() || defaultName(index, fields)]));
+}
+
+// The names of the debts with an error. They follow the fields that the reader has left, so a
+// screen reader does not announce a name at each key.
+export function settledNames(
+  { rows }: FormState,
+  fields: DebtPayoffCopy["labels"]["fields"],
+  debtErrors: Record<string, DebtErrors>,
+) {
+  return rows.flatMap((row, index) =>
+    debtErrors[row.id] ? [row.settledName.trim() || defaultName(index, fields)] : [],
+  );
 }
 
 export function DebtPayoffForm({
@@ -108,6 +123,13 @@ export function DebtPayoffForm({
       rows: current.rows.map((row) =>
         row.id === id ? { ...row, visited: { ...row.visited, [field]: true } } : row,
       ),
+    }));
+  }
+
+  function leaveName(id: string) {
+    setForm((current) => ({
+      ...current,
+      rows: current.rows.map((row) => (row.id === id ? { ...row, settledName: row.name } : row)),
     }));
   }
 
@@ -160,6 +182,7 @@ export function DebtPayoffForm({
                     placeholder={defaultName(index, fields)}
                     value={row.name}
                     onChange={(event) => changeRow(row.id, { name: event.target.value })}
+                    onBlur={() => leaveName(row.id)}
                     className="h-11 min-w-0 flex-1 rounded-lg text-lg font-bold placeholder:text-ink focus:bg-white focus:placeholder:text-muted focus:px-2 focus:outline-2 focus:outline-leaf"
                   />
                   {form.rows.length > 1 && (

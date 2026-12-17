@@ -22,7 +22,6 @@ export function MonthlyAmount({
   fields,
   autoFocus,
   onChange,
-  onEarlyEdit,
   onLeave,
 }: {
   value: string;
@@ -34,8 +33,6 @@ export function MonthlyAmount({
   fields: Fields;
   autoFocus: boolean;
   onChange: (value: string) => void;
-  // Takes a value that the reader set before React started.
-  onEarlyEdit: (value: string) => void;
   onLeave: () => void;
 }) {
   const id = useId();
@@ -61,8 +58,8 @@ export function MonthlyAmount({
   const slider = useRef<HTMLInputElement>(null);
   useEarlyEdit(() => {
     if (!field.current || !slider.current) return;
-    if (field.current.value !== value) onEarlyEdit(field.current.value);
-    else if (slider.current.value !== String(sliderValue)) onEarlyEdit(slider.current.value);
+    if (field.current.value !== value) onChange(field.current.value);
+    else if (slider.current.value !== String(sliderValue)) onChange(slider.current.value);
   });
 
   return (

@@ -1,5 +1,11 @@
 import { formatMonthAfter } from "./dates";
-import type { PayoffComparison, PayoffDebt, PayoffOrder, PayoffOutcome } from "./debt-payoff";
+import {
+  firstMonthBalance,
+  type PayoffComparison,
+  type PayoffDebt,
+  type PayoffOrder,
+  type PayoffOutcome,
+} from "./debt-payoff";
 import { fillText } from "./fill-text";
 import { dollars, shortDollars } from "./money";
 import type { DebtPayoffCopy } from "./tool-pages";
@@ -14,6 +20,7 @@ export type Plan = {
   // The name of each debt, by debt id.
   names: ReadonlyMap<string, string>;
   // The names of the debts that the plan leaves out, because they miss a usable number.
+  // A name changes here only when the reader leaves its field.
   leftOut: string[];
   monthlyAmount: number;
   comparison: PayoffComparison;
@@ -65,17 +72,18 @@ export function firstStep(
   isExample: boolean,
   labels: Labels["results"],
 ) {
-  const { minimumsTotal, extra } = comparison;
   if (debts.length === 1) {
     // "Up to": the last payment is only what is left of the debt.
+    const minimum = Math.min(debts[0].minimumPayment, firstMonthBalance(debts[0]));
     return fillText(labels.oneDebtAmount, {
-      amount: shortDollars.format(Math.max(monthlyAmount, minimumsTotal)),
+      amount: shortDollars.format(Math.max(monthlyAmount, minimum)),
     });
   }
   // A debt that its own minimum clears has no use for the extra. The next one gets it.
   const target = comparison[order].clearMonths
     .map(({ id }) => debts.find((debt) => debt.id === id))
-    .find((debt) => debt && debt.minimumPayment < debt.balance);
+    .find((debt) => debt && debt.minimumPayment < firstMonthBalance(debt));
+  const { extra } = comparison;
   if (extra === 0 || !target) return labels.noExtra;
   return fillText(isExample ? labels.exampleExtraGoesTo : labels.extraGoesTo, {
     extra: shortDollars.format(extra),

@@ -1,17 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { comparePayoffOrders, type PayoffDebt, simulatePayoff } from "./debt-payoff";
 import { clearTimeline, firstStep, resultsHeadline } from "./debt-payoff-results";
+import { debt } from "./test-utils/payoff-debt";
 import { DEBT_PAYOFF_COPY } from "./test-utils/tool-page-entry";
-
-function debt(
-  id: string,
-  balance: number,
-  apr: number,
-  minimumPayment: number,
-  interestType: PayoffDebt["interestType"] = "compounds-daily",
-): PayoffDebt {
-  return { id, balance, apr, minimumPayment, interestType };
-}
 
 function headline(debts: PayoffDebt[], monthlyAmount: number) {
   return resultsHeadline(
@@ -109,6 +100,13 @@ describe("the first step of the plan", () => {
     );
   });
 
+  it("counts the interest of the first month, which comes before the payments", () => {
+    // Costly owes about $1,087 after its interest. Its minimum and the whole extra go to it.
+    expect(step([debt("Costly", 1000, 1, 1000), debt("Next", 5000, 0.1, 100)], 1150)).toBe(
+      "Your extra $50 goes to Costly first.",
+    );
+  });
+
   it("names no debt when there is no extra, or when the minimums clear every debt", () => {
     const { noExtra } = DEBT_PAYOFF_COPY.labels.results;
 
@@ -119,6 +117,8 @@ describe("the first step of the plan", () => {
   it("gives one debt up to the monthly amount, or up to its minimum when that is higher", () => {
     expect(step([debt("Only", 100, 0, 25)], 500)).toBe("Up to $500 a month goes to this debt.");
     expect(step([debt("Only", 1000, 0, 50)], 20)).toBe("Up to $50 a month goes to this debt.");
+    // The minimum clears the balance and its first $2.02 of interest.
+    expect(step([debt("Only", 100, 0.24, 150)], 50)).toBe("Up to $102.02 a month goes to this debt.");
   });
 });
 

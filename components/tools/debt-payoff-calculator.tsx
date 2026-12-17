@@ -12,6 +12,7 @@ import {
   DebtPayoffForm,
   debtNames,
   errorMessage,
+  settledNames,
   type TypedAmount,
 } from "./debt-payoff-form";
 import { DebtPayoffResults } from "./debt-payoff-results";
@@ -83,12 +84,16 @@ export function DebtPayoffCalculator({
   const isCounted = useRef(false);
 
   // Next.js keeps this component, hidden, after the reader goes to another page of the site.
-  // The effect runs again when the reader comes back. That is a new page view.
-  useEffect(() => {
-    isCounted.current = false;
-  }, []);
+  // The cleanup runs when the reader leaves. The next visit is a new page view. An effect
+  // that resets on arrival would run after an early edit counts, and count it twice.
+  useEffect(
+    () => () => {
+      isCounted.current = false;
+    },
+    [],
+  );
 
-  // The first change to a value counts as one use. The event carries the tool key only.
+  // The first change to an input counts as one use. The event carries the tool key only.
   function countUse() {
     if (isCounted.current) return;
     isCounted.current = true;
@@ -99,7 +104,12 @@ export function DebtPayoffCalculator({
   function openForm() {
     setShowsExample(false);
     setHasOpenedForm(true);
-    setForm((current) => ({ ...current, focusRowId: "" }));
+    setForm((current) => ({
+      ...current,
+      focusRowId: "",
+      // "See example" can take the form away while the reader is in a name field.
+      rows: current.rows.map((row) => ({ ...row, settledName: row.name })),
+    }));
   }
 
   // Changes the monthly amount on the page: the example's or the reader's.
@@ -124,7 +134,7 @@ export function DebtPayoffCalculator({
   let plan: Plan | null = null;
   if (typeof amount === "number" && hasDebt) {
     const names = debtNames(form, fields);
-    const leftOut = Object.keys(debtErrors).map((id) => names.get(id) ?? "");
+    const leftOut = settledNames(form, fields, debtErrors);
     plan = showsExample ? examplePlan(example, amount) : makePlan(debts, names, leftOut, amount);
   }
 
@@ -146,9 +156,6 @@ export function DebtPayoffCalculator({
           fields={fields}
           autoFocus={!showsExample}
           onChange={setAmountText}
-          // It does not count as a use: analytics has not started yet, so the event would be
-          // lost. The next change counts.
-          onEarlyEdit={(text) => changeAmount({ text })}
           onLeave={() => changeAmount({ isVisited: true })}
         />
         <div className="mt-5 border-t border-ink/10 pt-5">
@@ -182,6 +189,7 @@ export function DebtPayoffCalculator({
         labels={labels}
         secondaryCta={secondaryCta}
         onMonthlyAmountChange={setAmountText}
+        onOrderChange={countUse}
       />
     </div>
   );

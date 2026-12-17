@@ -5,6 +5,26 @@ import { deploymentEnv, importWithEnv } from "../test-utils/import-with-env";
 const amplitude = vi.hoisted(() => ({ add: vi.fn(), init: vi.fn(), track: vi.fn() }));
 vi.mock("@amplitude/analytics-browser", () => amplitude);
 
+// Loads the analytics modules as the production site does, before they start.
+async function unstartedPage() {
+  const dataLayer: IArguments[] = [];
+  vi.stubGlobal("window", {
+    addEventListener: vi.fn(),
+    location: { pathname: "/tools/debt-payoff-calculator", href: "https://tendfinance.co/tools/debt-payoff-calculator" },
+    localStorage: { getItem: () => null },
+    dataLayer,
+  });
+  vi.stubGlobal("document", { referrer: "" });
+  const env = { ...deploymentEnv("production"), NEXT_PUBLIC_AMPLITUDE_API_KEY: "test-key" };
+  const modules = await importWithEnv(env, async () => ({
+    ...(await import("./amplitude")),
+    ...(await import("./calculator")),
+    ...(await import("./ga")),
+  }));
+  const gaEvents = () => dataLayer.map((entry) => [...entry]).filter(([command]) => command === "event");
+  return { ...modules, gaEvents };
+}
+
 // Starts analytics as the production site does, on the calculator's page.
 async function productionPage() {
   const gtag = vi.fn();
@@ -47,5 +67,25 @@ describe("the calculator used event", () => {
 
     expect(amplitude.track.mock.calls).toEqual([["Calculator Used", PROPERTIES]]);
     expect(gtag.mock.calls).toEqual([["event", "calculator_used", PROPERTIES]]);
+  });
+
+  it("waits for analytics when it comes first, and goes out once, after the page view", async () => {
+    const { initAmplitude, initGa, trackGaPageView, trackCalculatorUsed, gaEvents } = await unstartedPage();
+
+    trackCalculatorUsed("debt-payoff");
+    expect(amplitude.track).not.toHaveBeenCalled();
+
+    // React can run each start twice.
+    for (let run = 0; run < 2; run++) {
+      initAmplitude();
+      initGa("G-TEST", false);
+      trackGaPageView();
+    }
+
+    expect(amplitude.track.mock.calls).toEqual([["Calculator Used", PROPERTIES]]);
+    expect(gaEvents()).toEqual([
+      ["event", "page_view"],
+      ["event", "calculator_used", PROPERTIES],
+    ]);
   });
 });

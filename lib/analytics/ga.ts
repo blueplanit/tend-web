@@ -14,6 +14,8 @@ declare global {
 
 let initialized = false;
 let previousLocation: string | undefined;
+// The events that came before GA4 started. They go out after the first page view.
+let waitingEvents: [name: string, properties: Record<string, unknown>][] = [];
 
 // Queues the GA4 setup. gtag.js reads the queue when it loads.
 // The attribution fields go out with every event.
@@ -51,4 +53,17 @@ export function trackGaPageView() {
     window.gtag?.("event", "page_view");
     previousLocation = location;
   });
+  const events = waitingEvents;
+  waitingEvents = [];
+  for (const event of events) trackGa(...event);
+}
+
+// Sends one event to GA4, or keeps it until GA4 starts. Where GA4 is off, it never goes out.
+export function trackGa(name: string, properties: Record<string, unknown>) {
+  const { gtag } = window;
+  if (!gtag) {
+    waitingEvents.push([name, properties]);
+    return;
+  }
+  safely(`GA4 track ${name}`, () => gtag("event", name, properties));
 }

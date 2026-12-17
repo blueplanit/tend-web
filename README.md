@@ -25,6 +25,7 @@ npm test         # Vitest
 | `app/tools/[slug]/`, `components/tools/` | The Tool Pages and their calculators |
 | `lib/debt-payoff.ts` | The payoff maths of the debt payoff calculator. It is a port of Tend's payoff maths. See [The payoff maths](#the-payoff-maths). |
 | `lib/debt-payoff-form.ts` | Reads the values that a reader types into the debt payoff calculator: text in, numbers and errors out |
+| `lib/debt-payoff-results.ts` | What the results of the debt payoff calculator say: the heading, the first step of a plan, and the month that clears each debt |
 | `lib/content.ts` | Default landing copy. The site shows it only when Contentful fails. |
 | `app/api/revalidate/route.ts` | The Contentful webhook. A publish reaches the site in seconds. A removed Blog Post, Keyword Page or Tool Page leaves it in seconds. |
 | `contentful/` | Content model migrations and the seed script |
@@ -74,9 +75,9 @@ Analytics and indexing run on the production deployment only. The site reads `VE
 | `Waitlist Clicked` | `waitlist_click` | `platform`, `location` |
 | `Calculator Used` | `calculator_used` | `tool` |
 
-Every event also carries the first and latest touch. Each event except the page view also carries `current_page`.
+An event that comes before Amplitude or GA4 has started waits for it. Every event also carries the first and latest touch. Each event except the page view also carries `current_page`.
 
-The calculator sends `calculator_used` on the reader's first change to a value, once per page view. The monthly amount of the example counts, with the field, the slider or the "Add $50" button. `tool` holds the tool key, such as `debt-payoff`. The event never carries an amount, a debt name or a count of debts.
+The calculator sends `calculator_used` on the reader's first change to an input, once per page view. These count: a field, the slider, the button that adds to the monthly amount, and the choice of a payoff order. The monthly amount of the example counts too, and so does a change before the page has finished loading. `tool` holds the tool key, such as `debt-payoff`. The event never carries an amount, a debt name or a count of debts.
 
 A click on a "Coming soon" button sends `available: false`. That measures demand for each platform before the beta opens.
 
@@ -247,7 +248,7 @@ A Tool Page holds one tool at `/tools/<slug>`. The first one is the debt payoff 
 - **Results:** when the two orders differ, the heading and two choices compare them. The reader picks the order whose plan shows below. It opens on smallest balance first. With one debt, or with two orders that are the same, there is no choice to make, so the heading gives the one result. Recommend no order.
 - **Help notes:** `interestHelp` and `monthlyAmountHelp` hold the text behind the "?" buttons. A reader can miss a note, so put no warning there.
 - **Secondary call to action:** `secondaryCta` holds a `heading` and a `body`. The beta buttons show below them. It is in the copy of every tool, and each Tool Page has its own wording. To change it, edit the copy JSON and publish. Promise no outcome. The debt payoff calculator shows it in the reader's own results, when at least one order finishes. It never shows with the example. Its heading can say that Tend keeps the plan up to date: Tend works out the plan again after each logged payment.
-- **Messages:** each `invalid…` message shows at its field, for a wrong value and for an empty field. Use no shame and no fear. `incomplete` takes the place of the results until one debt and the monthly amount are usable. The results then use each complete debt, and `labels.results.leftOut` names the others. A debt with no name and no numbers gets no message. `belowMinimums` must not promise a fixed monthly amount: the minimums go down as each debt clears.
+- **Messages:** each `invalid…` message shows at its field, for a wrong value and for an empty field. `invalidMonthlyAmount` also shows in the results, when only the monthly amount is missing. Use no shame and no fear. `incomplete` takes the place of the results until one debt and the monthly amount are usable. The results then use each complete debt, and `labels.results.leftOut` names the others. A debt with no name and no numbers gets no message. `belowMinimums` must not promise a fixed monthly amount: the minimums go down as each debt clears.
 - **Privacy:** the reader's numbers stay in the browser. No amount, debt name or count of debts goes to a server, the URL or analytics.
 - **Assumptions:** state each of these facts. We add interest monthly, from the daily rate. Minimum payments stay as entered. There are no new charges and no fees. State the payoff order and the 600-month limit.
 - **Publish:** within seconds, the page is live at `/tools/<slug>` and in `sitemap.xml`.

@@ -141,8 +141,8 @@ export const debtPayoffCopySchema = z.strictObject({
       // Where the money above the minimums goes first.
       extraGoesTo: textWith("extra", "debt"),
       exampleExtraGoesTo: textWith("extra", "debt"),
-      // In its place, when no debt can use an extra, or with one debt. The last payment of a
-      // debt is smaller, so oneDebtAmount says "up to".
+      // In its place: noExtra when there is no extra or no debt can use it, and oneDebtAmount
+      // with one debt. The last payment of a debt is smaller, so oneDebtAmount says "up to".
       noExtra: text,
       oneDebtAmount: textWith("amount"),
       // Above the month that clears each debt.
@@ -159,6 +159,7 @@ export const debtPayoffCopySchema = z.strictObject({
       // usable debt, invalidMonthlyAmount takes the place of the body.
       incomplete: z.strictObject({ heading: text, body: text }),
       // Each one shows at its field, for a wrong value and for an empty field.
+      // invalidMonthlyAmount also shows in the results. See incomplete.
       invalidBalance: text,
       invalidApr: text,
       invalidMinimumPayment: text,
