@@ -162,7 +162,7 @@ A Blog Post is a Blog Post entry in Contentful, with a Markdown body. Each field
 - **Replace the cover image:** publish the Blog Post again. The site ignores a change to an image alone.
 - **Social preview image:** a shared Blog Post shows its cover image. A Blog Post with no cover image shows the site card.
 
-Until a Founder publishes the first Blog Post, the Blog index is hidden: `/blog` returns 404, and the sitemap does not list it. The footer of each page links to the Blog index only while a Blog Post that passes the webhook check is live. The link needs no copy change. If the footer cannot read Contentful, it hides the link for some minutes.
+The footer of each page always links to the Blog index. Until a Founder publishes the first Blog Post, `/blog` says that the first post is on the way. It has a `noindex` tag, and the sitemap does not list it. The first publish removes the tag and shows the list.
 
 The Never-unpublish rule in [After you publish](#after-you-publish) is for the `landing` entry and the Legal document entries only. A Blog Post is safe to unpublish.
 
@@ -190,7 +190,7 @@ Do these steps once, in this order, before the first deploy of the blog code. St
    - Under Triggers, keep Entry Publish on. Turn on Entry Unpublish, Entry Archive and Entry Delete. Without them, a removed Blog Post stays live for up to 7 days.
    - Under Filters, add `blogPost` to the content type filter. Without it, no Blog Post change reaches the site.
 3. Deploy.
-4. Check: publish a "Test post" entry. Check `/blog`, the Blog Post and `/sitemap.xml`. Unpublish it. Check that the Blog Post returns 404 and that `/blog` returns 404 again. Delete the entry.
+4. Check: publish a "Test post" entry. Check `/blog`, the Blog Post and `/sitemap.xml`. Unpublish it. Check that the Blog Post returns 404 and that `/blog` no longer lists it. Delete the entry.
 
 ### Author and "Last reviewed"
 

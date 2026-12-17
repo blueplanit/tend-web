@@ -137,7 +137,7 @@ const SUMMARY_FIELDS = [
   "fields.coverImage",
 ];
 
-// The strict listing read. The Blog index, the sitemap, generateStaticParams and the
+// The one listing read. The Blog index, the sitemap, generateStaticParams and the
 // slug check all share it. A failed read throws, so no failure is cached.
 export async function getBlogPostSummaries(): Promise<BlogPostSummary[]> {
   "use cache";
@@ -158,27 +158,6 @@ export async function getBlogPostSummaries(): Promise<BlogPostSummary[]> {
       return [];
     }
   });
-}
-
-// Says if a Blog Post that passes the publish check is live. The footer links to the Blog index
-// only then. The webhook expires nothing for a refused Blog Post, so /blog can still answer 404.
-// A failed read hides the link for minutes, and the page still renders.
-// The catch must be INSIDE the cache scope. See readListing in lib/tool-pages.ts.
-export async function hasBlogPosts(): Promise<boolean> {
-  "use cache";
-  cacheTag(BLOG_POST_TYPE_TAG, BLOG_LISTING_TAG);
-  try {
-    const entries = await findEntries(CONTENT_TYPES.blogPost, {
-      select: [...SUMMARY_FIELDS, "fields.body"],
-      order: "-fields.publishDate",
-    });
-    cacheLife(CONTENTFUL_CACHE_PROFILE);
-    return entries.some((entry) => blogPostPublishSchema.safeParse(entry.fields).success);
-  } catch (error) {
-    console.error("SiteFooter: could not read Blog Posts.", error);
-    cacheLife("minutes");
-    return false;
-  }
 }
 
 // Reads one Blog Post, or null when no published post has this slug.

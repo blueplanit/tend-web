@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { BetaButtonLocation } from "@/lib/beta-button";
-import { hasBlogPosts } from "@/lib/blog-posts";
 import type { LandingCopy } from "@/lib/landing-copy";
 import { COMPANY_NAME, FEEDBACK_EMAIL } from "@/lib/site";
 import { getFooterToolPages, toolPagePath } from "@/lib/tool-pages";
@@ -278,8 +277,7 @@ export function Faq({ faq }: { faq: LandingCopy["faq"] }) {
 }
 
 export async function SiteFooter({ footer }: { footer: LandingCopy["footer"] }) {
-  const [toolPages, showBlog] = await Promise.all([getFooterToolPages(), hasBlogPosts()]);
-  const tools = toolPages.toSorted((a, b) => a.heading.localeCompare(b.heading, "en"));
+  const tools = (await getFooterToolPages()).toSorted((a, b) => a.heading.localeCompare(b.heading, "en"));
 
   return (
     <footer className="border-t border-ink/10">
@@ -301,11 +299,8 @@ export async function SiteFooter({ footer }: { footer: LandingCopy["footer"] }) 
         <p>
           © {COMPANY_NAME}. {footer.disclaimer}
         </p>
-        <nav
-          aria-label={showBlog ? "Blog, legal and contact" : "Legal and contact"}
-          className="flex flex-wrap gap-x-5 gap-y-1 font-bold"
-        >
-          {showBlog && <Link href="/blog" className="hover:text-ink">Blog</Link>}
+        <nav aria-label="Blog, legal and contact" className="flex flex-wrap gap-x-5 gap-y-1 font-bold">
+          <Link href="/blog" className="hover:text-ink">Blog</Link>
           <Link href="/privacy" className="hover:text-ink">Privacy policy</Link>
           <Link href="/terms" className="hover:text-ink">Terms of use</Link>
           <a href={`mailto:${FEEDBACK_EMAIL}`} className="hover:text-ink">

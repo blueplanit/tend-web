@@ -9,22 +9,13 @@ export function publishedEntry(id: string, fields: Record<string, unknown>): Ent
 }
 
 // Fakes the Delivery API at the HTTP level. Each content type gets its answer, or an HTTP
-// error status. A content type with no answer has no published entry. As in the real API,
-// an entry holds only the fields that the read selects.
+// error status. A content type with no answer has no published entry.
 export function deliveryApiServes(answers: Partial<Record<ContentType, Answer | number>>) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: URL) => {
       const answer = answers[url.searchParams.get("content_type") as ContentType] ?? { items: [] };
-      if (typeof answer === "number") return Response.json({}, { status: answer });
-      const selected = url.searchParams.get("select")?.split(",");
-      const items = answer.items.map(({ sys, fields }) => ({
-        sys,
-        fields: Object.fromEntries(
-          Object.entries(fields).filter(([name]) => !selected || selected.includes(`fields.${name}`)),
-        ),
-      }));
-      return Response.json({ ...answer, items });
+      return typeof answer === "number" ? Response.json({}, { status: answer }) : Response.json(answer);
     }),
   );
 }

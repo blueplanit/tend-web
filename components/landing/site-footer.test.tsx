@@ -12,20 +12,11 @@ function entry(slug: string, heading: string) {
   return publishedEntry(slug, { ...TOOL_PAGE_FIELDS, slug, copy });
 }
 
-const BLOG_POST_FIELDS = {
-  title: "How to make a debt payoff plan",
-  slug: "debt-payoff-plan",
-  excerpt: "A plan in four steps.",
-  publishDate: "2026-12-17",
-  authorName: "The Tend team",
-  body: "List your debts.",
-};
-
 stubContentful();
 
 describe("SiteFooter", () => {
   it.each([{ items: [] }, 500])("omits Tools and preserves legal/contact content for an empty or failed listing (%s)", async (answer) => {
-    deliveryApiServes({ toolPage: answer, blogPost: answer });
+    deliveryApiServes({ toolPage: answer });
     const html = renderToStaticMarkup(await SiteFooter({ footer: DEFAULT_LANDING_COPY.footer }));
     expect(html).not.toContain('aria-label="Tools"');
     expect(html).toContain('href="/privacy"');
@@ -64,38 +55,20 @@ describe("SiteFooter", () => {
     expect(html).toContain('aria-label="Tools"');
     expect(html).toContain('href="/tools/debt-payoff-calculator"');
     expect(html).toContain("Debt payoff calculator</a>");
-    expect(html.indexOf("Debt payoff calculator</a>")).toBeLessThan(html.indexOf("Legal and contact"));
+    expect(html.indexOf("Debt payoff calculator</a>")).toBeLessThan(html.indexOf("Blog, legal and contact"));
     expect(html).toContain('href="/privacy"');
     expect(html).toContain('href="/terms"');
   });
 });
 
 describe("the link to the Blog index", () => {
-  const post = publishedEntry("post", BLOG_POST_FIELDS);
-  const invalidPost = publishedEntry("invalid", { ...BLOG_POST_FIELDS, slug: "Has Spaces" });
-  // The webhook refuses this version, so /blog can still answer 404.
-  const refusedPost = publishedEntry("refused", {
-    ...BLOG_POST_FIELDS,
-    body: "![A chart](https://example.com/chart.png)",
-  });
-
-  it("shows in the legal row, and in its name, when a valid Blog Post is live", async () => {
-    deliveryApiServes({ blogPost: { items: [invalidPost, refusedPost, post] } });
+  it.each([
+    ["nothing is published", {}],
+    ["each Contentful read fails", { toolPage: 500, blogPost: 500 }],
+  ])("shows in the legal row, and in its name, when %s", async (_, answers) => {
+    deliveryApiServes(answers);
     const html = renderToStaticMarkup(await SiteFooter({ footer: DEFAULT_LANDING_COPY.footer }));
     const legalRow = html.slice(html.indexOf('aria-label="Blog, legal and contact"'));
     expect(legalRow).toMatch(/^aria-label.*href="\/blog">Blog<\/a>.*href="\/privacy"/);
-  });
-
-  it.each([
-    ["no Blog Post is live", { items: [] }],
-    ["each live Blog Post is invalid", { items: [invalidPost] }],
-    ["the webhook refused the only Blog Post", { items: [refusedPost] }],
-    ["the listing read fails", 500],
-  ])("does not show when %s", async (_, answer) => {
-    deliveryApiServes({ blogPost: answer });
-    const html = renderToStaticMarkup(await SiteFooter({ footer: DEFAULT_LANDING_COPY.footer }));
-    expect(html).not.toContain('href="/blog"');
-    expect(html).toContain('aria-label="Legal and contact"');
-    expect(html).toContain('href="/privacy"');
   });
 });

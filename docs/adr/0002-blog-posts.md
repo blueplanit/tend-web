@@ -64,7 +64,7 @@ As in asv2-web ADR-0003 decision 4, the post read first checks the slug against 
 
 - **`/blog/<slug>` sets `ensureStatic = "navigation"`.** Partial Prefetching otherwise serves the App Shell for an unlisted slug, with status 200. `notFound()` then streams in later. The setting makes the first visit wait for the complete render. An unknown slug then answers 404.
 - **A placeholder slug.** Cache Components rejects an empty `generateStaticParams`. With no Blog Posts, it returns the slug `_none`. That slug is not valid, so the slug check returns 404 with no Contentful call.
-- **The hidden blog.** With no published Blog Post, `/blog` returns 404 and the sitemap does not list the blog.
+- **The empty Blog index.** With no published Blog Post, `/blog` says that the first post is on the way. It has a `noindex` tag, and the sitemap does not list the blog. Until issue #37, it returned 404.
 
 ### 7. Differences from asv2-web ADR-0003
 
@@ -137,16 +137,15 @@ Issue #37 allows the Markdown image in a Blog Post body. The legal pages still s
 
 Issue #37 adds a "Blog" link to the footer row with the legal links. The header does not change, because its job is the beta.
 
-- **The link follows the listing.** It shows only while at least one Blog Post that passes the webhook check is live. The webhook expires nothing for a refused Blog Post, so `/blog` can still answer 404. A Founder changes no copy.
-- **A separate cached read.** The footer reads the listing with the same tags, under its own cache key. It also reads each body, because the webhook check needs it.
-- **The cache keeps a failed read.** This is an exception to decision 5, where a failed read throws and the cache keeps nothing. Here, a failed read hides the link for minutes, and the page still renders.
-- **The catch is inside the cached function.** Next.js records an error that leaves a cached function, even when the caller catches it. The page then answers 500. The Tool Page links in the footer use the same design.
+- **The link is static.** It shows on every page, and it reads nothing from Contentful. So it never depends on a Blog Post or on an outage.
+- **The Blog index always answers.** With no Blog Post, it shows a short message and not a 404. So the link always opens a page.
+- **Rejected: a link that shows only while a Blog Post is live.** The footer and the Blog index have separate caches. The link could then open a 404 after a refused first publish.
 
 ## Consequences
 
 - If a Founder replaces a cover image and does not publish the Blog Post again, the site keeps the old image for up to 7 days. The webhook ignores Asset topics. Acting on them would let one deleted image expire every cached post.
 - A removal expires every Blog Post read. Each Blog Post then costs one Delivery API call on its next visit. At this publish volume, the cost is small.
-- Each deploy reads the listing twice and each Blog Post once. The second listing read is the footer's, under its own cache key. This adds to the 3 calls per deploy in ADR-0001.
+- Each deploy reads the listing once and each Blog Post once. This adds to the 3 calls per deploy in ADR-0001.
 - Run migration `006-blog-post.cjs` before the first deploy of this code. Run `008-keyword-page.cjs` before the first deploy of the Keyword Page code. Run `009-tool-page.cjs` before the first deploy of the Tool Page code. The Delivery API can reject a query for a content type that does not exist. The build then fails.
 - The text below an image in a body can move when the image loads late. We accept this. Review it if Google's page experience report flags it.
 - A Blog Post with a draft image in its body goes live with a broken image. A Founder publishes the images first.
