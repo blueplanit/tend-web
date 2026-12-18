@@ -28,10 +28,16 @@ export type PrintRow = {
   cells: PrintCell[];
 };
 
-// The plan changes of one month, such as "Minimums only; One-time extra of $500".
+// The plan changes of one month, such as "Different amount: $400" or "Minimums only; One-time
+// extra of $500". The printout and the CSV both give this text, so they match.
 function changeNote(planMonth: PlanMonth, { changes, printout }: Labels) {
+  const rule = {
+    plan: "",
+    minimumsOnly: changes.minimumsOnly,
+    differentAmount: fillText(printout.differentAmount, { amount: shortDollars.format(planMonth.amount) }),
+  }[planMonth.rule];
   return [
-    planMonth.rule === "plan" ? "" : changes[planMonth.rule] + (planMonth.isRaised ? ` ${changes.raised}` : ""),
+    rule + (planMonth.isRaised ? ` ${changes.raised}` : ""),
     planMonth.extra > 0 ? fillText(printout.oneTimeExtra, { amount: shortDollars.format(planMonth.extra) }) : "",
   ]
     .filter(Boolean)
@@ -64,11 +70,13 @@ export function csvFile(
   plan: Pick<SnowballPlan, "schedule">,
   names: ReadonlyMap<string, string>,
   month: string,
-  { changes, csv }: Labels,
+  labels: Labels,
 ) {
+  const { csv } = labels;
   const text = planCsv(plan, {
     names,
     calendarMonth: (planMonth) => formatMonthAfter(month, planMonth),
+    changeNote: (planMonth) => changeNote(planMonth, labels),
     labels: {
       month: csv.month,
       calendarMonth: csv.calendarMonth,
@@ -76,9 +84,6 @@ export function csvFile(
       payment: csv.payment,
       balance: csv.balance,
       change: csv.change,
-      rules: { minimumsOnly: changes.minimumsOnly, differentAmount: changes.differentAmount },
-      oneTimeExtra: changes.oneTimeExtra,
-      raised: changes.raised,
     },
   });
   const name = fillText(csv.fileName, { month });

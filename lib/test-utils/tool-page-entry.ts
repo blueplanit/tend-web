@@ -344,6 +344,7 @@ export const DEBT_SNOWBALL_COPY: DebtSnowballCopy = {
         total: "Total",
         note: "Note",
         paidOff: "paid off",
+        differentAmount: "Different amount: {amount}",
         oneTimeExtra: "One-time extra of {amount}",
         footer: "Interest is added monthly from the daily rate. Minimums stay as entered. No new charges or fees.",
       },

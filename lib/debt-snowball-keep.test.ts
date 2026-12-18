@@ -67,8 +67,8 @@ describe("printRows", () => {
     const [raised] = rowsOf([{ id: "low", type: "differentAmount", startMonth: 1, length: 1, amount: 50 }]);
     const [different] = rowsOf([{ id: "high", type: "differentAmount", startMonth: 1, length: 1, amount: 150 }]);
 
-    expect(raised).toMatchObject({ total: 100, note: "Different amount (raised to the minimums)" });
-    expect(different).toMatchObject({ total: 150, note: "Different amount" });
+    expect(raised).toMatchObject({ total: 100, note: "Different amount: $50 (raised to the minimums)" });
+    expect(different).toMatchObject({ total: 150, note: "Different amount: $150" });
   });
 
   it("marks only the adjusted months of the example: minimums only in months 3 and 4, $1,000 extra in month 6", () => {
@@ -106,11 +106,25 @@ describe("csvFile", () => {
     // Month 1: the minimums, $50 each. Month 2: $210 pays off A and puts $160 on B.
     expect(text.split("\r\n").slice(0, 5)).toEqual([
       "Month,Calendar month,Debt,Payment,Balance after,Plan change",
-      "1,January 2027,Card A,50.00,50.00,Different amount (raised to the minimums)",
-      "1,January 2027,Card B,50.00,250.00,Different amount (raised to the minimums)",
-      "2,February 2027,Card A,50.00,0.00,One-time extra",
-      "2,February 2027,Card B,160.00,90.00,One-time extra",
+      "1,January 2027,Card A,50.00,50.00,Different amount: $50 (raised to the minimums)",
+      "1,January 2027,Card B,50.00,250.00,Different amount: $50 (raised to the minimums)",
+      "2,February 2027,Card A,50.00,0.00,One-time extra of $10",
+      "2,February 2027,Card B,160.00,90.00,One-time extra of $10",
     ]);
+  });
+
+  it("gives the plan change of each month as the printout does", () => {
+    const changes: PlanChange[] = [
+      { id: "tight", type: "minimumsOnly", startMonth: 1, length: 1 },
+      { id: "bonus", type: "oneTimeExtra", startMonth: 1, amount: 1000 },
+    ];
+    const pay: PlanChange[] = [{ id: "pay", type: "differentAmount", startMonth: 1, length: 1, amount: 150 }];
+
+    expect(fileOf(changes).text.split("\r\n")[1]).toBe(
+      '1,January 2027,Card A,100.00,0.00,"Minimums only; One-time extra of $1,000"',
+    );
+    expect(rowsOf(changes)[0].note).toBe("Minimums only; One-time extra of $1,000");
+    expect(fileOf(pay).text.split("\r\n")[1]).toBe("1,January 2027,Card A,100.00,0.00,Different amount: $150");
   });
 
   it("names the file with the month of the download", () => {

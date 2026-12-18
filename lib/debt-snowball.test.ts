@@ -338,15 +338,18 @@ describe("the CSV", () => {
     payment: "Payment",
     balance: "Balance after",
     change: "Plan change",
-    rules: { minimumsOnly: "Minimums only", differentAmount: "Different amount" },
-    oneTimeExtra: "One-time extra",
-    raised: "(raised to the minimums)",
   };
   const calendarMonth = (month: number) => `M${month}`;
+  // The text of the plan change column comes from the caller, as in the printout.
+  const changeNote = ({ rule, amount, isRaised, extra }: SnowballPlan["schedule"][number]) =>
+    [rule === "plan" ? "" : `${rule} ${amount}${isRaised ? " raised" : ""}`, extra > 0 ? `extra ${extra}` : ""]
+      .filter(Boolean)
+      .join("; ");
   const csv = (debts: Parameters<typeof planSnowball>[0], amount: number, changes: PlanChange[] = []) =>
     planCsv(planSnowball(debts, amount, changes), {
       names: new Map(debts.map(({ id }) => [id, id])),
       calendarMonth,
+      changeNote,
       labels,
     })
       .trimEnd()
@@ -367,8 +370,8 @@ describe("the CSV", () => {
   it("names the plan change of each month", () => {
     const lines = csv([debt("A", 1000, 0, 100)], 200, [differentAmount(1, 1, 50), oneTimeExtra(2, 10)]);
 
-    expect(lines[1]).toBe("1,M1,A,100.00,900.00,Different amount (raised to the minimums)");
-    expect(lines[2]).toBe("2,M2,A,210.00,690.00,One-time extra");
+    expect(lines[1]).toBe("1,M1,A,100.00,900.00,differentAmount 50 raised");
+    expect(lines[2]).toBe("2,M2,A,210.00,690.00,extra 10");
   });
 
   it("quotes a name with a comma, and keeps a spreadsheet from reading a name as a formula", () => {

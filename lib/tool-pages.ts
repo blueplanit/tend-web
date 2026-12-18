@@ -416,7 +416,8 @@ export const debtSnowballCopySchema = z.strictObject({
       download: text,
       // The names of the three kinds of plan change. The "Adjust specific months" section shows
       // them too: on the strip of months, keep each word to about 9 letters. raised comes after
-      // differentAmount in the printout and the CSV when the tool raised the amount to the minimums.
+      // printout.differentAmount in the printout and the CSV when the tool raised the amount to the
+      // minimums.
       changes: z.strictObject({ minimumsOnly: text, differentAmount: text, oneTimeExtra: text, raised: text }),
       // The printout shows the results heading, the summary line and the estimate note too.
       printout: z.strictObject({
@@ -429,7 +430,9 @@ export const debtSnowballCopySchema = z.strictObject({
         note: text,
         // After the payment that pays off a debt.
         paidOff: text,
-        // In the note column, in place of changes.oneTimeExtra.
+        // In the note column of the printout and the plan change column of the CSV, in place of
+        // changes.differentAmount and changes.oneTimeExtra.
+        differentAmount: textWith("amount"),
         oneTimeExtra: textWith("amount"),
         footer: text,
       }),

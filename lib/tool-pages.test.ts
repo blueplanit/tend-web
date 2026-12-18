@@ -288,6 +288,10 @@ describe("the debt snowball calculator copy", () => {
       "a printout one-time extra with no {amount}",
       snowballKeepPlan({ printout: { ...keepPlan.printout, oneTimeExtra: "One-time extra" } }),
     ],
+    [
+      "a printout different amount with no {amount}",
+      snowballKeepPlan({ printout: { ...keepPlan.printout, differentAmount: "Different amount" } }),
+    ],
     ["no CSV header for the balance", snowballKeepPlan({ csv: { ...keepPlan.csv, balance: undefined } })],
     ["a CSV file name with no {month}", snowballKeepPlan({ csv: { ...keepPlan.csv, fileName: "debt-snowball-plan" } })],
     ["the debt-snowball tool with the debt payoff calculator's copy", { ...SNOWBALL_PAGE, copy: COPY }],

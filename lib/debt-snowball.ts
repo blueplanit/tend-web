@@ -280,11 +280,6 @@ export type PlanCsvLabels = {
   payment: string;
   balance: string;
   change: string;
-  // The text in the change column for each rule, and for a one-time extra.
-  rules: Record<Exclude<MonthRule, "plan">, string>;
-  oneTimeExtra: string;
-  // Added after the different amount when the tool raised it to the minimums.
-  raised: string;
 };
 
 // A value in a CSV cell. A value with a comma, a quote or a line break goes in quotes.
@@ -303,23 +298,21 @@ export function planCsv(
   {
     names,
     calendarMonth,
+    changeNote,
     labels,
   }: {
     names: ReadonlyMap<string, string>;
     // The calendar month of a plan month, such as "January 2027".
     calendarMonth: (month: number) => string;
+    // The text of the plan change column for a month, or "" for a usual month.
+    changeNote: (month: PlanMonth) => string;
     labels: PlanCsvLabels;
   },
 ) {
   const rows = [[labels.month, labels.calendarMonth, labels.debt, labels.payment, labels.balance, labels.change]];
   let previousBalances = new Map<string, number>();
   for (const month of plan.schedule) {
-    const change = [
-      month.rule === "plan" ? "" : labels.rules[month.rule] + (month.isRaised ? ` ${labels.raised}` : ""),
-      month.extra > 0 ? labels.oneTimeExtra : "",
-    ]
-      .filter(Boolean)
-      .join("; ");
+    const change = changeNote(month);
     const balances = new Map<string, number>();
     for (const { id, payment, balance } of month.payments) {
       balances.set(id, balance);
