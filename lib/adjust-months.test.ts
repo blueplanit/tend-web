@@ -197,9 +197,10 @@ describe("adjustedMonthsLines", () => {
     );
   });
 
-  it("gives no comparison when the plan without the changes never finishes", () => {
+  it("says when the plan without the changes does not finish within the 600-month limit", () => {
     expect(adjustedMonthsLines(plan(400, 9000, { ...base, months: 600, finishes: false }), MONTH, labels)).toEqual([
       "With your adjusted months, the payoff date is April 2060, with $9,000.00 in total interest.",
+      "The plan without them does not pay off the debts within the 600-month limit.",
     ]);
   });
 

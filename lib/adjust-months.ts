@@ -188,7 +188,7 @@ export function adjustedMonthsLines(
     interest: dollars.format(plan.interest),
   });
   const base = plan.withoutChanges;
-  if (!base.finishes) return [result];
+  if (!base.finishes) return [result, text.baseNeverFinishes];
   const months = plan.months - base.months;
   const interest = plan.interest - base.interest;
   if (months === 0 && Math.abs(interest) < CENT) return [result, text.same];

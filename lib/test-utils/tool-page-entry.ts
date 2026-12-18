@@ -277,6 +277,7 @@ export const DEBT_SNOWBALL_COPY: DebtSnowballCopy = {
         moreInterest: "{amount} more in interest",
         sameInterest: "the same interest",
         same: "That is the same as the plan without them.",
+        baseNeverFinishes: "The plan without them does not pay off the debts within the 600-month limit.",
         neverFinishes: "With your adjusted months, the debts are not paid off within 600 months.",
       },
     },

@@ -342,7 +342,8 @@ export const debtSnowballCopySchema = z.strictObject({
       }),
       // The plan compared with the same plan with no plan changes. result comes first, then
       // comparison or same. comparison takes one of the three month texts as {finish} and one
-      // of the three interest texts as {interest}.
+      // of the three interest texts as {interest}. baseNeverFinishes takes the place of
+      // comparison when the plan without the changes does not finish within 600 months.
       result: z.strictObject({
         result: textWith("date", "interest"),
         comparison: textWith("finish", "interest"),
@@ -353,6 +354,7 @@ export const debtSnowballCopySchema = z.strictObject({
         moreInterest: textWith("amount"),
         sameInterest: text,
         same: text,
+        baseNeverFinishes: text,
         neverFinishes: text,
       }),
     }),

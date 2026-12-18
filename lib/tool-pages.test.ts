@@ -240,6 +240,10 @@ describe("the debt snowball calculator copy", () => {
       snowballAdjust({ result: { ...SNOWBALL.labels.adjustMonths.result, result: "With your adjusted months: {interest}." } }),
     ],
     [
+      "no adjusted-months result for a plan without them that does not finish",
+      snowballAdjust({ result: { ...SNOWBALL.labels.adjustMonths.result, baseNeverFinishes: undefined } }),
+    ],
+    [
       "a different-amount chip with no {amount}",
       snowballAdjust({ chips: { ...SNOWBALL.labels.adjustMonths.chips, differentAmount: "{months}: a different amount" } }),
     ],
