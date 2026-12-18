@@ -205,6 +205,7 @@ export const DEBT_SNOWBALL_COPY: DebtSnowballCopy = {
       exampleHeading: "The example plan",
       summaryHeading: "Summary",
       summaryMonthsAndInterest: "{months} · {interest} total interest paid",
+      summaryAdjustedMonthsNote: "This estimate accounts for the adjusted months.",
       estimateNote: "These results are estimates. Your real numbers can differ.",
       leftOut: "Not in these results yet: {debts}.",
       paidOffList: "When each debt is paid off",

@@ -230,13 +230,14 @@ describe("the debt snowball calculator copy", () => {
         labels: {
           ...SNOWBALL.labels,
           adjustMonths: { ...SNOWBALL.labels.adjustMonths, result },
-          results: { ...SNOWBALL.labels.results, summaryMonthsAndInterest: undefined },
+          results: { ...SNOWBALL.labels.results, summaryMonthsAndInterest: undefined, summaryAdjustedMonthsNote: undefined },
         },
       });
       deliveryApiServes({ items: [pageEntry(fields)] }, { items: [pageEntry(fields)] });
 
       expect((await getToolPage("debt-snowball-calculator"))?.copy.labels.results).toMatchObject({
         summaryMonthsAndInterest: "{months} · {interest} total interest paid",
+        summaryAdjustedMonthsNote: "This estimate accounts for the adjusted months.",
       });
     }
   });

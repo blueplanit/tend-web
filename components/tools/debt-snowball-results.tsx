@@ -26,6 +26,7 @@ const nameList = new Intl.ListFormat("en-US");
 // and with the highest rate first. Nothing here recommends an order.
 export function DebtSnowballResults({
   result,
+  hasPlanChanges,
   waiting,
   isExample,
   month,
@@ -35,6 +36,7 @@ export function DebtSnowballResults({
 }: {
   // Null until one debt and the monthly amount are usable.
   result: SnowballResult | null;
+  hasPlanChanges: boolean;
   // Takes the place of the results until then.
   waiting: { heading: string; body: string };
   // The results are the example's, not the reader's.
@@ -111,6 +113,7 @@ export function DebtSnowballResults({
         <h3 className="font-display text-lg font-semibold">{results.summaryHeading}</h3>
         <p className="mt-2 font-display text-2xl leading-tight font-semibold">{summary.date}</p>
         {summary.detail && <p className="mt-1 tabular-nums">{summary.detail}</p>}
+        {hasPlanChanges && <p className="mt-2 text-sm text-muted">{results.summaryAdjustedMonthsNote}</p>}
       </div>
 
       <div className="grid gap-3">

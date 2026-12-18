@@ -63,8 +63,8 @@ describe("the debt snowball calculator Tool Page", () => {
     vi.useRealTimers();
   });
 
-  async function snowballHtml() {
-    const entry = publishedEntry("tool-2", DEBT_SNOWBALL_PAGE_FIELDS);
+  async function snowballHtml(copy = DEBT_SNOWBALL_COPY) {
+    const entry = publishedEntry("tool-2", { ...DEBT_SNOWBALL_PAGE_FIELDS, copy });
     deliveryApiServes({ toolPage: { items: [entry] } });
     const props = { params: Promise.resolve({ slug: DEBT_SNOWBALL_PAGE_FIELDS.slug }), searchParams: Promise.resolve({}) };
     const stream = await renderToReadableStream(await ToolPagePage(props));
@@ -94,7 +94,8 @@ describe("the debt snowball calculator Tool Page", () => {
     expect(text).toContain("Card B paid off: month 13 January 2028");
     expect(text).toContain("Card C paid off: month 23 November 2028");
     // The summary below the charts reflects the plan with its changes.
-    const summary = "Summary Debt-free in November 2028 23 months · $1,906.60 total interest paid";
+    const summary = "Summary Debt-free in November 2028 23 months · $1,906.60 total interest paid " +
+      "This estimate accounts for the adjusted months.";
     expect(text).toContain(summary);
     expect(text.indexOf(summary)).toBeGreaterThan(text.indexOf("What the plan pays each month, by debt"));
     expect(text).not.toContain("With your adjusted months, the payoff date is");
@@ -107,6 +108,17 @@ describe("the debt snowball calculator Tool Page", () => {
     // The smallest balance has the highest rate, so the two orders are the same.
     expect(text).toContain("Paying the highest rate first gives the same order for these debts. Compare both orders");
     expect(html).toMatch(/<a[^>]*href="\/tools\/debt-payoff-calculator"[^>]*>Compare both orders<\/a>/);
+  });
+
+  it("omits the adjusted-month summary note when the plan has no changes", async () => {
+    const html = await snowballHtml({
+      ...DEBT_SNOWBALL_COPY,
+      example: { ...DEBT_SNOWBALL_COPY.example, changes: [] },
+    });
+    const text = textOf(html);
+
+    expect(text).toContain("Summary Debt-free in January 2029 25 months · $2,081.66 total interest paid");
+    expect(text).not.toContain(DEBT_SNOWBALL_COPY.labels.results.summaryAdjustedMonthsNote);
   });
 
   it("puts the calculator in no form element", async () => {

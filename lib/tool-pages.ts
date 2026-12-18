@@ -253,6 +253,7 @@ export const debtSnowballCopySchema = z.strictObject({
       // The summary of the current plan below the charts. Existing entries use this default.
       summaryHeading: text.default("Summary"),
       summaryMonthsAndInterest: textWith("months", "interest").default("{months} · {interest} total interest paid"),
+      summaryAdjustedMonthsNote: text.default("This estimate accounts for the adjusted months."),
       // Below the heading.
       estimateNote: text,
       // Names the debts that still miss a usable number. The results leave them out.

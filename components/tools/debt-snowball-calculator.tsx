@@ -177,6 +177,7 @@ export function DebtSnowballCalculator({
 
       <DebtSnowballResults
         result={result}
+        hasPlanChanges={changes.length > 0}
         waiting={
           // With a debt, only the monthly amount is missing.
           debts.length > 0 ? { ...messages.incomplete, body: messages.invalidMonthlyAmount } : messages.incomplete
