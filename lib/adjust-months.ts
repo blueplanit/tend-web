@@ -1,5 +1,5 @@
 import { formatMonthAfter } from "./dates";
-import { CLEARED, MAXIMUM_MONTHS, type PayoffDebt } from "./debt-payoff";
+import { CLEARED, MAXIMUM_MONTHS, monthlyInterest, type PayoffDebt } from "./debt-payoff";
 import { formatMonths } from "./debt-payoff-results";
 import { lastMonthOf, monthTotal, type MonthRule, type PlanChange, type SnowballPlan } from "./debt-snowball";
 import { fillText } from "./fill-text";
@@ -95,8 +95,9 @@ export function stripMonthLabel(
     .join(" ");
 }
 
-// About what minimums only pays in a month: the minimums of the debts that are still open at
-// its start. null after the last payment of the plan: there is nothing to pay.
+// About what minimums only pays in a month, as the plan maths works it out: for each debt still
+// open at its start, its minimum, or its balance with the month's interest when that is less.
+// null after the last payment of the plan: there is nothing to pay.
 export function minimumsInMonth(
   plan: Pick<SnowballPlan, "schedule">,
   debts: readonly PayoffDebt[],
@@ -104,12 +105,17 @@ export function minimumsInMonth(
 ) {
   if (month > plan.schedule.length) return null;
   const before = plan.schedule[month - 2];
-  return debts
-    .filter(({ id }) => {
-      const balance = before?.payments.find((payment) => payment.id === id)?.balance;
-      return balance === undefined || balance > CLEARED;
-    })
-    .reduce((total, { minimumPayment }) => total + minimumPayment, 0);
+  return debts.reduce((total, debt) => {
+    const start = before?.payments.find(({ id }) => id === debt.id)?.balance ?? debt.balance;
+    if (start <= 0) return total;
+    const balance = start + monthlyInterest(start, debt);
+    return balance > CLEARED ? total + Math.min(debt.minimumPayment, balance) : total;
+  }, 0);
+}
+
+// An amount for "About {amount}", in whole dollars, such as "$82".
+function aboutDollars(amount: number) {
+  return shortDollars.format(Math.round(amount));
 }
 
 // The note on minimums only in the sheet of a month. After the last payment of the plan, a
@@ -123,7 +129,7 @@ export function minimumsOnlyNote(
 ) {
   const minimums = minimumsInMonth(plan, debts, planMonth);
   if (minimums === null) return fillText(labels.notes.noEffect, { months: formatMonthAfter(month, planMonth) });
-  return fillText(labels.sheet.minimumsOnlyNote, { amount: shortDollars.format(minimums) });
+  return fillText(labels.sheet.minimumsOnlyNote, { amount: aboutDollars(minimums) });
 }
 
 // The note on the usual plan in the sheet of a month: what the plan pays in that month. When the
@@ -137,7 +143,7 @@ export function planNote(
 ) {
   const minimums = minimumsInMonth(plan, debts, planMonth);
   if (minimums !== null && monthlyAmount < minimums) {
-    return fillText(labels.sheet.planMinimumsNote, { amount: shortDollars.format(minimums) });
+    return fillText(labels.sheet.planMinimumsNote, { amount: aboutDollars(minimums) });
   }
   return fillText(labels.sheet.planNote, { amount: shortDollars.format(monthlyAmount) });
 }

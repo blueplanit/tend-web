@@ -100,11 +100,23 @@ describe("minimumsInMonth", () => {
     expect(minimumsInMonth(plan, cards, 16)).toBe(180);
   });
 
+  it("adds no more than the balance of a debt in its payoff month, as the plan maths does", () => {
+    // At 0%, A owes $30 with a $50 minimum: the first month pays $30 to A and $50 to B.
+    const zero = [debt("A", 30, 0, 50), debt("B", 1000, 0, 50)];
+    expect(minimumsInMonth(planSnowball(zero, 200), zero, 1)).toBe(80);
+
+    // Card C owes $80.44 after month 24. With a month of interest, month 25 pays $81.66, not $180.
+    const plan = planSnowball(cards, 500);
+    expect(minimumsInMonth(plan, cards, 25)).toBeCloseTo(81.66, 2);
+    expect(minimumsOnlyNote(plan, cards, 25, MONTH, labels)).toBe(
+      "About $82, the minimums. The usual plan starts again after.",
+    );
+  });
+
   it("gives no minimums after the last payment of the plan", () => {
     // The plan pays off the last debt in month 25.
     const plan = planSnowball(cards, 500);
 
-    expect(minimumsInMonth(plan, cards, 25)).toBe(180);
     expect(minimumsInMonth(plan, cards, 26)).toBeNull();
     expect(minimumsInMonth(plan, cards, 27)).toBeNull();
   });
