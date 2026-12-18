@@ -48,6 +48,31 @@ _Avoid_: strategy
 The sequence in which a plan pays off a user's debts. A Payoff method sets it. Two methods can give the same order.
 _Avoid_: payoff method (that is the rule, not the sequence)
 
+## Copy
+
+**Metaphor term**:
+A word from the garden picture in Tend. The nouns are garden, weed, plant and regrowth. The verbs are regrow, grow, plant, pull, water, clear, sprout and tend. The app name Tend is not a metaphor term. Pippy, Mood, Check-in, widget and calendar are not metaphor terms.
+
+Each metaphor term has one fixed financial meaning:
+
+- **garden**: all of the user's debts.
+- **weed**: one debt.
+- **regrow, regrowth**: the interest that a debt adds over a period of time.
+- **clear** (a weed): pay off a debt in full.
+- **sprout** (a weed): a debt shows up in the garden when the user adds it to Tend. A sprout is neutral, never celebrated.
+- **tend**: keep up with payments, log a payment, or lower the balance of one or more debts.
+
+Plant, grow, pull and water have no financial meaning. They describe Pippy's world only.
+_Avoid_: garden word, metaphor word
+
+**Financial term**:
+A word for money, debt or how debt works. Examples: debt, balance, interest, APR, payment, minimum payment, extra payment, loan, credit card, lender, due date, payoff.
+_Avoid_: money word, finance jargon
+
+**Defining sentence**:
+A sentence that links one metaphor term to one financial concept with "is", "is like", "represents", "stands for" or "as". It makes no other claim. Example: "Each weed is one debt."
+_Avoid_: definition (that can mean a glossary entry)
+
 ## Visitors
 
 **Campaign**:

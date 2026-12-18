@@ -17,7 +17,12 @@ This repo holds the Tend landing page. Read `CONTEXT.md` before you change copy 
 These rules apply to all user-facing copy: page text, alt text, metadata and images.
 
 - Write each term from `CONTEXT.md` in lowercase: garden, weed, mood, check-in, extra payment. Capitalize a term only at the start of a sentence or a heading. Names keep their capital: Tend, Pippy.
-- Ground each metaphor in its financial concept. Follow the metaphor with a short, plain sentence about the mechanics. Example: "Each weed regrows a little every night" comes with what interest is and how it adds up.
+- Never mix a metaphor term and a financial term in one sentence. "Clear your weed by paying off the balance" breaks this rule. So does "Interest makes your weed regrow each night." `CONTEXT.md` lists both kinds of term.
+- A defining sentence is the only exception. It links one metaphor term to its meaning in `CONTEXT.md`, and makes no other claim. Example: "Each weed is one debt."
+- Each page defines each metaphor term it uses. The defining sentence comes where the term first appears, or in the next sentence.
+- After a defining sentence, explain how the money works in plain words, with no metaphor term. Example: "Each weed regrows a little every night. That regrowth is interest. Interest is the balance times the APR, divided by 365, added each day."
+- A heading, button label, alt text and meta description each count as one sentence. A colon, semicolon or dash does not end a sentence.
+- App text inside a screenshot is out of scope. It belongs to the `../tend` repo.
 - Brand copy says "we". No promised outcomes. No financial advice. No shame or fear.
 - Each product fact comes from the prototype. Check it against the current app before you push.
 - The live copy lives in Contentful (space TendApp). These rules apply there too. `lib/content.ts` holds the default landing copy only. See `docs/adr/0001-contentful-content.md`.
