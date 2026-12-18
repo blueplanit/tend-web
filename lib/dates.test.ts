@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentMonth } from "./dates";
+import { currentMonth, shortMonthAfter } from "./dates";
 
 const MINUTE = 60 * 1000;
 
@@ -30,5 +30,16 @@ describe("currentMonth", () => {
     expect(now.getTime() + 2 * revalidate * 1000).toBeLessThanOrEqual(nextMonth + 30 * MINUTE);
     // Never so short that each visit renders the page again.
     expect(revalidate).toBeGreaterThanOrEqual(15 * 60);
+  });
+});
+
+describe("shortMonthAfter", () => {
+  it.each([
+    ["2026-12", 1, { month: "Jan", year: "2027" }],
+    ["2026-12", 3, { month: "Mar", year: "2027" }],
+    ["2027-01", 0, { month: "Jan", year: "2027" }],
+    ["2026-12", 600, { month: "Dec", year: "2076" }],
+  ])("names the month %s plus %i months in short", (month, months, expected) => {
+    expect(shortMonthAfter(month, months)).toEqual(expected);
   });
 });

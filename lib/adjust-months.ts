@@ -1,0 +1,182 @@
+import { formatMonthAfter } from "./dates";
+import { CLEARED, MAXIMUM_MONTHS, type PayoffDebt } from "./debt-payoff";
+import { formatMonths } from "./debt-payoff-results";
+import { monthTotal, type MonthRule, type PlanChange, type SnowballPlan } from "./debt-snowball";
+import { fillText } from "./fill-text";
+import { dollars, shortDollars } from "./money";
+import type { DebtSnowballCopy } from "./tool-pages";
+
+// What the "Adjust specific months" section of the debt snowball calculator shows: the strip of
+// calendar months, the chips, the notes and the adjusted-months result. Pure, so it needs no
+// browser. Month 1 of the plan is the month after `month`, as in the rest of the calculator.
+
+type Labels = DebtSnowballCopy["labels"]["adjustMonths"];
+
+// Two amounts of interest that differ by less than a cent are the same.
+const CENT = 0.005;
+
+// The strip shows this many months after the last payment, so the reader can adjust them too.
+const MONTHS_AFTER_PLAN = 3;
+
+export type StripMonth = {
+  month: number;
+  rule: MonthRule;
+  hasExtra: boolean;
+  // A different amount below the minimums. The plan pays the minimums.
+  isRaised: boolean;
+  // The total of all payments. 0 after the last payment.
+  total: number;
+  // The ids of the debts that the month pays off.
+  paidOff: string[];
+  isAfterPlan: boolean;
+};
+
+// Each month of the plan, then a few months after it. It also reaches the last month of each
+// change, so the reader can see and edit that change. It stops at month 600.
+export function stripMonths(
+  plan: Pick<SnowballPlan, "schedule" | "payoffMonths">,
+  changes: readonly PlanChange[],
+): StripMonth[] {
+  const planMonths = plan.schedule.length;
+  const lastChange = Math.max(
+    0,
+    ...changes.map((change) => change.startMonth + (change.type === "oneTimeExtra" ? 0 : change.length - 1)),
+  );
+  const last = Math.min(MAXIMUM_MONTHS, Math.max(planMonths + MONTHS_AFTER_PLAN, lastChange));
+  return Array.from({ length: last }, (_, index): StripMonth => {
+    const month = index + 1;
+    const scheduled = plan.schedule[index];
+    if (scheduled) {
+      return {
+        month,
+        rule: scheduled.rule,
+        hasExtra: scheduled.extra > 0,
+        isRaised: scheduled.isRaised,
+        total: scheduled.total,
+        paidOff: plan.payoffMonths.filter((payoff) => payoff.month === month).map(({ id }) => id),
+        isAfterPlan: false,
+      };
+    }
+    // After the last payment, the changes still have their rules, with no payment.
+    const { rule, extra } = monthTotal(month, 0, changes);
+    return { month, rule, hasExtra: extra > 0, isRaised: false, total: 0, paidOff: [], isAfterPlan: true };
+  });
+}
+
+const nameList = new Intl.ListFormat("en-US");
+
+// The rounded payment of a month, such as "$500".
+export function stripPayment(total: number) {
+  return shortDollars.format(Math.round(total));
+}
+
+// What a screen reader reads for one month of the strip.
+export function stripMonthLabel(
+  strip: StripMonth,
+  month: string,
+  names: ReadonlyMap<string, string>,
+  labels: Labels,
+) {
+  return [
+    formatMonthAfter(month, strip.month),
+    labels.rules[strip.rule],
+    strip.hasExtra && labels.rules.oneTimeExtra,
+    strip.isAfterPlan ? labels.afterPlan : fillText(labels.payment, { amount: stripPayment(strip.total) }),
+    strip.paidOff.length > 0 &&
+      fillText(labels.paidOff, { debts: nameList.format(strip.paidOff.map((id) => names.get(id) ?? "")) }),
+  ]
+    .filter(Boolean)
+    .map((part) => `${part}.`)
+    .join(" ");
+}
+
+// About what minimums only pays in a month: the minimums of the debts that are still open at
+// its start.
+export function minimumsInMonth(
+  plan: Pick<SnowballPlan, "schedule">,
+  debts: readonly PayoffDebt[],
+  month: number,
+) {
+  const before = plan.schedule[month - 2];
+  return debts
+    .filter(({ id }) => {
+      const balance = before?.payments.find((payment) => payment.id === id)?.balance;
+      return balance === undefined || balance > CLEARED;
+    })
+    .reduce((total, { minimumPayment }) => total + minimumPayment, 0);
+}
+
+// The text of a chip, such as "March 2027 to April 2027: minimums only".
+export function changeChipText(change: PlanChange, month: string, labels: Labels) {
+  const from = formatMonthAfter(month, change.startMonth);
+  if (change.type === "oneTimeExtra") {
+    return fillText(labels.chips.oneTimeExtra, { month: from, amount: shortDollars.format(change.amount) });
+  }
+  const months =
+    change.length === 1
+      ? from
+      : fillText(labels.chips.span, { from, to: formatMonthAfter(month, change.startMonth + change.length - 1) });
+  if (change.type === "minimumsOnly") return fillText(labels.chips.minimumsOnly, { months });
+  return fillText(labels.chips.differentAmount, { months, amount: shortDollars.format(change.amount) });
+}
+
+// The notes on the plan changes: the months raised to the minimums, and the changes that start
+// after the last payment.
+export function adjustedMonthsNotes(
+  plan: Pick<SnowballPlan, "raisedMonths" | "noEffectChangeIds">,
+  changes: readonly PlanChange[],
+  month: string,
+  labels: Labels,
+) {
+  const { notes } = labels;
+  const lines: string[] = [];
+  const raised = plan.raisedMonths;
+  if (raised.length > 0) {
+    const reason =
+      raised.length === 1
+        ? fillText(notes.raisedOne, { month: formatMonthAfter(month, raised[0]) })
+        : fillText(notes.raisedMany, { count: String(raised.length) });
+    lines.push(`${reason} ${notes.lateFees}`);
+  }
+  const noEffect = [
+    ...new Set(
+      changes.filter(({ id }) => plan.noEffectChangeIds.includes(id)).map(({ startMonth }) => startMonth),
+    ),
+  ].sort((a, b) => a - b);
+  if (noEffect.length > 0) {
+    lines.push(
+      fillText(notes.noEffect, { months: nameList.format(noEffect.map((start) => formatMonthAfter(month, start))) }),
+    );
+  }
+  return lines;
+}
+
+// The plan compared with the same plan with no plan changes, in the form of the minimums-only
+// result: the payoff date and the interest, then the difference.
+export function adjustedMonthsLines(
+  plan: Pick<SnowballPlan, "months" | "interest" | "finishes" | "withoutChanges">,
+  month: string,
+  labels: Labels,
+) {
+  const { result: text } = labels;
+  if (!plan.finishes) return [text.neverFinishes];
+  const result = fillText(text.result, {
+    date: formatMonthAfter(month, plan.months),
+    interest: dollars.format(plan.interest),
+  });
+  const base = plan.withoutChanges;
+  if (!base.finishes) return [result];
+  const months = plan.months - base.months;
+  const interest = plan.interest - base.interest;
+  if (months === 0 && Math.abs(interest) < CENT) return [result, text.same];
+  const finish =
+    months === 0
+      ? text.sameMonth
+      : fillText(months < 0 ? text.sooner : text.later, { months: formatMonths(Math.abs(months)) });
+  const amount = dollars.format(Math.abs(interest));
+  const interestText =
+    Math.abs(interest) < CENT
+      ? text.sameInterest
+      : fillText(interest < 0 ? text.lessInterest : text.moreInterest, { amount });
+  return [result, fillText(text.comparison, { finish, interest: interestText })];
+}

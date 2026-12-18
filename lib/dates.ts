@@ -35,6 +35,15 @@ export function formatMonthAfter(month: string, months: number) {
   });
 }
 
+const shortMonth = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" });
+
+// The same month in short, as two parts: { month: "Oct", year: "2029" }.
+export function shortMonthAfter(month: string, months: number) {
+  const [year, monthNumber] = month.split("-").map(Number);
+  const date = new Date(Date.UTC(year, monthNumber - 1 + months, 1));
+  return { month: shortMonth.format(date), year: String(date.getUTCFullYear()) };
+}
+
 // The "Last reviewed" date of a search page: the day a Founder last checked the facts.
 // It falls back to the publish date. The visible line and dateModified both use it.
 export type ReviewDates = { publishDate: string; lastReviewed?: string };

@@ -108,7 +108,7 @@ type MonthTotal = { rule: MonthRule; changeIds: string[]; amount: number; extra:
 // The rule of each month. Minimums only and a different amount each set a month's total.
 // Where two overlap, the later start month wins. On the same start month, the change added
 // later wins. A one-time extra always adds on top.
-function monthTotal(month: number, monthlyAmount: number, changes: readonly PlanChange[]): MonthTotal {
+export function monthTotal(month: number, monthlyAmount: number, changes: readonly PlanChange[]): MonthTotal {
   let setter: Exclude<PlanChange, { type: "oneTimeExtra" }> | null = null;
   const changeIds: string[] = [];
   let extra = 0;
