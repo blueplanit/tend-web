@@ -29,6 +29,7 @@ export function NumberInput({
   hasError,
   describedBy,
   autoFocus,
+  disabled,
   onChange,
   onLeave,
 }: {
@@ -39,6 +40,7 @@ export function NumberInput({
   hasError: boolean;
   describedBy: string;
   autoFocus?: boolean;
+  disabled?: boolean;
   onChange: (value: string) => void;
   onLeave: () => void;
 }) {
@@ -59,11 +61,12 @@ export function NumberInput({
         autoComplete="off"
         autoFocus={autoFocus}
         value={value}
+        disabled={disabled}
         aria-invalid={hasError ? true : undefined}
         aria-describedby={describedBy}
         onChange={(event) => onChange(event.target.value)}
         onBlur={onLeave}
-        className={`${inputClass} ${unit === "$" ? "pr-1.5 pl-6.5" : "pr-7 pl-3"} ${hasError ? "border-2 border-ink" : "border-ink/55"}`}
+        className={`${inputClass} ${unit === "$" ? "pr-1.5 pl-6.5" : "pr-7 pl-3"} ${hasError ? "border-2 border-ink" : "border-ink/55"} disabled:cursor-not-allowed disabled:opacity-60`}
       />
     </div>
   );

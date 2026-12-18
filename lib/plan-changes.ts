@@ -1,6 +1,6 @@
 import { MAXIMUM_MONTHS } from "./debt-payoff";
 import { readMonthlyAmount } from "./debt-payoff-form";
-import { MAXIMUM_PLAN_CHANGES, type PlanChange, type PlanChangeType } from "./debt-snowball";
+import { changeInEffect, MAXIMUM_PLAN_CHANGES, type PlanChange, type PlanChangeType } from "./debt-snowball";
 import type { DebtSnowballCopy } from "./tool-pages";
 
 // The plan changes of the debt snowball calculator as the reader edits them. Pure, so it needs
@@ -63,22 +63,11 @@ function setsTotal(draft: DraftChange) {
   return draft.type !== "oneTimeExtra";
 }
 
-// The change in effect in a month: of the changes that set the total and cover the month, the
-// one with the later start month. On the same start month, the change added later. These are
-// the overlap rules of the plan maths (monthTotal).
-function ruleInMonth(drafts: readonly DraftChange[], month: number) {
-  let rule: DraftChange | undefined;
-  for (const draft of drafts) {
-    if (!setsTotal(draft) || month < draft.startMonth || month > lastMonth(draft)) continue;
-    if (!rule || draft.startMonth >= rule.startMonth) rule = draft;
-  }
-  return rule;
-}
-
-// The changes of a month: the change in effect that sets its total, and its one-time extra.
+// The changes of a month: the change in effect that sets its total, by the overlap rules of the
+// plan maths (changeInEffect), and its one-time extra.
 export function changesInMonth(drafts: readonly DraftChange[], month: number) {
   return {
-    rule: ruleInMonth(drafts, month),
+    rule: changeInEffect(drafts, month),
     extra: drafts.find((draft) => draft.type === "oneTimeExtra" && draft.startMonth === month),
   };
 }
@@ -93,21 +82,52 @@ export function setMonthLength(drafts: readonly DraftChange[], month: number, le
   return setSheetLength(drafts, { month }, length);
 }
 
+// A part of a change after an edit, with the start month and the place in the list of the change
+// that it comes from.
+type Part = { draft: DraftChange; parentStart: number; parentIndex: number };
+
+function asParts(drafts: readonly DraftChange[], edit: (draft: DraftChange) => DraftChange[]): Part[] {
+  return drafts.flatMap((draft, index) =>
+    edit(draft).map((part) => ({ draft: part, parentStart: draft.startMonth, parentIndex: index })),
+  );
+}
+
+// The parts as a list. A part of a split change keeps the precedence of the change that it
+// comes from, so each month keeps its change in effect. Precedence goes by the start month,
+// then by the place in the list. So, of the changes with the same start month, each part goes
+// to the place that its parent's precedence gives it. The other changes keep their places.
+function inPrecedenceOrder(parts: readonly Part[]): DraftChange[] {
+  const slotsByStart = new Map<number, number[]>();
+  parts.forEach(({ draft }, slot) => {
+    if (setsTotal(draft)) slotsByStart.set(draft.startMonth, [...(slotsByStart.get(draft.startMonth) ?? []), slot]);
+  });
+  const list = parts.map(({ draft }) => draft);
+  for (const slots of slotsByStart.values()) {
+    const ranked = slots
+      .map((slot) => parts[slot])
+      .sort((a, b) => a.parentStart - b.parentStart || a.parentIndex - b.parentIndex);
+    slots.forEach((slot, index) => (list[slot] = ranked[index].draft));
+  }
+  return list;
+}
+
 // Takes the months from `first` to `last` out of each change that sets the total. A change
 // inside them goes. A change that covers them on both sides splits in two: the second part has
-// a new id, and it comes right after the first in the list, so it keeps the place of the first.
+// a new id, and it comes right after the first in the list. Each part keeps the precedence of
+// its change (inPrecedenceOrder).
 function withoutMonths(drafts: readonly DraftChange[], first: number, last: number, newId: string) {
   let splits = 0;
-  return drafts.flatMap((draft): DraftChange[] => {
+  const parts = asParts(drafts, (draft) => {
     if (!setsTotal(draft) || draft.startMonth > last || lastMonth(draft) < first) return [draft];
-    const parts: DraftChange[] = [];
-    if (draft.startMonth < first) parts.push({ ...draft, length: first - draft.startMonth });
+    const kept: DraftChange[] = [];
+    if (draft.startMonth < first) kept.push({ ...draft, length: first - draft.startMonth });
     if (lastMonth(draft) > last) {
       const id = draft.startMonth < first ? (splits++ === 0 ? newId : `${newId}-${splits}`) : draft.id;
-      parts.push({ ...draft, id, startMonth: last + 1, length: lastMonth(draft) - last });
+      kept.push({ ...draft, id, startMonth: last + 1, length: lastMonth(draft) - last });
     }
-    return parts;
+    return kept;
   });
+  return inPrecedenceOrder(parts);
 }
 
 // Sets how a month pays.
@@ -223,6 +243,46 @@ export function setSheetLength(drafts: readonly DraftChange[], target: SheetTarg
   return updateChange(drafts, rule.id, { length: target.month - rule.startMonth + Math.max(1, length) });
 }
 
+// The change whose amount the sheet's amount field sets. A chip's sheet, or a month's sheet in the
+// change's start month, sets the amount of the whole change. In a later month of the change, the
+// change splits at that month, as the number of months also counts from it. `split` is false
+// when the list has no room for the second part.
+function amountTarget(drafts: readonly DraftChange[], target: SheetTarget) {
+  const { edits, rule } = sheetChanges(drafts, target);
+  if (!rule) return undefined;
+  const split = edits === "month" && rule.startMonth < target.month;
+  return { rule, split, canSet: !split || !isFull(drafts) };
+}
+
+// Whether the sheet's amount field can change the amount.
+export function canSetSheetAmount(drafts: readonly DraftChange[], target: SheetTarget) {
+  return amountTarget(drafts, target)?.canSet ?? false;
+}
+
+// Sets the amount of the sheet's change from the sheet's month to the end of the change. In a
+// later month of a month's sheet, the change splits there: the second part has a new id and the
+// new amount, and it keeps the precedence of the change (inPrecedenceOrder).
+export function setSheetAmount(
+  drafts: readonly DraftChange[],
+  target: SheetTarget,
+  amountText: string,
+  newId: string,
+): DraftChange[] {
+  const found = amountTarget(drafts, target);
+  if (!found?.canSet) return [...drafts];
+  const { rule, split } = found;
+  if (!split) return updateChange(drafts, rule.id, { amountText });
+  const parts = asParts(drafts, (draft) =>
+    draft !== rule
+      ? [draft]
+      : [
+          { ...draft, length: target.month - draft.startMonth },
+          { ...draft, id: newId, startMonth: target.month, length: monthsFrom(draft, target.month), amountText },
+        ],
+  );
+  return inPrecedenceOrder(parts);
+}
+
 // Sets the sheet's one-time extra (see setMonthExtra). A chip's extra keeps an empty amount, so
 // the reader can type a new one. It goes when the sheet closes (dropUnfinished).
 export function setSheetExtra(
@@ -236,8 +296,16 @@ export function setSheetExtra(
   return updateChange(drafts, extra.id, { amountText });
 }
 
-// Removes the changes with no usable amount, when the reader closes a month.
-export function dropUnfinished(drafts: readonly DraftChange[]): DraftChange[] {
+// Removes the changes with no usable amount, when the reader closes a sheet. `opened` holds the
+// changes as they were when the sheet opened. A change that sets the total and was usable then
+// goes back to how it was, such as a change whose new type has no amount yet. So the reader
+// loses no months.
+export function dropUnfinished(drafts: readonly DraftChange[], opened: readonly DraftChange[] = []): DraftChange[] {
   const usable = new Set(toPlanChanges(drafts).map(({ id }) => id));
-  return drafts.filter((draft) => usable.has(draft.id));
+  const before = new Map(toPlanChanges(opened).map(({ id }) => [id, opened.find((draft) => draft.id === id)!]));
+  return drafts.flatMap((draft) => {
+    if (usable.has(draft.id)) return [draft];
+    const original = before.get(draft.id);
+    return original && setsTotal(original) ? [original] : [];
+  });
 }

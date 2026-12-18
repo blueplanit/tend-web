@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { planSnowball } from "./debt-snowball";
+import { debt } from "./test-utils/payoff-debt";
 import {
   canSetMonthRule,
+  canSetSheetAmount,
   canSetSheetRule,
   changesInMonth,
+  setSheetAmount,
   setSheetExtra,
   setSheetLength,
   setSheetRule,
@@ -138,6 +142,23 @@ describe("the changes of one month", () => {
     ]);
   });
 
+  it("keeps the change in effect in each other month when the usual plan splits two changes", () => {
+    // "b" wins in months 3 to 9 by its later start, though "a" comes later in the list.
+    const drafts = [different(3, "b", 7, "700"), tight(2, "a", 8)];
+    const changed = setMonthRule(drafts, 4, "plan", "new");
+    const plan = planSnowball([debt("Loan", 50000, 0, 100)], 300, toPlanChanges(changed));
+    const editorRules = [2, 3, 4, 5, 6, 7, 8, 9].map((month) => changesInMonth(changed, month).rule?.type ?? "plan");
+    const planRules = plan.schedule.slice(1, 9).map(({ rule, total }) => `${rule} ${total}`);
+
+    expect(editorRules).toEqual(["minimumsOnly", "differentAmount", "plan", ...Array(5).fill("differentAmount")]);
+    expect(planRules).toEqual([
+      "minimumsOnly 100",
+      "differentAmount 700",
+      "plan 300",
+      ...Array(5).fill("differentAmount 700"),
+    ]);
+  });
+
   it("sets another rule for one month inside a change, and keeps the rest of the change", () => {
     const drafts = [tight(3, "a", 4)];
     const changed = setMonthRule(drafts, 4, "differentAmount", "new");
@@ -269,6 +290,47 @@ describe("the sheet of a chip", () => {
   });
 });
 
+describe("the amount in a sheet", () => {
+  const drafts = [different(2, "a", 3, "400")];
+
+  it("applies from the tapped month to the end of the change, and keeps the months before", () => {
+    const changed = setSheetAmount(drafts, { month: 3 }, "900", "new");
+
+    expect(changed).toEqual([different(2, "a", 1, "400"), different(3, "new", 2, "900")]);
+    // The next key press edits the new part, which now starts in the tapped month.
+    expect(setSheetAmount(changed, { month: 3 }, "9000", "other")).toEqual([
+      different(2, "a", 1, "400"),
+      different(3, "new", 2, "9000"),
+    ]);
+  });
+
+  it("edits the whole change from its start month, and from its chip", () => {
+    expect(setSheetAmount(drafts, { month: 2 }, "900", "new")).toEqual([different(2, "a", 3, "900")]);
+    expect(setSheetAmount(drafts, { month: 2, changeId: "a" }, "900", "new")).toEqual([different(2, "a", 3, "900")]);
+  });
+
+  it("keeps the change in effect in each month after the split", () => {
+    // "b" wins in months 3 to 9 by its later start, though "a" comes later in the list.
+    const changed = setSheetAmount([different(3, "b", 7, "700"), tight(2, "a", 8)], { month: 5 }, "800", "new");
+    const rules = [2, 3, 4, 5, 9].map((month) => {
+      const { rule } = changesInMonth(changed, month);
+      return `${rule?.type} ${rule?.amountText}`;
+    });
+
+    expect(rules).toEqual(["minimumsOnly ", "differentAmount 700", "differentAmount 700", "differentAmount 800", "differentAmount 800"]);
+  });
+
+  it("splits no change beyond 10 changes, and says when the amount can change", () => {
+    const full = [different(1, "long", 6), ...tenChanges.slice(1).map((draft) => ({ ...draft, startMonth: draft.startMonth + 10 }))];
+
+    expect(setSheetAmount(full, { month: 3 }, "900", "new")).toEqual(full);
+    expect(canSetSheetAmount(full, { month: 3 })).toBe(false);
+    expect(canSetSheetAmount(full, { month: 1 })).toBe(true);
+    expect(canSetSheetAmount(full, { month: 3, changeId: "long" })).toBe(true);
+    expect(canSetSheetAmount(drafts, { month: 3 })).toBe(true);
+  });
+});
+
 describe("updateChange", () => {
   it("sets the amount and the number of months of one change", () => {
     const drafts = [tight(3, "a"), { ...tight(5, "b"), type: "differentAmount" as const }];
@@ -288,6 +350,32 @@ describe("updateChange", () => {
 describe("removeChange", () => {
   it("removes one change", () => {
     expect(removeChange([tight(3, "a"), tight(5, "b")], "a")).toEqual([tight(5, "b")]);
+  });
+});
+
+describe("closing a sheet", () => {
+  const opened = [tight(3, "a", 2), extra(6, "50", "b")];
+
+  it("keeps a change as it was when the sheet opened, when the reader picks a new type and types no amount", () => {
+    const fromMonth = setSheetRule(opened, { month: 3 }, "differentAmount", "new");
+    const fromChip = setSheetRule(opened, { month: 3, changeId: "a" }, "differentAmount", "new");
+
+    expect(dropUnfinished(fromMonth, opened)).toEqual(opened);
+    expect(dropUnfinished(fromChip, opened)).toEqual(opened);
+  });
+
+  it("keeps the new type when the reader types its amount", () => {
+    const retyped = setSheetAmount(setSheetRule(opened, { month: 3 }, "differentAmount", "new"), { month: 3 }, "700", "x");
+
+    expect(dropUnfinished(retyped, opened)).toEqual([different(3, "a", 2, "700"), opened[1]]);
+  });
+
+  it("still removes a new change with no amount, and an emptied one-time extra", () => {
+    const added = setMonthRule(opened, 5, "differentAmount", "new");
+    const emptied = setSheetExtra(opened, { month: 6, changeId: "b" }, "", "x");
+
+    expect(dropUnfinished(added, opened)).toEqual(opened);
+    expect(dropUnfinished(emptied, opened)).toEqual([opened[0]]);
   });
 });
 

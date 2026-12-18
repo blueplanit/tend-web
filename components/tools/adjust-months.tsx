@@ -21,18 +21,19 @@ import { summaryLine } from "@/lib/debt-snowball-results";
 import { fillText } from "@/lib/fill-text";
 import { shortDollars } from "@/lib/money";
 import {
+  canSetSheetAmount,
   canSetSheetRule,
   draftsFromExample,
   dropUnfinished,
   isFull,
   removeChange,
   monthsFrom,
+  setSheetAmount,
   setSheetExtra,
   setSheetLength,
   setSheetRule,
   sheetChanges,
   toPlanChanges,
-  updateChange,
   type DraftChange,
   type MonthRuleChoice,
   type SheetTarget,
@@ -115,6 +116,13 @@ export function AdjustMonths({
   };
   const [isOpen, setIsOpen] = useState(false);
   const [sheet, setSheet] = useState<SheetTarget | null>(null);
+  // The plan changes as they were when the sheet opened. Closing the sheet keeps them for a
+  // change that the reader left unfinished.
+  const openedWith = useRef<DraftChange[]>([]);
+  const openSheet = (target: SheetTarget) => {
+    openedWith.current = drafts;
+    setSheet(target);
+  };
   const headingId = useId();
   const panelId = useId();
   const changes = toPlanChanges(drafts);
@@ -155,7 +163,7 @@ export function AdjustMonths({
               month={month}
               names={names}
               labels={labels}
-              onOpen={(planMonth) => setSheet({ month: planMonth })}
+              onOpen={(planMonth) => openSheet({ month: planMonth })}
             />
             <p className="mt-1 flex items-center gap-2 text-sm text-muted">
               <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-ink" />
@@ -173,7 +181,7 @@ export function AdjustMonths({
               <li key={change.id} className="flex max-w-full items-center rounded-full bg-warm text-sm font-bold">
                 <button
                   type="button"
-                  onClick={() => setSheet({ month: change.startMonth, changeId: change.id })}
+                  onClick={() => openSheet({ month: change.startMonth, changeId: change.id })}
                   className={`min-h-11 min-w-0 cursor-pointer rounded-full py-1 pr-1 pl-4 text-left ${focusRing}`}
                 >
                   {chip}
@@ -205,8 +213,10 @@ export function AdjustMonths({
           newId={newId}
           labels={labels}
           onClose={() => {
-            // A change with no usable amount changes nothing, so it goes when the sheet closes.
-            setDrafts(dropUnfinished);
+            // A change with no usable amount changes nothing, so it goes when the sheet closes,
+            // or goes back to how it was when the sheet opened.
+            const opened = openedWith.current;
+            setDrafts((current) => dropUnfinished(current, opened));
             setSheet(null);
           }}
         />
@@ -465,7 +475,9 @@ function MonthSheet({
                     value={rule.amountText}
                     hasError={Boolean(ruleAmountError)}
                     describedBy={`${amountId}-error`}
-                    onChange={(amountText) => setDrafts((list) => updateChange(list, rule.id, { amountText }))}
+                    disabled={!canSetSheetAmount(drafts, target)}
+                    // From this month to the end of the change, as the number of months.
+                    onChange={(amountText) => setDrafts((list) => setSheetAmount(list, target, amountText, newId()))}
                     onLeave={() => setVisited((current) => ({ ...current, amount: true }))}
                   />
                 </div>

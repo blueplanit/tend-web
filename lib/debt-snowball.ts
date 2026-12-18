@@ -108,11 +108,26 @@ export type SnowballPlan = PlanOutcome & {
 // How the plan sets the total of a month.
 type MonthTotal = { rule: MonthRule; changeIds: string[]; amount: number; extra: number };
 
-// The rule of each month. Minimums only and a different amount each set a month's total.
-// Where two overlap, the later start month wins. On the same start month, the change added
-// later wins. A one-time extra always adds on top.
+// The change in effect in a month. Minimums only and a different amount each set a month's
+// total. Where two cover the month, the later start month wins. On the same start month, the
+// change later in the list wins: the change added later. The plan maths and the editor of the
+// plan changes (lib/plan-changes.ts) both use this one rule.
+export function changeInEffect<T extends Pick<PlanChange, "type" | "startMonth"> & { length?: number }>(
+  changes: readonly T[],
+  month: number,
+): T | undefined {
+  let winner: T | undefined;
+  for (const change of changes) {
+    if (change.type === "oneTimeExtra" || change.length === undefined) continue;
+    if (month < change.startMonth || month >= change.startMonth + change.length) continue;
+    if (!winner || change.startMonth >= winner.startMonth) winner = change;
+  }
+  return winner;
+}
+
+// The rule of each month: the change in effect, if any. A one-time extra always adds on top.
 export function monthTotal(month: number, monthlyAmount: number, changes: readonly PlanChange[]): MonthTotal {
-  let setter: Exclude<PlanChange, { type: "oneTimeExtra" }> | null = null;
+  const setter = changeInEffect(changes, month);
   const changeIds: string[] = [];
   let extra = 0;
   for (const change of changes) {
@@ -122,11 +137,9 @@ export function monthTotal(month: number, monthlyAmount: number, changes: readon
       changeIds.push(change.id);
       continue;
     }
-    if (month < change.startMonth || month >= change.startMonth + change.length) continue;
-    changeIds.push(change.id);
-    if (!setter || change.startMonth >= setter.startMonth) setter = change;
+    if (month >= change.startMonth && month < change.startMonth + change.length) changeIds.push(change.id);
   }
-  if (!setter) return { rule: "plan", changeIds, amount: monthlyAmount, extra };
+  if (!setter || setter.type === "oneTimeExtra") return { rule: "plan", changeIds, amount: monthlyAmount, extra };
   return {
     rule: setter.type,
     changeIds,
