@@ -105,13 +105,15 @@ function monthEnd(plan: SnowballPlan) {
 
 export type AdjustedChange = "minimumsOnly" | "differentAmount" | "oneTimeExtra";
 
-// The runs of adjusted months, from the plan result. A run has the same plan changes in each
-// of its months. A change after the plan ends has no month in the schedule, so it has no run.
+// The runs of adjusted months, from the plan result. A run has the same rule in effect in each
+// of its months: the same type and, for a different amount, the same amount. Overlapping
+// changes with the same rule in effect make one run. A month with a one-time extra is a run of
+// its own. A change after the plan ends has no month in the schedule, so it has no run.
 export function adjustedRuns(plan: Pick<SnowballPlan, "schedule">) {
   const runs: { first: number; last: number; changes: AdjustedChange[]; key: string }[] = [];
-  for (const { month, rule, extra, changeIds } of plan.schedule) {
+  for (const { month, rule, amount, extra } of plan.schedule) {
     if (rule === "plan" && extra === 0) continue;
-    const key = changeIds.join(" ");
+    const key = extra > 0 ? `extra ${month}` : `${rule} ${amount}`;
     const previous = runs.at(-1);
     if (previous && previous.last === month - 1 && previous.key === key) {
       previous.last = month;

@@ -49,6 +49,9 @@ export type PlanMonth = {
   rule: MonthRule;
   // The changes that apply to this month, in the order that the reader added them.
   changeIds: string[];
+  // The amount that a different amount sets, also when the plan raises it to the minimums.
+  // 0 for the other rules.
+  amount: number;
   // A different amount below the minimums. The plan pays the minimums.
   isRaised: boolean;
   // The one-time extras of this month.
@@ -185,6 +188,7 @@ function runPlan(order: readonly PayoffDebt[], totalOf: (month: number) => Month
       month,
       rule: rule.rule,
       changeIds: rule.changeIds,
+      amount: rule.rule === "differentAmount" ? rule.amount : 0,
       isRaised,
       extra: rule.extra,
       total: payments.reduce((sum, payment) => sum + payment, 0),

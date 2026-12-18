@@ -288,6 +288,36 @@ describe("the chart text", () => {
     ]);
   });
 
+  it("makes one run of the months with the same rule in effect, also where changes overlap", () => {
+    const longer: PlanChange = { id: "longer", type: "minimumsOnly", startMonth: 3, length: 4 };
+    const inside: PlanChange = { id: "inside", type: "minimumsOnly", startMonth: 4, length: 2 };
+    const pay = (id: string, startMonth: number, length: number, amount: number): PlanChange => ({
+      id,
+      type: "differentAmount",
+      startMonth,
+      length,
+      amount,
+    });
+
+    expect(texts(planSnowball(cards, 500, [longer, inside])).balance.adjusted).toEqual([
+      "Months 3 to 6: minimums only",
+    ]);
+    expect(texts(planSnowball(cards, 500, [pay("a", 3, 3, 400), pay("b", 4, 3, 400)])).balance.adjusted).toEqual([
+      "Months 3 to 6: a different amount",
+    ]);
+    // Another amount is another rule.
+    expect(texts(planSnowball(cards, 500, [pay("a", 3, 2, 400), pay("b", 5, 2, 600)])).balance.adjusted).toEqual([
+      "Months 3 to 4: a different amount",
+      "Months 5 to 6: a different amount",
+    ]);
+    // Each one-time extra is its own month.
+    const second: PlanChange = { ...extra, id: "second", startMonth: 7 };
+    expect(texts(planSnowball(cards, 500, [extra, second])).balance.adjusted).toEqual([
+      "Month 6: a one-time extra",
+      "Month 7: a one-time extra",
+    ]);
+  });
+
   it("says when a line does not get to $0", () => {
     const { balance } = texts(planSnowball([debt("Card", 5000, 0.24, 50)], 60), nameOf("Card"), 5000);
 
