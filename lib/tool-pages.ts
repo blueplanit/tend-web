@@ -356,6 +356,54 @@ export const debtSnowballCopySchema = z.strictObject({
         neverFinishes: text,
       }),
     }),
+    // The two charts below the results: the total balance, then the payment of each month.
+    // They share the month axis. Each chart has a text version for screen readers.
+    charts: z.strictObject({
+      // The month axis of both charts. Its first tick is "now", before month 1.
+      monthAxis: text,
+      now: text,
+      balance: z.strictObject({
+        // The title states the point. One of these four shows.
+        sooner: textWith("months"),
+        sameMonth: text,
+        minimumsNeverFinish: text,
+        neverFinishes: text,
+        axis: text,
+        // The legend: the two lines and the adjusted months. Each payoff marker uses
+        // results.paidOff, such as "Card A paid off: month 6".
+        snowball: text,
+        minimumsOnly: text,
+        adjustedMonths: text,
+        // At the end of the minimums-only line, such as "Month 48", or at the right edge
+        // when the line does not get to $0.
+        minimumsLineEnd: textWith("month"),
+        minimumsLineNoEnd: text,
+        // Screen readers read these, then the payoff markers and the adjusted months.
+        start: textWith("amount"),
+        snowballEnd: textWith("month"),
+        snowballNoEnd: text,
+        minimumsEnd: textWith("month"),
+        minimumsNoEnd: text,
+      }),
+      payments: z.strictObject({
+        // The title states the point, such as "When Card A is paid off, its payment moves to
+        // Card B". title shows when no payment moves.
+        rollover: textWith("first", "next"),
+        title: text,
+        axis: text,
+        // Screen readers read one line for each run of months with the same payments.
+        // {payments} is a list such as "Card A $230, Card B $90".
+        stage: textWith("months", "payments"),
+        adjustedStage: textWith("months", "change", "payments"),
+      }),
+      // Screen readers read these. A run of months, or one month.
+      monthRange: textWith("first", "last"),
+      oneMonth: textWith("month"),
+      // One adjusted month, or a run of them, such as "Months 3 to 4: minimums only".
+      adjustedMonth: textWith("months", "change"),
+      // The type of plan change in an adjusted month.
+      changes: z.strictObject({ minimumsOnly: text, differentAmount: text, oneTimeExtra: text }),
+    }),
     messages: z.strictObject({
       ...formMessages,
       // In place of the results heading, when the plan never finishes.

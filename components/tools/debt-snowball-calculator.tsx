@@ -111,6 +111,7 @@ export function DebtSnowballCalculator({
       plan: planSnowball(debts, amount, changes),
       names: showsExample ? exampleNames(example) : debtNames(form, fields),
       leftOut: showsExample ? [] : settledNames(form, fields, debtErrors),
+      startBalance: debts.reduce((total, { balance }) => total + balance, 0),
     };
   }
 
