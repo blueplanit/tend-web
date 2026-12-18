@@ -52,9 +52,8 @@ type Labels = DebtSnowballCopy["labels"];
 type AdjustLabels = Labels["adjustMonths"];
 type SetDrafts = (update: (drafts: DraftChange[]) => DraftChange[]) => void;
 
-// The plan changes of the example and of the reader's own plan. The page shows one of them.
-// The first time that the reader opens the form, the example's changes go to the reader's plan:
-// the months are about the reader's year, not about the example's debts.
+// The plan changes of the example and of the reader's own plan. The reader's plan starts empty.
+// Each plan keeps its changes when the reader switches between them.
 export function usePlanChanges(example: DebtSnowballCopy["example"]["changes"], showsExample: boolean) {
   const [exampleDrafts, setExampleDrafts] = useState(() => draftsFromExample(example));
   const [ownDrafts, setOwnDrafts] = useState<DraftChange[]>([]);
@@ -69,10 +68,6 @@ export function usePlanChanges(example: DebtSnowballCopy["example"]["changes"], 
     drafts: showsExample ? exampleDrafts : ownDrafts,
     setDrafts: (showsExample ? setExampleDrafts : setOwnDrafts) as SetDrafts,
     newId,
-    // Call it when the reader opens the form for the first time.
-    copyExampleToOwn() {
-      setOwnDrafts(exampleDrafts.map((draft) => ({ ...draft, id: newId() })));
-    },
   };
 }
 

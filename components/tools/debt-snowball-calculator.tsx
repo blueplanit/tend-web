@@ -75,7 +75,6 @@ export function DebtSnowballCalculator({
   // The monthly amount takes the focus. It is the first field of the form.
   function openForm() {
     setShowsExample(false);
-    if (!hasOpenedForm) planChanges.copyExampleToOwn();
     setHasOpenedForm(true);
     setForm((current) => ({
       ...current,
@@ -211,8 +210,7 @@ export function DebtSnowballCalculator({
 }
 
 // The debt-free date, the months and the total interest of the plan without the plan changes.
-// It stays under the page header while the reader scrolls. The results show what the plan
-// changes do.
+// The results show what the plan changes do.
 function Summary({
   plan,
   isExample,
@@ -228,7 +226,7 @@ function Summary({
   return (
     <div
       role="status"
-      className="sticky top-[3.8rem] z-10 -mx-4 flex flex-wrap items-baseline justify-between gap-x-4 border-b border-ink/10 bg-mist/95 px-4 py-2.5 backdrop-blur wrap-anywhere sm:mx-0 sm:rounded-2xl sm:border-0 sm:bg-garden"
+      className="-mx-4 flex flex-wrap items-baseline justify-between gap-x-4 border-b border-ink/10 bg-mist px-4 py-2.5 wrap-anywhere sm:mx-0 sm:rounded-2xl sm:border-0 sm:bg-garden"
     >
       <p className="font-display text-xl font-semibold">
         {isExample && <span className="mr-2 font-sans text-sm font-bold text-muted">{labels.exampleTag}</span>}{" "}
