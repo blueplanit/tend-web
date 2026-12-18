@@ -1,8 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { navigationType } from "@/lib/analytics/attribution-store";
-import { trackCalculatorUsed } from "@/lib/analytics/calculator";
+import { useState } from "react";
 import { comparePayoffOrders, type PayoffDebt } from "@/lib/debt-payoff";
 import { readDebts, readMonthlyAmount } from "@/lib/debt-payoff-form";
 import type { Plan } from "@/lib/debt-payoff-results";
@@ -19,6 +17,7 @@ import {
 import { DebtPayoffResults } from "./debt-payoff-results";
 import { MonthlyAmount } from "./monthly-amount";
 import type { SecondaryCtaProps } from "./secondary-cta";
+import { useCountUse, useMonth } from "./use-calculator";
 
 // The debt payoff calculator. It runs in the browser. The reader's numbers go to no server,
 // no URL and no analytics. The server renders the example and its results, so the HTML
@@ -53,14 +52,6 @@ function examplePlan({ debts }: Example, monthlyAmount: number) {
   );
 }
 
-// The reader's own month, as YYYY-MM.
-function browserMonth() {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-}
-
-const noSubscription = () => () => {};
-
 export function DebtPayoffCalculator({
   example,
   labels,
@@ -81,29 +72,9 @@ export function DebtPayoffCalculator({
     isVisited: false,
   });
   const [form, setForm] = useState(BLANK_FORM);
-  const month = useSyncExternalStore(noSubscription, browserMonth, () => serverMonth);
-  const isCounted = useRef(false);
-  const hasStarted = useRef(false);
-
-  // Next.js keeps this component, hidden, after the reader goes to another page of the site.
-  // The cleanup runs when the reader leaves. The next visit is a new page view. An effect
-  // that resets on arrival would run after an early edit counts, and count it twice.
-  useEffect(() => {
-    hasStarted.current = true;
-    return () => {
-      isCounted.current = false;
-    };
-  }, []);
-
-  // The first change to an input counts as one use. The event carries the tool key only.
-  function countUse() {
-    if (isCounted.current) return;
-    // After Back or a reload, the browser can restore an input before React starts. That is
-    // no action of the reader, and an early edit looks the same. So neither counts there.
-    if (!hasStarted.current && navigationType() !== "navigate") return;
-    isCounted.current = true;
-    trackCalculatorUsed("debt-payoff");
-  }
+  const month = useMonth(serverMonth);
+  // The first change to an input counts as one use.
+  const countUse = useCountUse("debt-payoff");
 
   // The monthly amount takes the focus. It is the first field of the form.
   function openForm() {

@@ -10,11 +10,11 @@ import {
   type ValueError,
 } from "@/lib/debt-payoff-form";
 import { fillText } from "@/lib/fill-text";
-import type { DebtPayoffCopy } from "@/lib/tool-pages";
+import type { DebtFieldsCopy, DebtFormLabels } from "@/lib/tool-pages";
 import { HelpNote } from "./help-note";
 import { FieldError, keepFocus, labelClass, NumberInput } from "./number-field";
 
-// The fields for the reader's own debts. The calculator holds their state, so it stays while
+// The fields for the reader's own debts, in each calculator that has them. The calculator holds their state, so it stays while
 // the reader looks at the example.
 // The fields are in no <form>: GA4 enhanced measurement tracks each <form>.
 
@@ -69,12 +69,12 @@ export function errorMessage(
 }
 
 // The name of a debt until the reader gives it one, such as "Debt 2".
-function defaultName(index: number, fields: DebtPayoffCopy["labels"]["fields"]) {
+function defaultName(index: number, fields: DebtFieldsCopy) {
   return fillText(fields.debt, { number: String(index + 1) });
 }
 
 // The name of each debt, by debt id.
-export function debtNames({ rows }: FormState, fields: DebtPayoffCopy["labels"]["fields"]) {
+export function debtNames({ rows }: FormState, fields: DebtFieldsCopy) {
   return new Map(rows.map((row, index) => [row.id, row.name.trim() || defaultName(index, fields)]));
 }
 
@@ -82,7 +82,7 @@ export function debtNames({ rows }: FormState, fields: DebtPayoffCopy["labels"][
 // screen reader does not announce a name at each key.
 export function settledNames(
   { rows }: FormState,
-  fields: DebtPayoffCopy["labels"]["fields"],
+  fields: DebtFieldsCopy,
   debtErrors: Record<string, DebtErrors>,
 ) {
   return rows.flatMap((row, index) =>
@@ -101,7 +101,7 @@ export function DebtPayoffForm({
   form: FormState;
   setForm: Dispatch<SetStateAction<FormState>>;
   debtErrors: Record<string, DebtErrors>;
-  labels: DebtPayoffCopy["labels"];
+  labels: DebtFormLabels;
   // Runs on each change to a field. A button press alone does not run it.
   onFieldChange: () => void;
   onSeeExample: () => void;
