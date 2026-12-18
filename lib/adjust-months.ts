@@ -129,6 +129,22 @@ export function minimumsOnlyNote(
   return fillText(labels.sheet.minimumsOnlyNote, { amount: shortDollars.format(minimums) });
 }
 
+// The note on the usual plan in the sheet of a month: what the plan pays in that month. When the
+// monthly amount is below the minimums of the debts still open, the plan pays the minimums.
+export function planNote(
+  plan: Pick<SnowballPlan, "schedule">,
+  debts: readonly PayoffDebt[],
+  monthlyAmount: number,
+  planMonth: number,
+  labels: Labels,
+) {
+  const minimums = minimumsInMonth(plan, debts, planMonth);
+  if (minimums !== null && monthlyAmount < minimums) {
+    return fillText(labels.sheet.planMinimumsNote, { amount: shortDollars.format(minimums) });
+  }
+  return fillText(labels.sheet.planNote, { amount: shortDollars.format(monthlyAmount) });
+}
+
 // The text of a chip, such as "March 2027 to April 2027: minimums only".
 export function changeChipText(change: PlanChange, month: string, labels: Labels) {
   const from = formatMonthAfter(month, change.startMonth);

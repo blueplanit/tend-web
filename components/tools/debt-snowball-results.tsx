@@ -110,7 +110,7 @@ export function DebtSnowballResults({
         {adjustedMonths}
         <p>{minimumsOnlyLines(plan, month, results.minimumsOnly).join(" ")}</p>
         <p>
-          {highestRateFirstLine(plan, highestRateFirst)}{" "}
+          {highestRateFirstLine(plan, month, highestRateFirst)}{" "}
           <Link href={highestRateFirst.link.href} className="font-bold text-leaf underline underline-offset-4 hover:text-leaf-dark">
             {highestRateFirst.link.label}
           </Link>

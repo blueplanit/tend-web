@@ -76,11 +76,18 @@ export function minimumsOnlyLines(plan: SnowballPlan, month: string, labels: Lab
   return [result, labels.same];
 }
 
-// One neutral line on the highest rate first, with the same debts and monthly amount.
-export function highestRateFirstLine(plan: SnowballPlan, labels: Labels["results"]["highestRateFirst"]) {
+// One neutral line on the highest rate first, with the same debts and monthly amount. When only
+// one order finishes within 600 months, the line gives its payoff date.
+export function highestRateFirstLine(
+  plan: Pick<SnowballPlan, "months" | "interest" | "finishes" | "highestRateFirst">,
+  month: string,
+  labels: Labels["results"]["highestRateFirst"],
+) {
   const highest = plan.highestRateFirst;
   if (highest.sameOrder) return labels.sameOrder;
-  if (!highest.finishes || !plan.finishes) return labels.otherResult;
+  if (!highest.finishes && !plan.finishes) return labels.neitherFinishes;
+  if (!plan.finishes) return fillText(labels.onlyHighestFinishes, { date: formatMonthAfter(month, highest.months) });
+  if (!highest.finishes) return fillText(labels.onlySnowballFinishes, { date: formatMonthAfter(month, plan.months) });
   const difference = plan.interest - highest.interest;
   const amount = dollars.format(Math.abs(difference));
   const interest =

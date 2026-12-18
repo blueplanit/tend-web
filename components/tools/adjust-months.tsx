@@ -6,6 +6,7 @@ import {
   adjustedMonthsNotes,
   changeChipText,
   minimumsOnlyNote,
+  planNote,
   ruleName,
   stripMonthLabel,
   stripMonths,
@@ -19,7 +20,6 @@ import { readMonthlyAmount } from "@/lib/debt-payoff-form";
 import type { PlanChange, SnowballPlan } from "@/lib/debt-snowball";
 import { summaryLine } from "@/lib/debt-snowball-results";
 import { fillText } from "@/lib/fill-text";
-import { shortDollars } from "@/lib/money";
 import {
   canSetSheetAmount,
   canSetSheetRule,
@@ -372,7 +372,7 @@ function MonthSheet({
   }, []);
 
   const choices: { choice: MonthRuleChoice; note: string }[] = [
-    { choice: "plan", note: fillText(sheet.planNote, { amount: shortDollars.format(monthlyAmount) }) },
+    { choice: "plan", note: planNote(plan, debts, monthlyAmount, planMonth, text) },
     {
       choice: "minimumsOnly",
       note: minimumsOnlyNote(plan, debts, planMonth, month, text),

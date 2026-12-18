@@ -6,6 +6,7 @@
 // chart is the column from x(m - 1) to x(m). The point x(m) of the balance chart is the balance
 // after the payment of month m, and x(0) is now.
 
+import { toCents } from "./debt-payoff";
 import { formatMonths } from "./debt-payoff-results";
 import type { SnowballPlan } from "./debt-snowball";
 import { fillText } from "./fill-text";
@@ -410,8 +411,15 @@ function balanceTitle(plan: SnowballPlan, labels: ChartLabels["balance"]) {
   return sooner > 0 ? fillText(labels.sooner, { months: formatMonths(sooner) }) : labels.sameMonth;
 }
 
+// The payment of one debt in one month of the plan, or 0.
+function paymentIn(plan: SnowballPlan, month: number, id: string) {
+  return plan.schedule[month - 1]?.payments.find((payment) => payment.id === id)?.payment ?? 0;
+}
+
 // The title of the payments chart states its point: when the first debt is paid off, its
-// payment moves to the next open debt in the payoff order.
+// payment moves to the next open debt in the payoff order. It claims that only when the next
+// debt's payment goes up in the month after the payoff. A plan change, such as minimums only,
+// can stop it. Then the title is the plain one.
 function paymentsTitle(plan: SnowballPlan, names: ReadonlyMap<string, string>, labels: ChartLabels["payments"]) {
   const paidOff = plan.payoffMonths.filter(({ month }) => month !== null);
   const first = paidOff.reduce<(typeof paidOff)[number] | null>(
@@ -420,6 +428,8 @@ function paymentsTitle(plan: SnowballPlan, names: ReadonlyMap<string, string>, l
   );
   const next = first && plan.payoffMonths.find(({ month }) => month === null || month > first.month!);
   if (!first || !next) return labels.title;
+  const rise = paymentIn(plan, first.month! + 1, next.id) - paymentIn(plan, first.month!, next.id);
+  if (toCents(rise) <= 0) return labels.title;
   return fillText(labels.rollover, { first: names.get(first.id) ?? "", next: names.get(next.id) ?? "" });
 }
 

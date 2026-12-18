@@ -278,9 +278,13 @@ export const debtSnowballCopySchema = z.strictObject({
         sooner: textWith("months"),
         later: textWith("months"),
         sameMonth: text,
-        // In place of result: the two orders are the same, or one of the plans never finishes.
+        // In place of result: the two orders are the same.
         sameOrder: text,
-        otherResult: text,
+        // In place of result when one order or both do not finish within 600 months. {date} is
+        // the payoff date of the order that finishes.
+        onlyHighestFinishes: textWith("date"),
+        onlySnowballFinishes: textWith("date"),
+        neitherFinishes: text,
         link: z.strictObject({ label: text, href: sitePathSchema }),
       }),
     }),
@@ -319,7 +323,10 @@ export const debtSnowballCopySchema = z.strictObject({
       sheet: z.strictObject({
         // Screen readers read it, before the choices.
         choice: text,
+        // The usual plan: planNote gives the monthly amount. planMinimumsNote takes its place
+        // when the monthly amount is below the minimums of the month, so the plan pays them.
         planNote: textWith("amount"),
+        planMinimumsNote: textWith("amount"),
         minimumsOnlyNote: textWith("amount"),
         differentAmountNote: text,
         amount: text,

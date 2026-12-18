@@ -244,6 +244,10 @@ describe("the debt snowball calculator copy", () => {
       snowballAdjust({ result: { ...SNOWBALL.labels.adjustMonths.result, baseNeverFinishes: undefined } }),
     ],
     [
+      "a usual-plan note below the minimums with no {amount}",
+      snowballAdjust({ sheet: { ...SNOWBALL.labels.adjustMonths.sheet, planMinimumsNote: "The plan pays the minimums." } }),
+    ],
+    [
       "a different-amount chip with no {amount}",
       snowballAdjust({ chips: { ...SNOWBALL.labels.adjustMonths.chips, differentAmount: "{months}: a different amount" } }),
     ],
@@ -251,6 +255,15 @@ describe("the debt snowball calculator copy", () => {
     [
       "a minimums-only result with no {interest}",
       snowballResults({ minimumsOnly: { ...SNOWBALL.labels.results.minimumsOnly, result: "Paying only the minimums: {date}." } }),
+    ],
+    [
+      "a highest-rate-first line with no {date} when only that order finishes",
+      snowballResults({
+        highestRateFirst: {
+          ...SNOWBALL.labels.results.highestRateFirst,
+          onlyHighestFinishes: "Paying the highest rate first pays off the debts.",
+        },
+      }),
     ],
     [
       "a highest-rate-first link to another site",

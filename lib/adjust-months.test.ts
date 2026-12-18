@@ -5,6 +5,7 @@ import {
   changeChipText,
   minimumsInMonth,
   minimumsOnlyNote,
+  planNote,
   stripMonthLabel,
   stripMonths,
 } from "./adjust-months";
@@ -128,6 +129,28 @@ describe("minimumsOnlyNote", () => {
   });
 });
 
+describe("planNote", () => {
+  it("gives the monthly amount when the plan pays it", () => {
+    expect(planNote(planSnowball(cards, 500), cards, 500, 6, labels)).toBe("$500 for all debts");
+  });
+
+  it("says that the plan pays the minimums when the monthly amount is below them", () => {
+    // The minimums are $310 while Card A is open, then $270.
+    const plan = planSnowball(cards, 100);
+
+    expect(planNote(plan, cards, 100, 1, labels)).toBe(
+      "About $310, the minimums, because the amount you set is below them.",
+    );
+    expect(planNote(planSnowball(cards, 300), cards, 300, 1, labels)).toBe(
+      "About $310, the minimums, because the amount you set is below them.",
+    );
+  });
+
+  it("gives the monthly amount after the last payment, as there are no minimums", () => {
+    expect(planNote(planSnowball(cards, 500), cards, 500, 27, labels)).toBe("$500 for all debts");
+  });
+});
+
 describe("changeChipText", () => {
   it("names the months and the type of a change", () => {
     expect(changeChipText(tight, MONTH, labels)).toBe("March 2027 to April 2027: minimums only");
@@ -197,10 +220,10 @@ describe("adjustedMonthsLines", () => {
     );
   });
 
-  it("says when the plan without the changes does not finish within the 600-month limit", () => {
+  it("says when the plan without the changes does not finish within 600 months", () => {
     expect(adjustedMonthsLines(plan(400, 9000, { ...base, months: 600, finishes: false }), MONTH, labels)).toEqual([
       "With your adjusted months, the payoff date is April 2060, with $9,000.00 in total interest.",
-      "The plan without them does not pay off the debts within the 600-month limit.",
+      "The plan without them does not pay off the debts within 600 months.",
     ]);
   });
 

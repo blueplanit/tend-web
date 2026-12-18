@@ -383,6 +383,14 @@ describe("the chart text", () => {
     );
   });
 
+  it("claims no rollover when the next debt's payment does not go up after the first payoff", () => {
+    // Card A is paid off in month 5. Minimums only from month 6 keeps Card B at its $90 minimum.
+    const paused = planSnowball(cards, 500, [{ id: "pause", type: "minimumsOnly", startMonth: 6, length: 4 }]);
+
+    expect(paused.payoffMonths[0]).toEqual({ id: "Card A", month: 5 });
+    expect(texts(paused).payments.title).toBe("What the plan pays each month, by debt");
+  });
+
   it("gives screen readers the payments of each run of months", () => {
     // B: 1,000 − 100 in month 1, then 200 a month. Month 6 pays the last 100.
     expect(texts(planSnowball(zero, 200), nameOf("A", "B"), zeroBalance).payments.stages).toEqual([
