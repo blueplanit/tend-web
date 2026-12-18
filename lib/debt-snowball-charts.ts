@@ -376,6 +376,32 @@ function changesText(changes: AdjustedChange[], labels: ChartLabels) {
   return changeList.format(changes.map((change) => labels.changes[change]));
 }
 
+function dollars(payment: number) {
+  return shortDollars.format(Math.round(payment));
+}
+
+// The runs of months for the text version of the payments chart. A stage gives the payments of
+// its first month. In its last month a debt can be paid off, so the payments differ: that month
+// is then a run of its own, with its own payments, as the chart shows them.
+function paymentRuns(plan: SnowballPlan) {
+  return plan.stages.flatMap((stage) => {
+    if (stage.lastMonth === stage.firstMonth) return [stage];
+    const last = plan.schedule[stage.lastMonth - 1].payments;
+    const lastPayments = stage.payments.map(({ id }) => ({
+      id,
+      payment: last.find((payment) => payment.id === id)?.payment ?? 0,
+    }));
+    const isSame = stage.payments.every(
+      ({ payment }, index) => dollars(payment) === dollars(lastPayments[index].payment),
+    );
+    if (isSame) return [stage];
+    return [
+      { ...stage, lastMonth: stage.lastMonth - 1 },
+      { ...stage, firstMonth: stage.lastMonth, payments: lastPayments },
+    ];
+  });
+}
+
 // The title of the balance chart states its point: how much sooner the snowball is debt-free.
 function balanceTitle(plan: SnowballPlan, labels: ChartLabels["balance"]) {
   if (!plan.finishes) return labels.neverFinishes;
@@ -439,15 +465,15 @@ export function chartTexts(
     },
     payments: {
       title: paymentsTitle(plan, names, payments),
-      stages: plan.stages.map(({ firstMonth, lastMonth, rule, payments: stagePayments }) => {
+      stages: paymentRuns(plan).map(({ firstMonth, lastMonth, rule, payments: runPayments }) => {
         const changes: AdjustedChange[] = rule === "plan" ? [] : [rule];
         if (plan.schedule[firstMonth - 1].extra > 0) changes.push("oneTimeExtra");
         const values = {
           months: monthsText(firstMonth, lastMonth, charts),
           payments: paymentList.format(
-            stagePayments
+            runPayments
               .filter(({ payment }) => payment > 0)
-              .map(({ id, payment }) => `${nameOf(id)} ${shortDollars.format(Math.round(payment))}`),
+              .map(({ id, payment }) => `${nameOf(id)} ${dollars(payment)}`),
           ),
         };
         return changes.length === 0

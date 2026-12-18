@@ -384,13 +384,24 @@ describe("the chart text", () => {
   });
 
   it("gives screen readers the payments of each run of months", () => {
+    // B: 1,000 − 100 in month 1, then 200 a month. Month 6 pays the last 100.
     expect(texts(planSnowball(zero, 200), nameOf("A", "B"), zeroBalance).payments.stages).toEqual([
       "Month 1: A $100, B $100",
-      "Months 2 to 6: B $200",
+      "Months 2 to 5: B $200",
+      "Month 6: B $100",
     ]);
     expect(texts(planSnowball(cards, 500, [tight])).payments.stages.slice(1, 3)).toEqual([
       "Months 3 to 4, minimums only: Card A $40, Card B $90, Card C $180",
       expect.stringMatching(/^Month(s)? 5/),
+    ]);
+  });
+
+  it("gives the payments of a payoff month on their own, as the chart shows them", () => {
+    // The Brief example. Card A is paid off in month 5, so Card B gets the rest of the $500.
+    expect(texts(planSnowball(cards, 500)).payments.stages.slice(0, 3)).toEqual([
+      "Months 1 to 4: Card A $230, Card B $90, Card C $180",
+      "Month 5: Card A $138, Card B $182, Card C $180",
+      expect.stringMatching(/^Months 6 to \d+: Card B \$320, Card C \$180$/),
     ]);
   });
 });
