@@ -7,7 +7,7 @@ import {
   type DebtNumberField,
   type TypedDebt,
   type ValueError,
-} from "@/lib/debt-payoff-form";
+} from "@/lib/debt-form";
 import { fillText } from "@/lib/fill-text";
 import type { DebtType } from "@/lib/debt-types";
 import type { DebtFieldsCopy, DebtFormLabels } from "@/lib/tool-pages";
@@ -93,7 +93,7 @@ export function settledNames(
   );
 }
 
-export function DebtPayoffForm({
+export function DebtForm({
   form,
   setForm,
   debtErrors,

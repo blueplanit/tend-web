@@ -2,18 +2,18 @@
 
 import { useState } from "react";
 import { comparePayoffOrders, type PayoffDebt } from "@/lib/debt-payoff";
-import { readDebts, readMonthlyAmount } from "@/lib/debt-payoff-form";
+import { readDebts, readMonthlyAmount } from "@/lib/debt-form";
 import type { Plan } from "@/lib/debt-payoff-results";
 import type { DebtPayoffCopy } from "@/lib/tool-pages";
 import { DebtPayoffExample } from "./debt-payoff-example";
 import {
   BLANK_FORM,
-  DebtPayoffForm,
+  DebtForm,
   debtNames,
   errorMessage,
   settledNames,
   type TypedAmount,
-} from "./debt-payoff-form";
+} from "./debt-form";
 import { DebtPayoffResults } from "./debt-payoff-results";
 import { MonthlyAmount } from "./monthly-amount";
 import type { SecondaryCtaProps } from "./secondary-cta";
@@ -143,7 +143,7 @@ export function DebtPayoffCalculator({
               onOpenForm={openForm}
             />
           ) : (
-            <DebtPayoffForm
+            <DebtForm
               form={form}
               setForm={setForm}
               debtErrors={debtErrors}

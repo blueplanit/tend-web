@@ -24,7 +24,7 @@ npm test         # Vitest
 | `app/app/[slug]/` | The Keyword Pages |
 | `app/tools/[slug]/`, `components/tools/` | The Tool Pages and their calculators |
 | `lib/debt-payoff.ts` | The payoff maths of the debt payoff calculator. It is a port of Tend's payoff maths. See [The payoff maths](#the-payoff-maths). |
-| `lib/debt-payoff-form.ts` | Reads the values that a reader types into the debt payoff calculator: text in, numbers and errors out |
+| `lib/debt-form.ts` | Reads the values that a reader types into the debt fields of each calculator: text in, numbers and errors out |
 | `lib/debt-payoff-results.ts` | What the results of the debt payoff calculator say: the heading, the first step of a plan, and the month that clears each debt |
 | `lib/debt-snowball.ts` | The plan maths of the debt snowball calculator: the snowball month by month, with plan changes, and the CSV text of the plan (`planCsv`). It extends `lib/debt-payoff.ts` |
 | `lib/debt-snowball-results.ts` | What the results of the debt snowball calculator say: the summary, the payoff months and the two comparisons |

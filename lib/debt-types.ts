@@ -13,7 +13,7 @@ export const DEBT_TYPES = [
 ] as const;
 export type DebtType = (typeof DEBT_TYPES)[number];
 
-// A new debt in the form compounds daily (components/tools/debt-payoff-form.tsx). So does this type.
+// A new debt in the form compounds daily (components/tools/debt-form.tsx). So does this type.
 export const DEFAULT_DEBT_TYPE: DebtType = "creditCard";
 
 // Sources: CFPB (car loans, mortgages), studentaid.gov (federal student loans). The CFPB has no

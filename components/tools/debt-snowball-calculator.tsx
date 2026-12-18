@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { PayoffDebt } from "@/lib/debt-payoff";
-import { readDebts, readMonthlyAmount } from "@/lib/debt-payoff-form";
+import { readDebts, readMonthlyAmount } from "@/lib/debt-form";
 import { planSnowball, type SnowballPlan } from "@/lib/debt-snowball";
 import { summaryLine } from "@/lib/debt-snowball-results";
 import { toPlanChanges } from "@/lib/plan-changes";
@@ -11,12 +11,12 @@ import { AdjustMonths, usePlanChanges } from "./adjust-months";
 import { DebtPayoffExample } from "./debt-payoff-example";
 import {
   BLANK_FORM,
-  DebtPayoffForm,
+  DebtForm,
   debtNames,
   errorMessage,
   settledNames,
   type TypedAmount,
-} from "./debt-payoff-form";
+} from "./debt-form";
 import { KeepPlan } from "./debt-snowball-keep-plan";
 import { DebtSnowballResults, type SnowballResult } from "./debt-snowball-results";
 import { MonthlyAmount } from "./monthly-amount";
@@ -146,7 +146,7 @@ export function DebtSnowballCalculator({
               onOpenForm={openForm}
             />
           ) : (
-            <DebtPayoffForm
+            <DebtForm
               form={form}
               setForm={setForm}
               debtErrors={debtErrors}

@@ -13,7 +13,7 @@ import {
 } from "./contentful/delivery";
 import { contentfulDate, sitePathSchema, slugSchema } from "./contentful/fields";
 import { INTEREST_TYPES, MAXIMUM_MONTHS } from "./debt-payoff";
-import { MAXIMUM_DEBTS } from "./debt-payoff-form";
+import { MAXIMUM_DEBTS } from "./debt-form";
 import { DEBT_TYPES } from "./debt-types";
 import { landingCopySchema } from "./landing-copy";
 import { pageMetadata, SITE_CARD_IMAGE } from "./metadata";

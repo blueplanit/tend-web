@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readDebts, readMonthlyAmount, type TypedDebt } from "./debt-payoff-form";
+import { readDebts, readMonthlyAmount, type TypedDebt } from "./debt-form";
 
 const VISA: TypedDebt = {
   id: "visa",

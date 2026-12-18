@@ -17,7 +17,7 @@ import { formatMonthAfter, shortMonthAfter } from "@/lib/dates";
 import { wholeDollars } from "@/lib/money";
 import { MAXIMUM_MONTHS, type PayoffDebt } from "@/lib/debt-payoff";
 import { formatMonths } from "@/lib/debt-payoff-results";
-import { readMonthlyAmount } from "@/lib/debt-payoff-form";
+import { readMonthlyAmount } from "@/lib/debt-form";
 import { lastMonthOf, type SnowballPlan } from "@/lib/debt-snowball";
 import { summaryLine } from "@/lib/debt-snowball-results";
 import { fillText } from "@/lib/fill-text";
