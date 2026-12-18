@@ -16,7 +16,7 @@ import type { DebtSnowballCopy } from "./tool-pages";
 // holds the axis title, and in the payments chart the totals of the cut columns. When the
 // totals need more than one row, the payments chart gets taller by CUT_ROW for each row.
 const BALANCE = { height: 260, top: 28 };
-const PAYMENTS = { height: 244, top: 44 };
+const PAYMENTS = { height: 256, top: 58 };
 // The space for the month labels and the axis title below each plot.
 const BOTTOM = 42;
 const RIGHT = 14;
@@ -34,7 +34,7 @@ const CUT_RATIO = 1.5;
 // plot for the line to the column, the space on each side of a total, and the space between
 // two totals in a row.
 const CUT_ROW = 16;
-const CUT_LEADER = 10;
+const CUT_LEADER = 22;
 const CUT_PADDING = 3;
 const CUT_GAP = 6;
 // The narrowest band of adjusted months, so one month shows on a long scale.
@@ -175,22 +175,41 @@ function line(points: Point[]) {
 }
 
 // Places labels in one row from left to right, in their order, each as near to its anchor as
-// the others leave room for. null when the row has no room for them all.
+// the others leave room for. Labels that would touch form a group, and the group sits centered
+// on the anchors of its labels. null when the row has no room for them all.
 function dodge(items: readonly { anchor: number; width: number }[], left: number, right: number) {
   const room = items.reduce((total, { width }) => total + width, 0) + CUT_GAP * (items.length - 1);
   if (room > right - left) return null;
-  const xs: number[] = [];
-  items.forEach(({ anchor, width }, index) => {
-    const after = index === 0 ? left + width / 2 : xs[index - 1] + (items[index - 1].width + width) / 2 + CUT_GAP;
-    xs.push(Math.max(anchor, left + width / 2, after));
+  type Group = { first: number; last: number; start: number; width: number };
+  // The offset of each label's middle from the start of its group, and the best start.
+  const place = (first: number, last: number): Group => {
+    let width = 0;
+    let shift = 0;
+    for (let index = first; index <= last; index++) {
+      if (index > first) width += CUT_GAP;
+      shift += items[index].anchor - (width + items[index].width / 2);
+      width += items[index].width;
+    }
+    const start = Math.min(Math.max(shift / (last - first + 1), left), right - width);
+    return { first, last, start, width };
+  };
+  const groups: Group[] = [];
+  items.forEach((_, index) => {
+    let group = place(index, index);
+    while (groups.length > 0 && groups.at(-1)!.start + groups.at(-1)!.width + CUT_GAP > group.start) {
+      group = place(groups.pop()!.first, group.last);
+    }
+    groups.push(group);
   });
-  for (let index = items.length - 1; index >= 0; index--) {
-    const { width } = items[index];
-    const before =
-      index === items.length - 1 ? right - width / 2 : xs[index + 1] - (items[index + 1].width + width) / 2 - CUT_GAP;
-    xs[index] = Math.min(xs[index], right - width / 2, before);
-  }
-  return xs;
+  return groups.flatMap(({ first, last, start }) => {
+    const xs: number[] = [];
+    let at = start;
+    for (let index = first; index <= last; index++) {
+      xs.push(at + items[index].width / 2);
+      at += items[index].width + CUT_GAP;
+    }
+    return xs;
+  });
 }
 
 // The rows of the totals of the cut columns: the fewest rows that give each total room. With
