@@ -21,11 +21,11 @@ The creature that lives in the user's Garden. Its Mood shows how the user keeps 
 _Avoid_: Pip, mascot, pet, avatar
 
 **Garden**:
-Pippy's world in Tend. Each of the user's debts shows in it as a Weed.
+All of the user's debts, pictured as a garden in Tend. Pippy lives in it, and each debt shows in it as a Weed.
 _Avoid_: dashboard, home screen
 
 **Weed**:
-One debt in the user's Garden, such as a credit card or a car loan. It "regrows" by its daily interest.
+One debt in the user's Garden, such as a credit card or a car loan. Its Regrowth is the interest the debt adds over time.
 _Avoid_: debt card, account, balance
 
 **Mood**:
@@ -55,26 +55,31 @@ _Avoid_: payoff method (that is the rule, not the sequence)
 ## Copy
 
 **Metaphor term**:
-A word from the garden picture in Tend. The nouns are garden, weed, plant and regrowth. The verbs are regrow, grow, plant, pull, water, clear, sprout and tend. The app name Tend is not a metaphor term. Pippy, Mood, Check-in, widget and calendar are not metaphor terms.
-
-Each metaphor term has one fixed financial meaning:
-
-- **garden**: all of the user's debts.
-- **weed**: one debt.
-- **regrow, regrowth**: the interest that a debt adds over a period of time.
-- **clear** (a weed): pay off a debt in full.
-- **sprout** (a weed): a debt shows up in the garden when the user adds it to Tend. A sprout is neutral, never celebrated.
-- **tend**: keep up with payments, log a payment, or lower the balance of one or more debts.
-
-Plant, grow, pull and water have no financial meaning. They describe Pippy's world only.
+A word from the garden picture in Tend. Each metaphor term has one financial meaning, or none. Garden, Weed, Regrowth, Clear, Sprout and the verb tend have a financial meaning, in their own entries. Plant, grow, pull and water have none, and describe Pippy's world only. The app name Tend, Pippy, Mood, Check-in, widget and calendar are not metaphor terms.
 _Avoid_: garden word, metaphor word
+
+**Regrowth**:
+The interest that a Weed's debt adds over a period of time. The verb is regrow. A debt with no interest does not regrow.
+_Avoid_: growth, daily interest
+
+**Clear**:
+To pay off a Weed's debt in full.
+_Avoid_: pull, remove, kill
+
+**Sprout**:
+What a Weed does when the user adds its debt to Tend. Copy about a weed that sprouts is neutral, never celebrated.
+_Avoid_: plant (nobody plants a weed), grow
+
+**tend** (verb):
+To work on the user's debts: keep up with payments, log a payment, or lower the balance of one or more debts. The app name Tend is a different term.
+_Avoid_: care for, look after
 
 **Financial term**:
 A word for money, debt or how debt works. Examples: debt, balance, interest, APR, payment, minimum payment, extra payment, loan, credit card, lender, due date, payoff.
 _Avoid_: money word, finance jargon
 
 **Defining sentence**:
-A sentence that links one metaphor term to one financial concept with "is", "is like", "represents", "stands for" or "as". It makes no other claim. Example: "Each weed is one debt."
+A sentence that links one metaphor term to its financial meaning with "is", "is like", "represents", "stands for" or "as". It makes no other claim. Example: "Each weed is one debt."
 _Avoid_: definition (that can mean a glossary entry)
 
 ## Visitors

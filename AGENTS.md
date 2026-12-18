@@ -17,11 +17,11 @@ This repo holds the Tend landing page. Read `CONTEXT.md` before you change copy 
 These rules apply to all user-facing copy: page text, alt text, metadata and images.
 
 - Write each term from `CONTEXT.md` in lowercase: garden, weed, mood, check-in, extra payment. Capitalize a term only at the start of a sentence or a heading. Names keep their capital: Tend, Pippy.
-- Never mix a metaphor term and a financial term in one sentence. "Clear your weed by paying off the balance" breaks this rule. So does "Interest makes your weed regrow each night." `CONTEXT.md` lists both kinds of term.
-- A defining sentence is the only exception. It links one metaphor term to its meaning in `CONTEXT.md`, and makes no other claim. Example: "Each weed is one debt."
+- Never mix a metaphor term and a financial term in one sentence. "Clear your weed by paying off the balance" breaks this rule. So does "Interest makes your weed regrow." `CONTEXT.md` lists both kinds of term.
+- A defining sentence is the only exception. It links one metaphor term to its financial meaning in `CONTEXT.md`. It makes no other claim. Example: "Each weed is one debt."
 - Each page defines each metaphor term it uses. The defining sentence comes where the term first appears, or in the next sentence.
-- After a defining sentence, explain how the money works in plain words, with no metaphor term. Example: "Each weed regrows a little every night. That regrowth is interest. Interest is the balance times the APR, divided by 365, added each day."
-- A heading, button label, alt text and meta description each count as one sentence. A colon, semicolon or dash does not end a sentence.
+- After a defining sentence, explain how the money works in plain words, with no metaphor term. Example: "Regrowth is interest. Interest is what a lender charges on a balance."
+- A heading, button label, alt text and meta description each count as a sentence, even with no period. A heading and its body are separate sentences. A period ends a sentence, in a heading too. A colon, semicolon or dash does not.
 - App text inside a screenshot is out of scope. It belongs to the `../tend` repo.
 - Brand copy says "we". No promised outcomes. No financial advice. No shame or fear.
 - Tend never moves money. The user pays each debt in their own bank, card or lender app. Copy says Tend plans, tracks or logs a payment. It never says Tend pays, sends or makes one. Example: "Tend covers every minimum" breaks this rule.
