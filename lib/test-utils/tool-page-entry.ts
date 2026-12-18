@@ -1,4 +1,4 @@
-import type { DebtPayoffCopy } from "../tool-pages";
+import type { DebtPayoffCopy, DebtSnowballCopy } from "../tool-pages";
 
 // A valid Tool Page for the tests. The copy is test copy. tend-marketing owns the page copy.
 export const DEBT_PAYOFF_COPY: DebtPayoffCopy = {
@@ -137,4 +137,112 @@ export const TOOL_PAGE_FIELDS = {
   publishDate: "2026-12-10",
   lastReviewed: "2026-12-12",
   copy: DEBT_PAYOFF_COPY,
+};
+
+// A valid debt snowball calculator page for the tests. The example is the Brief's
+// (tend-marketing seo-aeo/content/debt-snowball-calculator/brief.md). The copy is test copy.
+export const DEBT_SNOWBALL_COPY: DebtSnowballCopy = {
+  meta: {
+    title: "Debt snowball calculator",
+    description: "See the month each debt is paid off with the snowball method, smallest balance first.",
+  },
+  intro: {
+    heading: "Debt snowball calculator",
+    body: "Pay off the smallest balance first, then move its payment to the next debt.",
+  },
+  readMore: { label: "How to make a debt payoff plan", href: "/blog/debt-payoff-plan" },
+  example: {
+    label: "Example: three credit cards",
+    debts: [
+      { name: "Card A", balance: 1000, apr: 24, minimumPayment: 40, interestType: "compounds-daily" },
+      { name: "Card B", balance: 3000, apr: 20, minimumPayment: 90, interestType: "compounds-daily" },
+      { name: "Card C", balance: 6000, apr: 18, minimumPayment: 180, interestType: "compounds-daily" },
+    ],
+    monthlyAmount: 500,
+  },
+  labels: {
+    fields: DEBT_PAYOFF_COPY.labels.fields,
+    summary: {
+      exampleTag: "Example",
+      debtFreeDate: "Debt-free in {date}",
+      monthsAndInterest: "{months} · {interest} interest",
+      neverFinishes: "Not paid off within 600 months",
+    },
+    results: {
+      heading: "Your snowball plan",
+      exampleHeading: "The example plan",
+      estimateNote: "These results are estimates. Your real numbers can differ.",
+      leftOut: "Not in these results yet: {debts}.",
+      paidOffList: "When each debt is paid off",
+      paidOff: "{name} paid off: month {month}",
+      notPaidOff: "{name}: not paid off within 600 months",
+      minimumsOnly: {
+        result: "Paying only the minimums, the payoff date is {date}, with {interest} in total interest.",
+        later: "That is {months} later than the snowball, and {amount} more in interest.",
+        sameMonth: "That is the same payoff month as the snowball, and {amount} more in interest.",
+        same: "That is the same as the snowball.",
+        neverFinishes: "Paying only the minimums, the debts are not paid off within 600 months.",
+      },
+      highestRateFirst: {
+        result: "Paying the highest rate first would cost {interest} and finish {finish}.",
+        lessInterest: "{amount} less",
+        moreInterest: "{amount} more",
+        sameInterest: "the same",
+        sooner: "{months} sooner",
+        later: "{months} later",
+        sameMonth: "in the same month",
+        sameOrder: "Paying the highest rate first gives the same order for these debts.",
+        otherResult: "Paying the highest rate first gives another result.",
+        link: { label: "Compare both orders", href: "/tools/debt-payoff-calculator" },
+      },
+    },
+    messages: {
+      incomplete: DEBT_PAYOFF_COPY.labels.messages.incomplete,
+      invalidBalance: DEBT_PAYOFF_COPY.labels.messages.invalidBalance,
+      invalidApr: DEBT_PAYOFF_COPY.labels.messages.invalidApr,
+      invalidMinimumPayment: DEBT_PAYOFF_COPY.labels.messages.invalidMinimumPayment,
+      invalidMonthlyAmount: DEBT_PAYOFF_COPY.labels.messages.invalidMonthlyAmount,
+      debtLimit: DEBT_PAYOFF_COPY.labels.messages.debtLimit,
+      neverFinishes: {
+        heading: "These payments do not pay off the debts within 600 months",
+        body: "Interest adds up as fast as the payments, or close to it. Try a higher monthly payment.",
+      },
+    },
+  },
+  secondaryCta: {
+    heading: "Keep this plan up to date as you pay",
+    body: "Tend works out the plan again each time you log a payment. Join the waitlist to beta test the app.",
+  },
+  assumptions: {
+    heading: "How we calculate this",
+    items: [
+      "We add interest monthly, from the daily rate.",
+      "Minimum payments stay as entered. Real minimums may drop as a balance drops.",
+      "There are no new charges and no fees.",
+      "The payoff order is smallest balance first. On a tie, the higher APR goes first.",
+      "0% promo rates are not modeled.",
+      "The calculation stops after 600 months.",
+      "Each payment is made on time and in full.",
+    ],
+  },
+  faq: {
+    heading: "Questions",
+    items: [
+      {
+        question: "How does the debt snowball work?",
+        answer: "You pay the minimums on every debt and put the rest on the smallest balance.",
+      },
+    ],
+  },
+  cta: {
+    heading: "Keep your plan in Tend",
+    body: "Tend keeps the plan up to date as you log payments.",
+  },
+};
+
+export const DEBT_SNOWBALL_PAGE_FIELDS = {
+  slug: "debt-snowball-calculator",
+  tool: "debt-snowball",
+  publishDate: "2026-12-20",
+  copy: DEBT_SNOWBALL_COPY,
 };

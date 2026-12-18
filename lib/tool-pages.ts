@@ -13,6 +13,7 @@ import {
 } from "./contentful/delivery";
 import { contentfulDate, sitePathSchema, slugSchema } from "./contentful/fields";
 import { INTEREST_TYPES } from "./debt-payoff";
+import { MAXIMUM_DEBTS } from "./debt-payoff-form";
 import { landingCopySchema } from "./landing-copy";
 import { pageMetadata, SITE_CARD_IMAGE } from "./metadata";
 
@@ -61,6 +62,73 @@ const sharedCopy = {
   cta: z.strictObject({ heading: text, body: text }),
 };
 
+// The labels of the debt fields and the monthly amount. The parts of the form in
+// components/tools/ read them, so every calculator with these fields has the same labels.
+const debtFieldsSchema = z.strictObject({
+  debts: text,
+  // The name of a debt until the reader gives it one, such as "Debt 2".
+  debt: textWith("number"),
+  // Screen readers read it. The field shows the name of the debt.
+  name: text,
+  balance: text,
+  apr: text,
+  minimumPayment: text,
+  // Screen readers read it, before the two interest types.
+  interestType: text,
+  compoundsDaily: text,
+  simpleDaily: text,
+  // The note behind the "?" button. Screen readers read the label of the button.
+  interestHelp: z.strictObject({ button: text, note: text }),
+  monthlyAmount: text,
+  // Screen readers read it. The slider sets the same amount as the field.
+  monthlyAmountSlider: text,
+  // The example has its own note, because its amount is not the reader's.
+  monthlyAmountHelp: z.strictObject({ button: text, note: text, exampleNote: text }),
+  // Below the monthly amount, until the results are ready.
+  monthlyAmountHint: text,
+  // Below the monthly amount, with the results.
+  minimumsAndExtra: textWith("minimums", "extra"),
+  minimumsOnly: textWith("minimums"),
+  // The plan pays the minimums of the open debts, in each month that they are higher.
+  belowMinimums: textWith("minimums"),
+  addDebt: text,
+  // Screen readers read it. The button shows a cross.
+  removeDebt: textWith("name"),
+  // One example debt: its APR and its minimum payment.
+  exampleDebt: textWith("apr", "minimum"),
+  // Opens the form. The second label takes over after the reader opens it once.
+  enterOwnDebts: text,
+  returnToOwnDebts: text,
+  // Shows the example again. The form keeps the reader's numbers.
+  seeExample: text,
+  // Says that the numbers stay in the browser.
+  privacyNote: text,
+});
+
+// The messages of the debt fields and the monthly amount. Every calculator with these fields has them.
+const formMessages = {
+  // In place of the results, until one debt and the monthly amount are usable. With a
+  // usable debt, invalidMonthlyAmount takes the place of the body.
+  incomplete: z.strictObject({ heading: text, body: text }),
+  // Each one shows at its field, for a wrong value and for an empty field.
+  // invalidMonthlyAmount also shows in the results. See incomplete.
+  invalidBalance: text,
+  invalidApr: text,
+  invalidMinimumPayment: text,
+  invalidMonthlyAmount: text,
+  // The list is full.
+  debtLimit: text,
+};
+
+// One debt of an example. The APR is a percentage: 24 is 24%.
+const exampleDebtSchema = z.strictObject({
+  name: text,
+  balance: z.number().positive(),
+  apr: z.number().min(0).max(100),
+  minimumPayment: z.number().positive(),
+  interestType: z.enum(INTEREST_TYPES),
+});
+
 // The copy of the debt payoff calculator.
 export const debtPayoffCopySchema = z.strictObject({
   ...sharedCopy,
@@ -68,61 +136,12 @@ export const debtPayoffCopySchema = z.strictObject({
   example: z.strictObject({
     // The heading of the example. It says that the numbers are an example.
     label: text,
-    debts: z
-      .array(
-        z.strictObject({
-          name: text,
-          balance: z.number().positive(),
-          apr: z.number().min(0).max(100),
-          minimumPayment: z.number().positive(),
-          interestType: z.enum(INTEREST_TYPES),
-        }),
-      )
-      .length(3),
+    debts: z.array(exampleDebtSchema).length(3),
     monthlyAmount: z.number().positive(),
   }),
   labels: z.strictObject({
     // The labels of the debts and the monthly amount. The two interest types have a label each.
-    fields: z.strictObject({
-      debts: text,
-      // The name of a debt until the reader gives it one, such as "Debt 2".
-      debt: textWith("number"),
-      // Screen readers read it. The field shows the name of the debt.
-      name: text,
-      balance: text,
-      apr: text,
-      minimumPayment: text,
-      // Screen readers read it, before the two interest types.
-      interestType: text,
-      compoundsDaily: text,
-      simpleDaily: text,
-      // The note behind the "?" button. Screen readers read the label of the button.
-      interestHelp: z.strictObject({ button: text, note: text }),
-      monthlyAmount: text,
-      // Screen readers read it. The slider sets the same amount as the field.
-      monthlyAmountSlider: text,
-      // The example has its own note, because its amount is not the reader's.
-      monthlyAmountHelp: z.strictObject({ button: text, note: text, exampleNote: text }),
-      // Below the monthly amount, until the results are ready.
-      monthlyAmountHint: text,
-      // Below the monthly amount, with the results.
-      minimumsAndExtra: textWith("minimums", "extra"),
-      minimumsOnly: textWith("minimums"),
-      // The plan pays the minimums of the open debts, in each month that they are higher.
-      belowMinimums: textWith("minimums"),
-      addDebt: text,
-      // Screen readers read it. The button shows a cross.
-      removeDebt: textWith("name"),
-      // One example debt: its APR and its minimum payment.
-      exampleDebt: textWith("apr", "minimum"),
-      // Opens the form. The second label takes over after the reader opens it once.
-      enterOwnDebts: text,
-      returnToOwnDebts: text,
-      // Shows the example again. The form keeps the reader's numbers.
-      seeExample: text,
-      // Says that the numbers stay in the browser.
-      privacyNote: text,
-    }),
+    fields: debtFieldsSchema,
     results: z.strictObject({
       // Screen readers read it, as the name of the results.
       heading: text,
@@ -157,17 +176,7 @@ export const debtPayoffCopySchema = z.strictObject({
       addMore: textWith("more"),
     }),
     messages: z.strictObject({
-      // In place of the results, until one debt and the monthly amount are usable. With a
-      // usable debt, invalidMonthlyAmount takes the place of the body.
-      incomplete: z.strictObject({ heading: text, body: text }),
-      // Each one shows at its field, for a wrong value and for an empty field.
-      // invalidMonthlyAmount also shows in the results. See incomplete.
-      invalidBalance: text,
-      invalidApr: text,
-      invalidMinimumPayment: text,
-      invalidMonthlyAmount: text,
-      // The list is full.
-      debtLimit: text,
+      ...formMessages,
       // The heading of the results. One of these shows (lib/debt-payoff-results.ts).
       neverFinishes: z.strictObject({ heading: text, body: text }),
       oneOrderFinishes: text,
@@ -185,6 +194,83 @@ export const debtPayoffCopySchema = z.strictObject({
 
 export type DebtPayoffCopy = z.infer<typeof debtPayoffCopySchema>;
 
+// The copy of the debt snowball calculator. The form has the same fields as the debt payoff
+// calculator. The results show one plan: smallest balance first (snowball).
+export const debtSnowballCopySchema = z.strictObject({
+  ...sharedCopy,
+  // The worked example that the page opens with.
+  example: z.strictObject({
+    // The heading of the example. It says that the numbers are an example.
+    label: text,
+    debts: z.array(exampleDebtSchema).min(1).max(MAXIMUM_DEBTS),
+    monthlyAmount: z.number().positive(),
+  }),
+  labels: z.strictObject({
+    fields: debtFieldsSchema,
+    // The line under the page header: the debt-free date, the months and the total interest.
+    summary: z.strictObject({
+      // Before the date, while the example shows.
+      exampleTag: text,
+      debtFreeDate: textWith("date"),
+      monthsAndInterest: textWith("months", "interest"),
+      // In place of the date, when the plan never finishes.
+      neverFinishes: text,
+    }),
+    results: z.strictObject({
+      // The heading of the reader's results, and of the example's results.
+      heading: text,
+      exampleHeading: text,
+      // Below the heading.
+      estimateNote: text,
+      // Names the debts that still miss a usable number. The results leave them out.
+      leftOut: textWith("debts"),
+      // Screen readers read it, before the list of payoff months.
+      paidOffList: text,
+      // One debt in the list, such as "Card A paid off: month 5". Its calendar month shows next to it.
+      paidOff: textWith("name", "month"),
+      notPaidOff: textWith("name"),
+      // The plan compared with minimums only. result comes first, then one of later, sameMonth
+      // or same.
+      minimumsOnly: z.strictObject({
+        result: textWith("date", "interest"),
+        later: textWith("months", "amount"),
+        sameMonth: textWith("amount"),
+        same: text,
+        neverFinishes: text,
+      }),
+      // One neutral line on the other Payoff method, then the link. result takes one of the three
+      // interest texts as {interest} and one of the three month texts as {finish}.
+      highestRateFirst: z.strictObject({
+        result: textWith("interest", "finish"),
+        lessInterest: textWith("amount"),
+        moreInterest: textWith("amount"),
+        sameInterest: text,
+        sooner: textWith("months"),
+        later: textWith("months"),
+        sameMonth: text,
+        // In place of result: the two orders are the same, or one of the plans never finishes.
+        sameOrder: text,
+        otherResult: text,
+        link: z.strictObject({ label: text, href: sitePathSchema }),
+      }),
+    }),
+    messages: z.strictObject({
+      ...formMessages,
+      // In place of the results heading, when the plan never finishes.
+      neverFinishes: z.strictObject({ heading: text, body: text }),
+    }),
+  }),
+});
+
+export type DebtSnowballCopy = z.infer<typeof debtSnowballCopySchema>;
+
+// The labels and messages that the parts of the debt form read.
+export type DebtFieldsCopy = z.infer<typeof debtFieldsSchema>;
+export type DebtFormLabels = {
+  fields: DebtFieldsCopy;
+  messages: Pick<DebtSnowballCopy["labels"]["messages"], keyof typeof formMessages>;
+};
+
 const pageFields = {
   slug: slugSchema,
   publishDate: contentfulDate,
@@ -196,6 +282,7 @@ const pageFields = {
 // member here, one component, and one key in a new migration.
 export const toolPageSchema = z.discriminatedUnion("tool", [
   z.object({ ...pageFields, tool: z.literal("debt-payoff"), copy: debtPayoffCopySchema }),
+  z.object({ ...pageFields, tool: z.literal("debt-snowball"), copy: debtSnowballCopySchema }),
 ]);
 
 type ToolPageFields = z.infer<typeof toolPageSchema>;

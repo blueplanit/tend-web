@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DEBT_PAYOFF_COPY as COPY, TOOL_PAGE_FIELDS as PUBLISHED } from "./test-utils/tool-page-entry";
+import {
+  DEBT_PAYOFF_COPY as COPY,
+  DEBT_SNOWBALL_COPY as SNOWBALL,
+  DEBT_SNOWBALL_PAGE_FIELDS as SNOWBALL_PAGE,
+  TOOL_PAGE_FIELDS as PUBLISHED,
+} from "./test-utils/tool-page-entry";
 import { getToolPage, getToolPageSummaries } from "./tool-pages";
 
 // The reader runs outside Next.js here, so the cache functions do nothing.
@@ -157,5 +162,61 @@ describe("getToolPage", () => {
     deliveryApiServes({ items: [pageEntry(PUBLISHED)] }, 503);
 
     await expect(getToolPage("debt-payoff-calculator")).rejects.toThrow("HTTP 503");
+  });
+});
+
+describe("the debt snowball calculator copy", () => {
+  it("returns a valid debt-snowball Tool Page with its copy", async () => {
+    deliveryApiServes({ items: [pageEntry(SNOWBALL_PAGE)] }, { items: [pageEntry(SNOWBALL_PAGE)] });
+
+    const page = await getToolPage("debt-snowball-calculator");
+
+    expect(page).toMatchObject({ slug: "debt-snowball-calculator", tool: "debt-snowball", copy: SNOWBALL });
+  });
+
+  const [cardA] = SNOWBALL.example.debts;
+  const snowballWith = (copy: Record<string, unknown>) => ({ ...SNOWBALL_PAGE, copy: { ...SNOWBALL, ...copy } });
+  const snowballResults = (results: Record<string, unknown>) =>
+    snowballWith({ labels: { ...SNOWBALL.labels, results: { ...SNOWBALL.labels.results, ...results } } });
+  const snowballDebts = (...debts: unknown[]) => snowballWith({ example: { ...SNOWBALL.example, debts } });
+
+  it("accepts an example of one debt and an example of ten debts", async () => {
+    for (const debts of [[cardA], Array.from({ length: 10 }, (_, index) => ({ ...cardA, name: `Card ${index}` }))]) {
+      const fields = snowballDebts(...debts);
+      deliveryApiServes({ items: [pageEntry(fields)] }, { items: [pageEntry(fields)] });
+
+      expect((await getToolPage("debt-snowball-calculator"))?.copy.example.debts).toHaveLength(debts.length);
+    }
+  });
+
+  it.each([
+    ["no example", snowballWith({ example: undefined })],
+    ["no summary labels", snowballWith({ labels: { ...SNOWBALL.labels, summary: undefined } })],
+    ["no minimums-only labels", snowballResults({ minimumsOnly: undefined })],
+    ["the debt payoff calculator's labels", snowballWith({ labels: COPY.labels })],
+    ["an example with no debt", snowballDebts()],
+    ["an example of eleven debts", snowballDebts(...Array.from({ length: 11 }, () => cardA))],
+    ["an example balance of 0", snowballDebts({ ...cardA, balance: 0 })],
+    ["an example with no monthly amount", snowballWith({ example: { ...SNOWBALL.example, monthlyAmount: undefined } })],
+    ["a payoff line with no {month}", snowballResults({ paidOff: "{name} paid off" })],
+    [
+      "a minimums-only result with no {interest}",
+      snowballResults({ minimumsOnly: { ...SNOWBALL.labels.results.minimumsOnly, result: "Paying only the minimums: {date}." } }),
+    ],
+    [
+      "a highest-rate-first link to another site",
+      snowballResults({
+        highestRateFirst: {
+          ...SNOWBALL.labels.results.highestRateFirst,
+          link: { label: "Compare", href: "https://example.com/" },
+        },
+      }),
+    ],
+    ["the debt-snowball tool with the debt payoff calculator's copy", { ...SNOWBALL_PAGE, copy: COPY }],
+    ["the debt-payoff tool with the snowball copy", { ...SNOWBALL_PAGE, tool: "debt-payoff" }],
+  ])("throws for an entry with %s", async (_label, fields) => {
+    deliveryApiServes({ items: [pageEntry(SNOWBALL_PAGE)] }, { items: [pageEntry(fields)] });
+
+    await expect(getToolPage("debt-snowball-calculator")).rejects.toThrow("invalid");
   });
 });
