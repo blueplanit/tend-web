@@ -3,6 +3,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import {
   adjustedMonthsNotes,
+  differentAmountFloor,
+  type AdjustedMonthsNote,
   changeChipText,
   minimumsOnlyNote,
   planNote,
@@ -199,9 +201,7 @@ export function AdjustMonths({
       {/* Always on the page, so a screen reader announces a note when it appears. */}
       <div aria-live="polite" className="grid gap-2 text-sm">
         {notes.map((note) => (
-          <p key={note} className="rounded-2xl bg-mist px-3 py-2 first:mt-3">
-            {note}
-          </p>
+          <Note key={note.text} note={note} className="first:mt-3" />
         ))}
       </div>
 
@@ -405,6 +405,14 @@ function MonthSheet({
     return amount === "invalid" || (amount === "incomplete" && isVisited) ? sheet.invalidAmount : undefined;
   };
   const ruleAmountError = rule?.type === "differentAmount" ? amountError(rule.amountText, visited.amount) : undefined;
+  // The minimums of this month, the least a different amount can be. Below them, a caution offers
+  // minimums only, and it takes the place of the sheet's own note on the raised months.
+  const typedAmount = rule?.type === "differentAmount" ? readMonthlyAmount(rule.amountText) : null;
+  const floor =
+    rule?.type === "differentAmount"
+      ? differentAmountFloor(plan, debts, planMonth, month, typeof typedAmount === "number" ? typedAmount : null, text)
+      : null;
+  const shownNotes = floor?.below ? notes.filter(({ kind }) => kind !== "caution") : notes;
   // In a later month of a change, an amount splits the change. A full list has no room for the
   // second part, so the amount field is disabled, and the limit message next to it says why.
   const isAmountLocked = rule?.type === "differentAmount" && !canSetSheetAmount(drafts, target);
@@ -479,7 +487,14 @@ function MonthSheet({
                     unit="$"
                     value={rule.amountText}
                     hasError={Boolean(ruleAmountError)}
-                    describedBy={isAmountLocked ? `${amountId}-limit ${amountId}-error` : `${amountId}-error`}
+                    describedBy={[
+                      isAmountLocked && `${amountId}-limit`,
+                      floor && `${amountId}-floor`,
+                      floor?.below && `${amountId}-below`,
+                      `${amountId}-error`,
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
                     disabled={isAmountLocked}
                     // From this month to the end of the change, as the number of months.
                     onChange={(amountText) => setDrafts((list) => setSheetAmount(list, target, amountText, newId()))}
@@ -487,6 +502,11 @@ function MonthSheet({
                   />
                 </div>
                 <FieldError id={`${amountId}-error`} message={ruleAmountError} />
+                {floor && (
+                  <p id={`${amountId}-floor`} className="mt-1 text-xs text-muted">
+                    {floor.help}
+                  </p>
+                )}
               </div>
             )}
             <div>
@@ -507,6 +527,26 @@ function MonthSheet({
                 {text.limit}
               </p>
             )}
+            {/* Always on the page, so a screen reader announces the caution when it appears. */}
+            <div aria-live="polite" className="w-full empty:-mt-3">
+              {floor?.below && (
+                <Note
+                  note={{ kind: "caution", text: floor.below }}
+                  id={`${amountId}-below`}
+                  action={
+                    !disabled.has("minimumsOnly") && (
+                      <button
+                        type="button"
+                        onClick={() => setDrafts((list) => setSheetRule(list, target, "minimumsOnly", newId()))}
+                        className={`mt-2 min-h-11 cursor-pointer rounded-full border-2 border-ink bg-white px-4 py-2 text-sm font-bold transition-colors hover:bg-mist ${focusRing}`}
+                      >
+                        {sheet.useMinimumsOnly}
+                      </button>
+                    )
+                  }
+                />
+              )}
+            </div>
           </div>
         )}
 
@@ -545,8 +585,8 @@ function MonthSheet({
             {date}
             {detail && <span className="font-normal"> · {detail}</span>}
           </p>
-          {notes.map((note) => (
-            <p key={note}>{note}</p>
+          {shownNotes.map((note) => (
+            <Note key={note.text} note={note} />
           ))}
         </div>
 
@@ -600,6 +640,43 @@ function MonthStepper({
       >
         <span aria-hidden="true">+</span>
       </button>
+    </div>
+  );
+}
+
+// A caution has a warning sign and a warm, bordered box, so the reader sees it. An info note is
+// plain. The sign is decorative: the text says the same.
+// A caution can end with an action, such as a button.
+function Note({
+  note,
+  className = "",
+  id,
+  action,
+}: {
+  note: AdjustedMonthsNote;
+  className?: string;
+  id?: string;
+  action?: React.ReactNode;
+}) {
+  if (note.kind === "info")
+    return (
+      <p id={id} className={`rounded-2xl bg-mist px-3 py-2 ${className}`}>
+        {note.text}
+      </p>
+    );
+  return (
+    <div className={`flex items-start gap-2.5 rounded-2xl border-2 border-feet bg-warm px-3 py-2.5 text-ink ${className}`}>
+      <svg viewBox="0 0 24 24" aria-hidden="true" className="mt-px size-5 shrink-0">
+        <path d="M12 2.5 22.5 21h-21z" className="fill-apricot stroke-ink" strokeWidth="1.75" strokeLinejoin="round" />
+        <path d="M12 9.5v5" className="stroke-ink" strokeWidth="2.25" strokeLinecap="round" />
+        <circle cx="12" cy="17.6" r="1.25" className="fill-ink" />
+      </svg>
+      <div>
+        <p id={id} className="font-semibold">
+          {note.text}
+        </p>
+        {action}
+      </div>
     </div>
   );
 }

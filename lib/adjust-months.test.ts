@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   adjustedMonthsNotes,
+  differentAmountFloor,
   changeChipText,
   minimumsInMonth,
   minimumsOnlyNote,
@@ -178,12 +179,18 @@ describe("adjustedMonthsNotes", () => {
     expect(adjustedMonthsNotes({ raisedMonths: [], noEffectChangeIds: [] }, [tight], MONTH, labels)).toEqual([]);
   });
 
-  it("names a raised month and the cost that the tool doesn't show", () => {
+  it("names a raised month, with a caution on the cost that the tool doesn't show", () => {
     expect(adjustedMonthsNotes({ raisedMonths: [2], noEffectChangeIds: [] }, [], MONTH, labels)).toEqual([
-      "February 2027 uses the minimums, because the amount you set is below them. Paying less than the minimum can add late fees and a higher rate. This tool doesn't show them.",
+      {
+        kind: "caution",
+        text: "February 2027 uses the minimums, because the amount you set is below them. Paying less than the minimum can add late fees and a higher rate. This tool doesn't show them.",
+      },
     ]);
     expect(adjustedMonthsNotes({ raisedMonths: [2, 3, 4], noEffectChangeIds: [] }, [], MONTH, labels)).toEqual([
-      "3 months use the minimums, because the amount you set is below them. Paying less than the minimum can add late fees and a higher rate. This tool doesn't show them.",
+      {
+        kind: "caution",
+        text: "3 months use the minimums, because the amount you set is below them. Paying less than the minimum can add late fees and a higher rate. This tool doesn't show them.",
+      },
     ]);
   });
 
@@ -193,6 +200,43 @@ describe("adjustedMonthsNotes", () => {
 
     expect(
       adjustedMonthsNotes({ raisedMonths: [], noEffectChangeIds: ["late", "later"] }, [tight, late, later], MONTH, labels),
-    ).toEqual(["These adjusted months come after the last payment, so they change nothing: June 2029 and April 2030."]);
+    ).toEqual([
+      {
+        kind: "info",
+        text: "These adjusted months come after the last payment, so they change nothing: June 2029 and April 2030.",
+      },
+    ]);
+  });
+});
+
+describe("differentAmountFloor", () => {
+  // With no changes, Card A is paid off in month 5 and Card B in month 15.
+  const plan = planSnowball(cards, 500);
+  const lateFees = labels.notes.lateFees;
+
+  it("names the minimums of the sheet's month, which drop as debts are paid off", () => {
+    expect(differentAmountFloor(plan, cards, 3, MONTH, null, labels)).toEqual({
+      minimums: 310,
+      help: "Minimums in March 2027: $310",
+      below: null,
+    });
+    expect(differentAmountFloor(plan, cards, 6, MONTH, null, labels)?.help).toBe("Minimums in June 2027: $270");
+    expect(differentAmountFloor(plan, cards, 16, MONTH, null, labels)?.help).toBe("Minimums in April 2028: $180");
+  });
+
+  it("says nothing more for an amount at or above the minimums", () => {
+    expect(differentAmountFloor(plan, cards, 3, MONTH, 310, labels)?.below).toBeNull();
+    expect(differentAmountFloor(plan, cards, 3, MONTH, 400, labels)?.below).toBeNull();
+  });
+
+  it("says that the plan pays the minimums for an amount below them, with the cost it doesn't show", () => {
+    expect(differentAmountFloor(plan, cards, 3, MONTH, 200, labels)?.below).toBe(
+      `$200 is below the minimums of $310, so the plan pays the minimums. ${lateFees}`,
+    );
+    expect(differentAmountFloor(plan, cards, 6, MONTH, 300, labels)?.below).toBeNull();
+  });
+
+  it("has no floor after the last payment of the plan", () => {
+    expect(differentAmountFloor(plan, cards, 40, MONTH, 100, labels)).toBeNull();
   });
 });

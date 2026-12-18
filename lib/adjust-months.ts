@@ -1,5 +1,5 @@
 import { formatMonthAfter } from "./dates";
-import { CLEARED, MAXIMUM_MONTHS, monthlyInterest, type PayoffDebt } from "./debt-payoff";
+import { BINARY_ERROR, CLEARED, MAXIMUM_MONTHS, monthlyInterest, type PayoffDebt } from "./debt-payoff";
 import { lastMonthOf, monthTotal, type MonthRule, type PlanChange, type SnowballPlan } from "./debt-snowball";
 import { fillText } from "./fill-text";
 import { shortDollars } from "./money";
@@ -109,6 +109,31 @@ export function minimumsInMonth(
   }, 0);
 }
 
+// The least that a different amount can be when the sheet sets it from planMonth: the minimums of
+// that month. The minimums only drop in the later months of a change, as debts are paid off, so
+// they cover the whole change. `below` is the note for an amount under them, as the plan then pays
+// the minimums. null after the last payment of the plan: a change there has no effect.
+export function differentAmountFloor(
+  plan: Pick<SnowballPlan, "schedule">,
+  debts: readonly PayoffDebt[],
+  planMonth: number,
+  month: string,
+  amount: number | null,
+  labels: Labels,
+) {
+  const minimums = minimumsInMonth(plan, debts, planMonth);
+  if (minimums === null) return null;
+  const shown = shortDollars.format(minimums);
+  const isBelow = amount !== null && minimums - amount > minimums * BINARY_ERROR;
+  return {
+    minimums,
+    help: fillText(labels.sheet.minimumsHelp, { month: formatMonthAfter(month, planMonth), amount: shown }),
+    below: isBelow
+      ? `${fillText(labels.sheet.belowMinimums, { amount: shortDollars.format(amount), minimums: shown })} ${labels.notes.lateFees}`
+      : null,
+  };
+}
+
 // An amount for "About {amount}", in whole dollars, such as "$82".
 function aboutDollars(amount: number) {
   return shortDollars.format(Math.round(amount));
@@ -158,6 +183,10 @@ export function changeChipText(change: PlanChange, month: string, labels: Labels
   return fillText(labels.chips.differentAmount, { months, amount: shortDollars.format(change.amount) });
 }
 
+// A note on the plan changes. A caution warns of a cost that the tool doesn't show, so the page
+// makes it stand out.
+export type AdjustedMonthsNote = { kind: "caution" | "info"; text: string };
+
 // The notes on the plan changes: the months raised to the minimums, and the changes that start
 // after the last payment.
 export function adjustedMonthsNotes(
@@ -167,14 +196,14 @@ export function adjustedMonthsNotes(
   labels: Labels,
 ) {
   const { notes } = labels;
-  const lines: string[] = [];
+  const lines: AdjustedMonthsNote[] = [];
   const raised = plan.raisedMonths;
   if (raised.length > 0) {
     const reason =
       raised.length === 1
         ? fillText(notes.raisedOne, { month: formatMonthAfter(month, raised[0]) })
         : fillText(notes.raisedMany, { count: String(raised.length) });
-    lines.push(`${reason} ${notes.lateFees}`);
+    lines.push({ kind: "caution", text: `${reason} ${notes.lateFees}` });
   }
   const noEffect = [
     ...new Set(
@@ -182,9 +211,10 @@ export function adjustedMonthsNotes(
     ),
   ].sort((a, b) => a - b);
   if (noEffect.length > 0) {
-    lines.push(
-      fillText(notes.noEffect, { months: nameList.format(noEffect.map((start) => formatMonthAfter(month, start))) }),
-    );
+    lines.push({
+      kind: "info",
+      text: fillText(notes.noEffect, { months: nameList.format(noEffect.map((start) => formatMonthAfter(month, start))) }),
+    });
   }
   return lines;
 }

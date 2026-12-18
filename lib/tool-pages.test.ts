@@ -277,6 +277,18 @@ describe("the debt snowball calculator copy", () => {
       snowballAdjust({ sheet: { ...SNOWBALL.labels.adjustMonths.sheet, planMinimumsNote: "The plan pays the minimums." } }),
     ],
     [
+      "a minimums help line with no {month}",
+      snowballAdjust({ sheet: { ...SNOWBALL.labels.adjustMonths.sheet, minimumsHelp: "Minimums: {amount}" } }),
+    ],
+    [
+      "a below-minimums note with no {minimums}",
+      snowballAdjust({ sheet: { ...SNOWBALL.labels.adjustMonths.sheet, belowMinimums: "{amount} is below the minimums." } }),
+    ],
+    [
+      "no button to change to minimums only",
+      snowballAdjust({ sheet: { ...SNOWBALL.labels.adjustMonths.sheet, useMinimumsOnly: undefined } }),
+    ],
+    [
       "a different-amount chip with no {amount}",
       snowballAdjust({ chips: { ...SNOWBALL.labels.adjustMonths.chips, differentAmount: "{months}: a different amount" } }),
     ],

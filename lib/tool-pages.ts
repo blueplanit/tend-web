@@ -345,6 +345,12 @@ export const debtSnowballCopySchema = z.strictObject({
         moreMonths: text,
         extraNote: text,
         invalidAmount: text,
+        // Under a different amount: the minimums of the sheet's month, the least it can be. When
+        // the amount is less, belowMinimums says the plan pays the minimums, and useMinimumsOnly
+        // is a button that changes the choice to minimums only.
+        minimumsHelp: textWith("month", "amount"),
+        belowMinimums: textWith("amount", "minimums"),
+        useMinimumsOnly: text,
         // Screen readers read it. The button shows a cross.
         close: text,
         done: text,
