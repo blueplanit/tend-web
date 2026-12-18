@@ -105,11 +105,13 @@ export function Hero({
 }
 
 export function HowItWorks({ howItWorks }: { howItWorks: LandingCopy["howItWorks"] }) {
+  // The landing page has four steps. Two columns show them as two full rows. Other counts keep three columns.
+  const gridColumnsClass = howItWorks.steps.length === 4 ? "md:grid-cols-2" : "md:grid-cols-3";
   return (
     <section id="how-it-works" className="scroll-mt-20 bg-white py-16 md:py-24">
       <div className={container}>
         <h2 className={sectionHeading}>{howItWorks.heading}</h2>
-        <ol className="mt-10 grid gap-5 md:grid-cols-3">
+        <ol className={`mt-10 grid gap-5 ${gridColumnsClass}`}>
           {howItWorks.steps.map((step, index) => (
             <li key={step.title} className="rounded-3xl bg-mist p-6 sm:p-8">
               <span className="grid size-10 place-items-center rounded-full bg-garden font-display text-lg font-semibold text-leaf">
