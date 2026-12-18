@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  canSetMonthRule,
   changesInMonth,
   draftsFromExample,
   dropUnfinished,
@@ -8,7 +9,9 @@ import {
   setMonthExtra,
   setMonthRule,
   toPlanChanges,
+  setMonthLength,
   updateChange,
+  monthsFrom,
   type DraftChange,
 } from "./plan-changes";
 
@@ -24,6 +27,13 @@ const extra = (startMonth: number, amountText: string, id = `extra-${startMonth}
   type: "oneTimeExtra",
   startMonth,
   length: 1,
+  amountText,
+});
+const different = (startMonth: number, id: string, length = 1, amountText = "400"): DraftChange => ({
+  id,
+  type: "differentAmount",
+  startMonth,
+  length,
   amountText,
 });
 const tenChanges = Array.from({ length: 10 }, (_, index) => tight(index + 1));
@@ -63,12 +73,90 @@ describe("toPlanChanges", () => {
 });
 
 describe("the changes of one month", () => {
-  it("finds the change that sets the month's total and the one-time extra that start in a month", () => {
+  it("finds the change that sets the month's total and the one-time extra of a month", () => {
     const drafts = [tight(3, "a", 2), extra(3, "500", "b"), extra(4, "200", "c")];
 
     expect(changesInMonth(drafts, 3)).toEqual({ rule: drafts[0], extra: drafts[1] });
-    // Month 4 is in change "a", but "a" starts in month 3. The strip opens the start month.
-    expect(changesInMonth(drafts, 4)).toEqual({ rule: undefined, extra: drafts[2] });
+    // Month 4 is the second month of change "a".
+    expect(changesInMonth(drafts, 4)).toEqual({ rule: drafts[0], extra: drafts[2] });
+    expect(changesInMonth(drafts, 5)).toEqual({ rule: undefined, extra: undefined });
+  });
+
+  it("finds the change in effect where changes overlap, by the rules of the plan maths", () => {
+    // The later start month wins. On the same start month, the change added later wins.
+    const drafts = [tight(3, "a", 6), different(5, "b"), different(7, "c", 2), tight(7, "d", 1)];
+
+    expect(changesInMonth(drafts, 4).rule?.id).toBe("a");
+    expect(changesInMonth(drafts, 5).rule?.id).toBe("b");
+    expect(changesInMonth(drafts, 6).rule?.id).toBe("a");
+    expect(changesInMonth(drafts, 7).rule?.id).toBe("d");
+    expect(changesInMonth(drafts, 8).rule?.id).toBe("c");
+  });
+
+  it("gives the number of months of a change from a month inside it", () => {
+    expect(monthsFrom(tight(3, "a", 4), 3)).toBe(4);
+    expect(monthsFrom(tight(3, "a", 4), 5)).toBe(2);
+  });
+
+  it("sets the number of months of the change in effect from a month inside it", () => {
+    expect(setMonthLength([tight(3, "a", 4)], 5, 1)).toEqual([tight(3, "a", 3)]);
+    expect(setMonthLength([tight(3, "a", 4)], 3, 2)).toEqual([tight(3, "a", 2)]);
+    expect(setMonthLength([tight(3, "a", 1)], 4, 2)).toEqual([tight(3, "a", 1)]);
+  });
+
+  it("shortens a change for the usual plan in its last month", () => {
+    // The example: minimums only in months 3 and 4. Month 4 goes back to the usual plan.
+    expect(setMonthRule([tight(3, "a", 2), extra(6, "1000", "b")], 4, "plan", "new")).toEqual([
+      tight(3, "a", 1),
+      extra(6, "1000", "b"),
+    ]);
+  });
+
+  it("splits a change for the usual plan in a month inside it", () => {
+    expect(setMonthRule([tight(3, "a", 4), tight(9, "b")], 4, "plan", "new")).toEqual([
+      tight(3, "a", 1),
+      tight(5, "new", 2),
+      tight(9, "b"),
+    ]);
+  });
+
+  it("gives the usual plan to the months of the change, also where an older change covers them", () => {
+    // Change "b" wins in month 4 over "a". The usual plan for month 4 takes it out of both.
+    expect(setMonthRule([tight(3, "a", 4), different(4, "b")], 4, "plan", "new")).toEqual([
+      tight(3, "a", 1),
+      tight(5, "new", 2),
+    ]);
+    // From the start month of "b", the usual plan is for each month of "b".
+    expect(setMonthRule([tight(1, "a", 10), different(3, "b", 2)], 3, "plan", "new")).toEqual([
+      tight(1, "a", 2),
+      tight(5, "new", 6),
+    ]);
+  });
+
+  it("sets another rule for one month inside a change, and keeps the rest of the change", () => {
+    const drafts = [tight(3, "a", 4)];
+    const changed = setMonthRule(drafts, 4, "differentAmount", "new");
+
+    expect(changed).toEqual([tight(3, "a", 4), different(4, "new", 1, "")]);
+    expect(changesInMonth(changed, 3).rule?.id).toBe("a");
+    expect(changesInMonth(changed, 4).rule?.id).toBe("new");
+    expect(changesInMonth(changed, 5).rule?.id).toBe("a");
+    // The same rule as the change in effect changes nothing.
+    expect(setMonthRule(drafts, 4, "minimumsOnly", "new")).toEqual(drafts);
+  });
+
+  it("does not split a change beyond 10 changes, and says which rules the month can take", () => {
+    const full = [tight(1, "long", 6), ...tenChanges.slice(1).map((draft) => ({ ...draft, startMonth: draft.startMonth + 10 }))];
+
+    expect(setMonthRule(full, 3, "plan", "new")).toEqual(full);
+    expect(canSetMonthRule(full, 3, "plan")).toBe(false);
+    expect(canSetMonthRule(full, 3, "differentAmount")).toBe(false);
+    expect(canSetMonthRule(full, 3, "minimumsOnly")).toBe(true);
+    // In the last month of a change, the usual plan only shortens it.
+    expect(canSetMonthRule(full, 6, "plan")).toBe(true);
+    expect(setMonthRule(full, 6, "plan", "new")[0]).toEqual(tight(1, "long", 5));
+    // A change that starts in the month can change its type.
+    expect(canSetMonthRule(full, 1, "differentAmount")).toBe(true);
   });
 
   it("adds minimums only for one month", () => {

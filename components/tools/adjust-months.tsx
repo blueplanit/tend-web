@@ -21,12 +21,15 @@ import { summaryLine } from "@/lib/debt-snowball-results";
 import { fillText } from "@/lib/fill-text";
 import { shortDollars } from "@/lib/money";
 import {
+  canSetMonthRule,
   changesInMonth,
   draftsFromExample,
   dropUnfinished,
   isFull,
   removeChange,
+  monthsFrom,
   setMonthExtra,
+  setMonthLength,
   setMonthRule,
   toPlanChanges,
   updateChange,
@@ -363,6 +366,10 @@ function MonthSheet({
     { choice: "differentAmount", note: sheet.differentAmountNote },
   ];
   const current: MonthRuleChoice = rule ? (rule.type as MonthRuleChoice) : "plan";
+  // A full list adds no new change and splits no change. The reader can still remove one.
+  const disabled = new Set(
+    choices.map(({ choice }) => choice).filter((choice) => !canSetMonthRule(drafts, planMonth, choice)),
+  );
 
   // The notes on this month's change only.
   const lastRuleMonth = rule ? rule.startMonth + rule.length - 1 : 0;
@@ -414,8 +421,7 @@ function MonthSheet({
           <legend className="sr-only">{sheet.choice}</legend>
           <div className="grid gap-2">
             {choices.map(({ choice, note }) => {
-              // A full list adds no new change. The reader can still go back to the usual plan.
-              const isDisabled = isListFull && !rule && choice !== "plan";
+              const isDisabled = disabled.has(choice);
               return (
                 <label
                   key={choice}
@@ -464,12 +470,13 @@ function MonthSheet({
               <span id={lengthId} className={labelClass}>
                 {sheet.length}
               </span>
+              {/* The months from this month to the end of the change. */}
               <MonthStepper
                 labelledBy={lengthId}
-                value={rule.length}
-                max={MAXIMUM_MONTHS - rule.startMonth + 1}
+                value={monthsFrom(rule, planMonth)}
+                max={MAXIMUM_MONTHS - planMonth + 1}
                 labels={sheet}
-                onChange={(length) => setDrafts((list) => updateChange(list, rule.id, { length }))}
+                onChange={(length) => setDrafts((list) => setMonthLength(list, planMonth, length))}
               />
             </div>
           </div>
@@ -496,7 +503,7 @@ function MonthSheet({
           <FieldError id={`${extraId}-error`} message={extraError} />
         </div>
 
-        {isListFull && (!rule || !extra) && <p className="mt-3 text-sm">{text.limit}</p>}
+        {isListFull && (disabled.size > 0 || !extra) && <p className="mt-3 text-sm">{text.limit}</p>}
 
         {/* The plan with this month as it is now. A screen reader announces each change. */}
         <div role="status" className="mt-4 grid gap-2 rounded-2xl bg-garden px-4 py-3 text-sm">

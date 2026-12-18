@@ -4,8 +4,9 @@ import { MAXIMUM_PLAN_CHANGES, type PlanChange, type PlanChangeType } from "./de
 import type { DebtSnowballCopy } from "./tool-pages";
 
 // The plan changes of the debt snowball calculator as the reader edits them. Pure, so it needs
-// no browser. The reader adjusts one calendar month at a time: the change that sets its total
-// (minimums only or a different amount) and a one-time extra. Each change starts in that month.
+// no browser. The reader adjusts one calendar month at a time: the change in effect that sets
+// its total (minimums only or a different amount) and a one-time extra. The month can be inside
+// a change that starts in an earlier month.
 
 // One plan change as typed. The amount is text until the plan maths reads it. Minimums only
 // has no amount. A one-time extra has a length of 1 month.
@@ -53,17 +54,73 @@ function canAdd(drafts: readonly DraftChange[], month: number) {
   return !isFull(drafts) && month >= 1 && month <= MAXIMUM_MONTHS;
 }
 
-// The changes that start in a month: the one that sets its total, and its one-time extra.
+// The last month of a change.
+function lastMonth(draft: DraftChange) {
+  return draft.startMonth + draft.length - 1;
+}
+
+function setsTotal(draft: DraftChange) {
+  return draft.type !== "oneTimeExtra";
+}
+
+// The change in effect in a month: of the changes that set the total and cover the month, the
+// one with the later start month. On the same start month, the change added later. These are
+// the overlap rules of the plan maths (monthTotal).
+function ruleInMonth(drafts: readonly DraftChange[], month: number) {
+  let rule: DraftChange | undefined;
+  for (const draft of drafts) {
+    if (!setsTotal(draft) || month < draft.startMonth || month > lastMonth(draft)) continue;
+    if (!rule || draft.startMonth >= rule.startMonth) rule = draft;
+  }
+  return rule;
+}
+
+// The changes of a month: the change in effect that sets its total, and its one-time extra.
 export function changesInMonth(drafts: readonly DraftChange[], month: number) {
-  const starts = drafts.filter((draft) => draft.startMonth === month);
   return {
-    rule: starts.find((draft) => draft.type !== "oneTimeExtra"),
-    extra: starts.find((draft) => draft.type === "oneTimeExtra"),
+    rule: ruleInMonth(drafts, month),
+    extra: drafts.find((draft) => draft.type === "oneTimeExtra" && draft.startMonth === month),
   };
 }
 
-// Sets how a month pays. A new change lasts 1 month. A changed type keeps the change's place
-// in the list, so the overlap rules of the plan maths keep their order.
+// The number of months of a change from a month inside it to its end.
+export function monthsFrom(draft: DraftChange, month: number) {
+  return lastMonth(draft) - month + 1;
+}
+
+// Sets how many months the change in effect lasts from a month inside it.
+export function setMonthLength(drafts: readonly DraftChange[], month: number, length: number): DraftChange[] {
+  const { rule } = changesInMonth(drafts, month);
+  if (!rule) return [...drafts];
+  return updateChange(drafts, rule.id, { length: month - rule.startMonth + Math.max(1, length) });
+}
+
+// Takes the months from `first` to `last` out of each change that sets the total. A change
+// inside them goes. A change that covers them on both sides splits in two: the second part has
+// a new id, and it comes right after the first in the list, so it keeps the place of the first.
+function withoutMonths(drafts: readonly DraftChange[], first: number, last: number, newId: string) {
+  let splits = 0;
+  return drafts.flatMap((draft): DraftChange[] => {
+    if (!setsTotal(draft) || draft.startMonth > last || lastMonth(draft) < first) return [draft];
+    const parts: DraftChange[] = [];
+    if (draft.startMonth < first) parts.push({ ...draft, length: first - draft.startMonth });
+    if (lastMonth(draft) > last) {
+      const id = draft.startMonth < first ? (splits++ === 0 ? newId : `${newId}-${splits}`) : draft.id;
+      parts.push({ ...draft, id, startMonth: last + 1, length: lastMonth(draft) - last });
+    }
+    return parts;
+  });
+}
+
+// Sets how a month pays.
+// - The usual plan: from a change's start month, for each month of the change. From a month
+//   inside a change, for that month only. Each change that covers these months is shortened,
+//   split or removed.
+// - Another rule from a change's start month: the change gets the new type, and it keeps its
+//   place in the list and its length.
+// - Another rule from any other month: a new change of 1 month. It starts later than the change
+//   that it is inside, so it wins in its month by the overlap rules of the plan maths.
+// The list holds up to 10 changes. A choice that needs more changes nothing.
 export function setMonthRule(
   drafts: readonly DraftChange[],
   month: number,
@@ -71,10 +128,22 @@ export function setMonthRule(
   newId: string,
 ): DraftChange[] {
   const { rule } = changesInMonth(drafts, month);
-  if (choice === "plan") return rule ? removeChange(drafts, rule.id) : [...drafts];
-  if (rule) return drafts.map((draft) => (draft === rule ? { ...draft, type: choice } : draft));
+  if (choice === "plan") {
+    if (!rule) return [...drafts];
+    const last = rule.startMonth === month ? lastMonth(rule) : month;
+    const changed = withoutMonths(drafts, month, last, newId);
+    return changed.length > MAXIMUM_PLAN_CHANGES ? [...drafts] : changed;
+  }
+  if (rule?.type === choice) return [...drafts];
+  if (rule?.startMonth === month) return drafts.map((draft) => (draft === rule ? { ...draft, type: choice } : draft));
   if (!canAdd(drafts, month)) return [...drafts];
   return [...drafts, { id: newId, type: choice, startMonth: month, length: 1, amountText: "" }];
+}
+
+// Whether a month can take a rule. It cannot when the list of changes would be too long.
+export function canSetMonthRule(drafts: readonly DraftChange[], month: number, choice: MonthRuleChoice) {
+  const changed = setMonthRule(drafts, month, choice, "check");
+  return (changesInMonth(changed, month).rule?.type ?? "plan") === choice;
 }
 
 // Sets the one-time extra of a month. An empty amount removes it.
