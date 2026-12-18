@@ -416,10 +416,20 @@ function paymentIn(plan: SnowballPlan, month: number, id: string) {
   return plan.schedule[month - 1]?.payments.find((payment) => payment.id === id)?.payment ?? 0;
 }
 
+// Whether the month after a payoff month pays the freed payment on: it has the same total as the
+// payoff month, no one-time extra, and is not minimums only. A one-time extra or a different
+// amount can also raise the next debt's payment, and minimums only does not roll the payment over.
+function passesPaymentOn(plan: SnowballPlan, payoffMonth: number) {
+  const payoff = plan.schedule[payoffMonth - 1];
+  const after = plan.schedule[payoffMonth];
+  if (!payoff || !after) return false;
+  return after.rule !== "minimumsOnly" && after.extra === 0 && toCents(after.total) === toCents(payoff.total);
+}
+
 // The title of the payments chart states its point: when the first debt is paid off, its
 // payment moves to the next open debt in the payoff order. It claims that only when the next
-// debt's payment goes up in the month after the payoff. A plan change, such as minimums only,
-// can stop it. Then the title is the plain one.
+// debt's payment goes up in the month after the payoff, and the freed payment is the cause
+// (passesPaymentOn). Else the title is the plain one.
 function paymentsTitle(plan: SnowballPlan, names: ReadonlyMap<string, string>, labels: ChartLabels["payments"]) {
   const paidOff = plan.payoffMonths.filter(({ month }) => month !== null);
   const first = paidOff.reduce<(typeof paidOff)[number] | null>(
@@ -429,7 +439,7 @@ function paymentsTitle(plan: SnowballPlan, names: ReadonlyMap<string, string>, l
   const next = first && plan.payoffMonths.find(({ month }) => month === null || month > first.month!);
   if (!first || !next) return labels.title;
   const rise = paymentIn(plan, first.month! + 1, next.id) - paymentIn(plan, first.month!, next.id);
-  if (toCents(rise) <= 0) return labels.title;
+  if (toCents(rise) <= 0 || !passesPaymentOn(plan, first.month!)) return labels.title;
   return fillText(labels.rollover, { first: names.get(first.id) ?? "", next: names.get(next.id) ?? "" });
 }
 

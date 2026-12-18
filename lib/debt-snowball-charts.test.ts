@@ -391,6 +391,26 @@ describe("the chart text", () => {
     expect(texts(paused).payments.title).toBe("What the plan pays each month, by debt");
   });
 
+  it("claims no rollover when a one-time extra raises the next debt's payment after the first payoff", () => {
+    // Card A is paid off in month 5, when Card B gets $182.26. Minimums only from month 6, with
+    // a $100 one-time extra: Card B gets its $90 minimum and the extra, $190.
+    const paused = planSnowball(cards, 500, [
+      { id: "pause", type: "minimumsOnly", startMonth: 6, length: 4 },
+      { id: "extra", type: "oneTimeExtra", startMonth: 6, amount: 100 },
+    ]);
+
+    expect(paused.payoffMonths[0]).toEqual({ id: "Card A", month: 5 });
+    expect(paused.schedule[5].payments[1].payment).toBe(190);
+    expect(texts(paused).payments.title).toBe("What the plan pays each month, by debt");
+  });
+
+  it("claims no rollover when a different amount raises the next debt's payment after the first payoff", () => {
+    const raised = planSnowball(cards, 500, [{ id: "more", type: "differentAmount", startMonth: 6, length: 4, amount: 900 }]);
+
+    expect(raised.payoffMonths[0]).toEqual({ id: "Card A", month: 5 });
+    expect(texts(raised).payments.title).toBe("What the plan pays each month, by debt");
+  });
+
   it("gives screen readers the payments of each run of months", () => {
     // B: 1,000 − 100 in month 1, then 200 a month. Month 6 pays the last 100.
     expect(texts(planSnowball(zero, 200), nameOf("A", "B"), zeroBalance).payments.stages).toEqual([
