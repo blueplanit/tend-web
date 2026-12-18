@@ -401,6 +401,9 @@ function MonthSheet({
     return amount === "invalid" || (amount === "incomplete" && isVisited) ? sheet.invalidAmount : undefined;
   };
   const ruleAmountError = rule?.type === "differentAmount" ? amountError(rule.amountText, visited.amount) : undefined;
+  // In a later month of a change, an amount splits the change. A full list has no room for the
+  // second part, so the amount field is disabled, and the limit message next to it says why.
+  const isAmountLocked = rule?.type === "differentAmount" && !canSetSheetAmount(drafts, target);
   const extraError = extra ? amountError(extra.amountText, visited.extra) : undefined;
 
   return (
@@ -472,8 +475,8 @@ function MonthSheet({
                     unit="$"
                     value={rule.amountText}
                     hasError={Boolean(ruleAmountError)}
-                    describedBy={`${amountId}-error`}
-                    disabled={!canSetSheetAmount(drafts, target)}
+                    describedBy={isAmountLocked ? `${amountId}-limit ${amountId}-error` : `${amountId}-error`}
+                    disabled={isAmountLocked}
                     // From this month to the end of the change, as the number of months.
                     onChange={(amountText) => setDrafts((list) => setSheetAmount(list, target, amountText, newId()))}
                     onLeave={() => setVisited((current) => ({ ...current, amount: true }))}
@@ -495,6 +498,11 @@ function MonthSheet({
                 onChange={(length) => setDrafts((list) => setSheetLength(list, target, length))}
               />
             </div>
+            {isAmountLocked && (
+              <p id={`${amountId}-limit`} className="w-full text-sm">
+                {text.limit}
+              </p>
+            )}
           </div>
         )}
 
@@ -521,9 +529,11 @@ function MonthSheet({
           </div>
         )}
 
-        {/* A chip's sheet adds no change. Only its usual plan can split changes beyond the limit. */}
-        {((edits === "month" && isListFull && (disabled.size > 0 || !extra)) ||
-          (edits === "rule" && disabled.size > 0)) && <p className="mt-3 text-sm">{text.limit}</p>}
+        {/* A chip's sheet adds no change. Only its usual plan can split changes beyond the limit.
+            The limit message shows once: next to a disabled amount field, or here. */}
+        {!isAmountLocked &&
+          ((edits === "month" && isListFull && (disabled.size > 0 || !extra)) ||
+            (edits === "rule" && disabled.size > 0)) && <p className="mt-3 text-sm">{text.limit}</p>}
 
         {/* The plan with this month as it is now. A screen reader announces each change. */}
         <div role="status" className="mt-4 grid gap-2 rounded-2xl bg-garden px-4 py-3 text-sm">
