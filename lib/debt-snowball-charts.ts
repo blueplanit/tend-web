@@ -13,7 +13,8 @@ import { shortDollars } from "./money";
 import type { DebtSnowballCopy } from "./tool-pages";
 
 // The heights of the two charts, and the space above and below each plot. The space above
-// holds the axis title, and in the payments chart the total of a cut column.
+// holds the axis title, and in the payments chart the totals of the cut columns. When the
+// totals need more than one row, the payments chart gets taller by CUT_ROW for each row.
 const BALANCE = { height: 260, top: 28 };
 const PAYMENTS = { height: 244, top: 44 };
 // The space for the month labels and the axis title below each plot.
@@ -29,8 +30,13 @@ const MONTH_STEPS = [1, 2, 3, 6, 12, 24, 60, 120];
 const MINIMUM_END = 12;
 // A column is cut when its total is more than this many times the usual month's total.
 const CUT_RATIO = 1.5;
-// The room for the total above a cut column.
-const CUT_LABEL_ROOM = 48;
+// The totals above the cut columns: the height of a row, the space from the lowest row to the
+// plot for the line to the column, the space on each side of a total, and the space between
+// two totals in a row.
+const CUT_ROW = 16;
+const CUT_LEADER = 10;
+const CUT_PADDING = 3;
+const CUT_GAP = 6;
 // The narrowest band of adjusted months, so one month shows on a long scale.
 const MINIMUM_BAND = 3;
 // The most intervals on a money axis.
@@ -53,8 +59,25 @@ export type PaymentColumn = {
   // The payment of each debt, stacked in the payoff order from the bottom. A paid-off debt has none.
   segments: { id: string; payment: number; y: number; height: number }[];
   // A column far taller than the usual months is cut at the top of the plot. Its total shows
-  // above it, at x. A run of cut columns with the same total has one label.
-  cut: { label: string | null; x: number } | null;
+  // above it, in cutLabels.
+  cut: boolean;
+};
+
+// The total of a cut column, or of a run of cut columns with the same total, above the plot.
+// A line over the columns, from `from` to `to`, joins the total at x to the middle of the
+// columns at anchor. The totals sit in one row when they have room, and in more rows when
+// they do not. Row 0 is the lowest.
+export type CutLabel = {
+  label: string;
+  from: number;
+  to: number;
+  anchor: number;
+  x: number;
+  // The width of the label, with its padding.
+  width: number;
+  row: number;
+  // The baseline of the label.
+  y: number;
 };
 
 // $1K, $1.25K, $2M.
@@ -151,6 +174,43 @@ function line(points: Point[]) {
   };
 }
 
+// Places labels in one row from left to right, in their order, each as near to its anchor as
+// the others leave room for. null when the row has no room for them all.
+function dodge(items: readonly { anchor: number; width: number }[], left: number, right: number) {
+  const room = items.reduce((total, { width }) => total + width, 0) + CUT_GAP * (items.length - 1);
+  if (room > right - left) return null;
+  const xs: number[] = [];
+  items.forEach(({ anchor, width }, index) => {
+    const after = index === 0 ? left + width / 2 : xs[index - 1] + (items[index - 1].width + width) / 2 + CUT_GAP;
+    xs.push(Math.max(anchor, left + width / 2, after));
+  });
+  for (let index = items.length - 1; index >= 0; index--) {
+    const { width } = items[index];
+    const before =
+      index === items.length - 1 ? right - width / 2 : xs[index + 1] - (items[index + 1].width + width) / 2 - CUT_GAP;
+    xs[index] = Math.min(xs[index], right - width / 2, before);
+  }
+  return xs;
+}
+
+// The rows of the totals of the cut columns: the fewest rows that give each total room. With
+// more than one row, the totals take turns: the first in row 0, the next in row 1, and so on.
+function cutLabelRows(groups: readonly Omit<CutLabel, "x" | "row" | "y">[], left: number, right: number) {
+  for (let rows = 1; rows <= groups.length; rows++) {
+    const placed: Omit<CutLabel, "y">[] = [];
+    for (let row = 0; row < rows; row++) {
+      const inRow = groups.filter((_, index) => index % rows === row);
+      const xs = dodge(inRow, left, right);
+      if (!xs) break;
+      inRow.forEach((group, index) => placed.push({ ...group, x: xs[index], row }));
+    }
+    if (placed.length === groups.length) {
+      return { rows, labels: placed.sort((a, b) => a.anchor - b.anchor) };
+    }
+  }
+  return { rows: 0, labels: [] };
+}
+
 export function snowballCharts(plan: SnowballPlan, { width, startBalance }: Options) {
   const end = monthEnd(plan);
 
@@ -160,15 +220,13 @@ export function snowballCharts(plan: SnowballPlan, { width, startBalance }: Opti
   const balancePlot = { top: BALANCE.top, bottom: BALANCE.height - BOTTOM };
   const balanceMoney = moneyScale(Math.max(...snowball, ...minimums), balancePlot);
 
-  const paymentsPlot = { top: PAYMENTS.top, bottom: PAYMENTS.height - BOTTOM };
   const cutAbove = usualTotal(plan) * CUT_RATIO;
-  const paymentsMoney = moneyScale(
-    Math.max(...plan.schedule.map(({ total }) => total).filter((total) => total <= cutAbove)),
-    paymentsPlot,
-  );
+  const paymentsHighest = Math.max(...plan.schedule.map(({ total }) => total).filter((total) => total <= cutAbove));
+  // The money labels do not depend on the height of the plot.
+  const paymentsTicks = moneyScale(paymentsHighest, { top: 0, bottom: 1 }).ticks;
 
   // Both plots start at the same x, after the longest money label of the two charts.
-  const longestLabel = Math.max(...[balanceMoney, paymentsMoney].flatMap(({ ticks }) => ticks.map(({ label }) => label.length)));
+  const longestLabel = Math.max(...[balanceMoney.ticks, paymentsTicks].flatMap((ticks) => ticks.map(({ label }) => label.length)));
   const plotLeft = LABEL_GAP + longestLabel * CHARACTER;
   const plotRight = RIGHT;
   const plotWidth = width - plotLeft - plotRight;
@@ -191,8 +249,37 @@ export function snowballCharts(plan: SnowballPlan, { width, startBalance }: Opti
     width: Math.max(MINIMUM_BAND, x(run.last) - x(run.first - 1)),
   }));
 
+  // The cut columns, in runs of the same total. Each run gets one total.
+  const groups: Omit<CutLabel, "x" | "row" | "y">[] = [];
   let lastCut: { month: number; total: number } | null = null;
-  let lastLabelX = -Infinity;
+  for (const { month, total } of plan.schedule) {
+    if (total <= cutAbove) continue;
+    const label = shortDollars.format(Math.round(total));
+    const previous = groups.at(-1);
+    if (previous && lastCut?.month === month - 1 && Math.round(lastCut.total) === Math.round(total)) {
+      previous.to = x(month);
+      previous.anchor = (previous.from + previous.to) / 2;
+    } else {
+      groups.push({
+        label,
+        from: x(month - 1),
+        to: x(month),
+        anchor: x(month - 0.5),
+        width: label.length * CHARACTER + 2 * CUT_PADDING,
+      });
+    }
+    lastCut = { month, total };
+  }
+  const cutRows = cutLabelRows(groups, plotLeft, width);
+  const extraHeight = Math.max(0, cutRows.rows - 1) * CUT_ROW;
+  const paymentsHeight = PAYMENTS.height + extraHeight;
+  const paymentsPlot = { top: PAYMENTS.top + extraHeight, bottom: paymentsHeight - BOTTOM };
+  const paymentsMoney = moneyScale(paymentsHighest, paymentsPlot);
+  const cutLabels: CutLabel[] = cutRows.labels.map((label) => ({
+    ...label,
+    y: paymentsPlot.top - CUT_LEADER - label.row * CUT_ROW,
+  }));
+
   const columns: PaymentColumn[] = plan.schedule.map(({ month, total, payments }) => {
     let stacked = 0;
     const segments = payments.flatMap(({ id, payment }) => {
@@ -202,17 +289,7 @@ export function snowballCharts(plan: SnowballPlan, { width, startBalance }: Opti
       const to = paymentsMoney.y(stacked);
       return [{ id, payment, y: to, height: from - to }];
     });
-    let cut: PaymentColumn["cut"] = null;
-    if (total > cutAbove) {
-      const labelX = x(month - 0.5);
-      // One label for a run of cut columns with the same total, and none that would touch the last.
-      const isSameRun = lastCut?.month === month - 1 && Math.round(lastCut.total) === Math.round(total);
-      const label = isSameRun || labelX - lastLabelX < CUT_LABEL_ROOM ? null : shortDollars.format(Math.round(total));
-      if (label) lastLabelX = labelX;
-      lastCut = { month, total };
-      cut = { label, x: labelX };
-    }
-    return { month, x: x(month - 1), width: x(month) - x(month - 1), total, segments, cut };
+    return { month, x: x(month - 1), width: x(month) - x(month - 1), total, segments, cut: total > cutAbove };
   });
 
   return {
@@ -235,10 +312,11 @@ export function snowballCharts(plan: SnowballPlan, { width, startBalance }: Opti
       adjusted,
     },
     payments: {
-      height: PAYMENTS.height,
+      height: paymentsHeight,
       plot: paymentsPlot,
       money: paymentsMoney,
       columns,
+      cutLabels,
     },
   };
 }

@@ -197,14 +197,20 @@ describe("the payments chart", () => {
 
   it("cuts a one-time extra's column at the top and gives its total", () => {
     const charts = snowballCharts(planSnowball(cards, 500, [extra]), { width: PHONE, startBalance: cardsBalance });
-    const { money, columns, plot } = charts.payments;
+    const { money, columns, plot, cutLabels } = charts.payments;
     const cut = columns.filter((column) => column.cut);
 
     // The scale is for the usual months, so the extra does not squash them.
     expect(money.ticks.at(-1)!.value).toBe(500);
-    expect(cut.map(({ month, total, cut }) => [month, total, cut?.label])).toEqual([[6, 1500, "$1,500"]]);
+    expect(cut.map(({ month, total }) => [month, total])).toEqual([[6, 1500]]);
     expect(Math.min(...cut[0].segments.map(({ y }) => y))).toBe(plot.top);
-    expect(columns[4]).toMatchObject({ month: 5, cut: null });
+    expect(columns[4]).toMatchObject({ month: 5, cut: false });
+    // The total is above the column.
+    expect(cutLabels).toEqual([
+      expect.objectContaining({ label: "$1,500", from: cut[0].x, to: cut[0].x + cut[0].width, row: 0 }),
+    ]);
+    expect(cutLabels[0].x).toBeCloseTo(cut[0].x + cut[0].width / 2);
+    expect(cutLabels[0].y).toBeLessThan(plot.top);
   });
 
   it("does not cut a month that is only a little above the usual months", () => {
@@ -212,17 +218,58 @@ describe("the payments chart", () => {
     const charts = snowballCharts(planSnowball(cards, 500, [more]), { width: PHONE, startBalance: cardsBalance });
 
     expect(charts.payments.columns.filter((column) => column.cut)).toEqual([]);
+    expect(charts.payments.cutLabels).toEqual([]);
     expect(charts.payments.money.ticks.at(-1)!.value).toBeGreaterThanOrEqual(600);
   });
 
-  it("labels a run of cut columns with the same total once", () => {
+  it("gives one total over a run of cut columns with the same total", () => {
     const another: PlanChange = { ...extra, id: "another", startMonth: 7 };
-    const charts = snowballCharts(planSnowball(cards, 500, [extra, another]), { width: DESKTOP, startBalance: cardsBalance });
+    const charts = snowballCharts(planSnowball(cards, 500, [extra, another]), { width: PHONE, startBalance: cardsBalance });
+    const cut = charts.payments.columns.filter((column) => column.cut);
 
-    expect(charts.payments.columns.filter((column) => column.cut).map(({ month, cut }) => [month, cut?.label])).toEqual([
-      [6, "$1,500"],
-      [7, null],
+    expect(cut.map(({ month, total }) => [month, total])).toEqual([
+      [6, 1500],
+      [7, 1500],
     ]);
+    // The label spans both columns, so it gives the total of each.
+    expect(charts.payments.cutLabels).toEqual([
+      expect.objectContaining({ label: "$1,500", from: cut[0].x, to: cut[1].x + cut[1].width }),
+    ]);
+  });
+
+  it("gives the total of each cut column next to another, with no total on top of another", () => {
+    const smaller: PlanChange = { id: "smaller", type: "oneTimeExtra", startMonth: 7, amount: 500 };
+    for (const width of [PHONE, DESKTOP]) {
+      const charts = snowballCharts(planSnowball(cards, 500, [extra, smaller]), { width, startBalance: cardsBalance });
+      const { cutLabels, columns } = charts.payments;
+
+      expect(cutLabels.map(({ label }) => label)).toEqual(["$1,500", "$1,000"]);
+      // Each label points to its own column.
+      const middles = columns.filter((column) => column.cut).map(({ x, width }) => x + width / 2);
+      cutLabels.forEach(({ anchor }, index) => expect(anchor).toBeCloseTo(middles[index]));
+      expectLabelsApart(charts);
+    }
+  });
+
+  it("puts the totals in more rows when one row has no room, and makes the chart taller", () => {
+    // Eight one-time extras in a row, each of another amount.
+    const extras: PlanChange[] = Array.from({ length: 8 }, (_, index) => ({
+      id: `extra-${index}`,
+      type: "oneTimeExtra",
+      startMonth: 6 + index,
+      amount: 300 + index * 10,
+    }));
+    const one = snowballCharts(planSnowball(cards, 500, [extra]), { width: PHONE, startBalance: cardsBalance });
+    const charts = snowballCharts(planSnowball(cards, 500, extras), { width: PHONE, startBalance: cardsBalance });
+    const { cutLabels, plot, height } = charts.payments;
+
+    expect(cutLabels).toHaveLength(8);
+    const rows = Math.max(...cutLabels.map(({ row }) => row)) + 1;
+    expect(rows).toBeGreaterThan(1);
+    expect(plot.top - one.payments.plot.top).toBe(height - one.payments.height);
+    expect(height).toBeGreaterThan(one.payments.height);
+    expect(height - plot.bottom).toBe(charts.months.bottom);
+    expectLabelsApart(charts);
   });
 });
 
@@ -347,6 +394,20 @@ describe("the chart text", () => {
     ]);
   });
 });
+
+// The totals of cut columns do not touch in a row, and stay inside the chart.
+function expectLabelsApart(charts: ReturnType<typeof snowballCharts>) {
+  const labels = charts.payments.cutLabels;
+  for (const label of labels) {
+    expect(label.x - label.width / 2).toBeGreaterThanOrEqual(charts.plotLeft);
+    expect(label.x + label.width / 2).toBeLessThanOrEqual(charts.width);
+    expect(label.y).toBeLessThan(charts.payments.plot.top);
+    for (const other of labels) {
+      if (other === label || other.row !== label.row) continue;
+      expect(Math.abs(other.x - label.x)).toBeGreaterThanOrEqual((other.width + label.width) / 2);
+    }
+  }
+}
 
 // Each month label has room: at least 40 px from the next.
 function expectRoomBetweenTicks(charts: ReturnType<typeof snowballCharts>) {

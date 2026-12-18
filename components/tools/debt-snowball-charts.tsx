@@ -269,8 +269,6 @@ function PaymentsChart({
 }) {
   const { payments } = charts;
   const { plot } = payments;
-  // The total of a cut column stays inside the chart.
-  const labelX = (x: number) => Math.min(Math.max(x, charts.plotLeft + 20), charts.width - charts.plotRight - 20);
   return (
     <Figure
       title={texts.payments.title}
@@ -285,20 +283,38 @@ function PaymentsChart({
                 {segments.map(({ id, y, height }) => (
                   <rect key={id} x={x + gap / 2} y={y} width={Math.max(0.5, width - gap)} height={height} fill={colors.get(id)} />
                 ))}
+                {/* A white break near the top shows that the column is cut. */}
                 {cut && (
-                  <>
-                    {/* A white break near the top shows that the column is cut. */}
-                    <rect x={x + gap / 2} y={plot.top + 5} width={Math.max(0.5, width - gap)} height={2.5} fill="white" />
-                    {cut.label && (
-                      <text x={labelX(cut.x)} y={plot.top - 6} fontSize={12} fontWeight={700} textAnchor="middle" className="fill-ink">
-                        {cut.label}
-                      </text>
-                    )}
-                  </>
+                  <rect x={x + gap / 2} y={plot.top + 5} width={Math.max(0.5, width - gap)} height={2.5} fill="white" />
                 )}
               </g>
             );
           })}
+          {/* The total of each cut column. A line over the columns joins it to the total. */}
+          {payments.cutLabels.map(({ label, from, to, anchor, x, y }) => (
+            <g key={from}>
+              <path
+                d={`M${from + 0.5},${plot.top - 1}V${plot.top - 3}H${to - 0.5}V${plot.top - 1}M${anchor},${plot.top - 3}L${x},${y + 3}`}
+                fill="none"
+                className="stroke-ink"
+                strokeOpacity={0.6}
+              />
+              {/* A white edge keeps the total readable where a line passes behind it. */}
+              <text
+                x={x}
+                y={y}
+                fontSize={12}
+                fontWeight={700}
+                textAnchor="middle"
+                stroke="white"
+                strokeWidth={4}
+                paintOrder="stroke"
+                className="fill-ink"
+              >
+                {label}
+              </text>
+            </g>
+          ))}
           <MonthAxis charts={charts} height={payments.height} labels={labels} />
         </Svg>
       }
