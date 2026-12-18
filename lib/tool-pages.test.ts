@@ -215,9 +215,19 @@ describe("the debt snowball calculator copy", () => {
     }
   });
 
+  it("uses a default results summary heading and accepts an edited heading", async () => {
+    for (const [summaryHeading, expected] of [[undefined, "Summary"], ["Plan summary", "Plan summary"]]) {
+      const fields = snowballResults({ summaryHeading });
+      deliveryApiServes({ items: [pageEntry(fields)] }, { items: [pageEntry(fields)] });
+
+      expect((await getToolPage("debt-snowball-calculator"))?.copy.labels.results).toMatchObject({ summaryHeading: expected });
+    }
+  });
+
   it.each([
     ["no example", snowballWith({ example: undefined })],
     ["no summary labels", snowballWith({ labels: { ...SNOWBALL.labels, summary: undefined } })],
+    ["an empty results summary heading", snowballResults({ summaryHeading: " " })],
     ["no minimums-only labels", snowballResults({ minimumsOnly: undefined })],
     ["the debt payoff calculator's labels", snowballWith({ labels: COPY.labels })],
     ["an example with no debt", snowballDebts()],

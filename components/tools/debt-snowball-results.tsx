@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { useId, type ReactNode } from "react";
 import type { SnowballPlan } from "@/lib/debt-snowball";
-import { highestRateFirstLine, minimumsOnlyLines, payoffLines } from "@/lib/debt-snowball-results";
+import { highestRateFirstLine, minimumsOnlyLines, payoffLines, summaryLine } from "@/lib/debt-snowball-results";
 import { fillText } from "@/lib/fill-text";
 import type { DebtSnowballCopy } from "@/lib/tool-pages";
 import { DebtSnowballCharts } from "./debt-snowball-charts";
@@ -66,6 +66,7 @@ export function DebtSnowballResults({
 
   const { plan, names, leftOut } = result;
   const highestRateFirst = results.highestRateFirst;
+  const summary = summaryLine(plan, month, labels.summary);
   return (
     <section
       aria-labelledby={headingId}
@@ -105,6 +106,12 @@ export function DebtSnowballResults({
       </div>
 
       <DebtSnowballCharts plan={plan} names={names} startBalance={result.startBalance} labels={labels} />
+
+      <div className="rounded-3xl bg-white p-4 sm:p-6">
+        <h3 className="font-display text-lg font-semibold">{results.summaryHeading}</h3>
+        <p className="mt-2 font-display text-2xl leading-tight font-semibold">{summary.date}</p>
+        {summary.detail && <p className="mt-1 tabular-nums">{summary.detail}</p>}
+      </div>
 
       <div className="grid gap-3">
         {adjustedMonths}

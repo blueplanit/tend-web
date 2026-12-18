@@ -203,6 +203,7 @@ export const DEBT_SNOWBALL_COPY: DebtSnowballCopy = {
     results: {
       heading: "Your snowball plan",
       exampleHeading: "The example plan",
+      summaryHeading: "Summary",
       estimateNote: "These results are estimates. Your real numbers can differ.",
       leftOut: "Not in these results yet: {debts}.",
       paidOffList: "When each debt is paid off",

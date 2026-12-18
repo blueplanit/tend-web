@@ -237,7 +237,7 @@ export const debtSnowballCopySchema = z.strictObject({
   }),
   labels: z.strictObject({
     fields: debtSnowballFieldsSchema,
-    // The line under the page header: the debt-free date, the months and the total interest.
+    // The debt-free date, the months and the total interest, in both summaries.
     summary: z.strictObject({
       // Before the date, while the example shows.
       exampleTag: text,
@@ -250,6 +250,8 @@ export const debtSnowballCopySchema = z.strictObject({
       // The heading of the reader's results, and of the example's results.
       heading: text,
       exampleHeading: text,
+      // The summary of the current plan below the charts. Existing entries use this default.
+      summaryHeading: text.default("Summary"),
       // Below the heading.
       estimateNote: text,
       // Names the debts that still miss a usable number. The results leave them out.
