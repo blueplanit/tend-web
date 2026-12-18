@@ -99,12 +99,13 @@ export function stripMonthLabel(
 }
 
 // About what minimums only pays in a month: the minimums of the debts that are still open at
-// its start.
+// its start. null after the last payment of the plan: there is nothing to pay.
 export function minimumsInMonth(
   plan: Pick<SnowballPlan, "schedule">,
   debts: readonly PayoffDebt[],
   month: number,
 ) {
+  if (month > plan.schedule.length) return null;
   const before = plan.schedule[month - 2];
   return debts
     .filter(({ id }) => {
@@ -112,6 +113,20 @@ export function minimumsInMonth(
       return balance === undefined || balance > CLEARED;
     })
     .reduce((total, { minimumPayment }) => total + minimumPayment, 0);
+}
+
+// The note on minimums only in the sheet of a month. After the last payment of the plan, a
+// change has no effect, and the note says so.
+export function minimumsOnlyNote(
+  plan: Pick<SnowballPlan, "schedule">,
+  debts: readonly PayoffDebt[],
+  planMonth: number,
+  month: string,
+  labels: Labels,
+) {
+  const minimums = minimumsInMonth(plan, debts, planMonth);
+  if (minimums === null) return fillText(labels.notes.noEffect, { months: formatMonthAfter(month, planMonth) });
+  return fillText(labels.sheet.minimumsOnlyNote, { amount: shortDollars.format(minimums) });
 }
 
 // The text of a chip, such as "March 2027 to April 2027: minimums only".

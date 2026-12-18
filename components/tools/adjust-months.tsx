@@ -5,7 +5,7 @@ import {
   adjustedMonthsLines,
   adjustedMonthsNotes,
   changeChipText,
-  minimumsInMonth,
+  minimumsOnlyNote,
   ruleName,
   stripMonthLabel,
   stripMonths,
@@ -359,9 +359,7 @@ function MonthSheet({
     { choice: "plan", note: fillText(sheet.planNote, { amount: shortDollars.format(monthlyAmount) }) },
     {
       choice: "minimumsOnly",
-      note: fillText(sheet.minimumsOnlyNote, {
-        amount: shortDollars.format(minimumsInMonth(plan, debts, planMonth)),
-      }),
+      note: minimumsOnlyNote(plan, debts, planMonth, month, text),
     },
     { choice: "differentAmount", note: sheet.differentAmountNote },
   ];

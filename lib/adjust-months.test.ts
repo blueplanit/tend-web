@@ -4,6 +4,7 @@ import {
   adjustedMonthsNotes,
   changeChipText,
   minimumsInMonth,
+  minimumsOnlyNote,
   stripMonthLabel,
   stripMonths,
 } from "./adjust-months";
@@ -96,6 +97,34 @@ describe("minimumsInMonth", () => {
     expect(minimumsInMonth(plan, cards, 5)).toBe(310);
     expect(minimumsInMonth(plan, cards, 6)).toBe(270);
     expect(minimumsInMonth(plan, cards, 16)).toBe(180);
+  });
+
+  it("gives no minimums after the last payment of the plan", () => {
+    // The plan pays off the last debt in month 25.
+    const plan = planSnowball(cards, 500);
+
+    expect(minimumsInMonth(plan, cards, 25)).toBe(180);
+    expect(minimumsInMonth(plan, cards, 26)).toBeNull();
+    expect(minimumsInMonth(plan, cards, 27)).toBeNull();
+  });
+});
+
+describe("minimumsOnlyNote", () => {
+  const plan = planSnowball(cards, 500);
+
+  it("gives about what minimums only pays in a month of the plan", () => {
+    expect(minimumsOnlyNote(plan, cards, 6, MONTH, labels)).toBe(
+      "About $270, the minimums. The usual plan starts again after.",
+    );
+  });
+
+  it("says that minimums only changes nothing after the last payment", () => {
+    expect(minimumsOnlyNote(plan, cards, 26, MONTH, labels)).toBe(
+      "These adjusted months come after the last payment, so they change nothing: February 2029.",
+    );
+    expect(minimumsOnlyNote(plan, cards, 27, MONTH, labels)).toBe(
+      "These adjusted months come after the last payment, so they change nothing: March 2029.",
+    );
   });
 });
 
