@@ -12,6 +12,7 @@ import { debt } from "./test-utils/payoff-debt";
 import { DEBT_SNOWBALL_COPY } from "./test-utils/tool-page-entry";
 
 const labels = DEBT_SNOWBALL_COPY.labels.adjustMonths;
+const changeNames = DEBT_SNOWBALL_COPY.labels.keepPlan.changes;
 
 // The example of the Brief. The plan starts in January 2027.
 const cards = [debt("Card A", 1000, 0.24, 40), debt("Card B", 3000, 0.2, 90), debt("Card C", 6000, 0.18, 180)];
@@ -71,17 +72,17 @@ describe("stripMonthLabel", () => {
   const strip = stripMonths(plan, [tight]);
 
   it("names the calendar month, its rule, its payment and its payoffs for a screen reader", () => {
-    expect(stripMonthLabel(strip[0], MONTH, names, labels)).toBe("January 2027. The usual plan. $500 in all.");
-    expect(stripMonthLabel(strip[2], MONTH, names, labels)).toBe("March 2027. Minimums only. $310 in all.");
-    expect(stripMonthLabel(strip[6], MONTH, names, labels)).toBe("July 2027. The usual plan. $500 in all. Card A paid off.");
-    expect(stripMonthLabel(strip[27], MONTH, names, labels)).toBe("April 2029. The usual plan. After the last payment.");
+    expect(stripMonthLabel(strip[0], MONTH, names, labels, changeNames)).toBe("January 2027. The usual plan. $500 in all.");
+    expect(stripMonthLabel(strip[2], MONTH, names, labels, changeNames)).toBe("March 2027. Minimums only. $310 in all.");
+    expect(stripMonthLabel(strip[6], MONTH, names, labels, changeNames)).toBe("July 2027. The usual plan. $500 in all. Card A paid off.");
+    expect(stripMonthLabel(strip[27], MONTH, names, labels, changeNames)).toBe("April 2029. The usual plan. After the last payment.");
   });
 
   it("names a one-time extra", () => {
     const withRefund = stripMonths(planSnowball(cards, 500, [refund]), [refund]);
 
-    expect(stripMonthLabel(withRefund[5], MONTH, names, labels)).toBe(
-      "June 2027. The usual plan. A one-time extra. $1,500 in all.",
+    expect(stripMonthLabel(withRefund[5], MONTH, names, labels, changeNames)).toBe(
+      "June 2027. The usual plan. One-time extra. $1,500 in all.",
     );
   });
 });

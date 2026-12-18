@@ -11,6 +11,8 @@ import type { DebtSnowballCopy } from "./tool-pages";
 // browser. Month 1 of the plan is the month after `month`, as in the rest of the calculator.
 
 type Labels = DebtSnowballCopy["labels"]["adjustMonths"];
+// The names of the three kinds of plan change, shared with the printout and the CSV.
+export type ChangeNames = DebtSnowballCopy["labels"]["keepPlan"]["changes"];
 
 // Two amounts of interest that differ by less than a cent are the same.
 const CENT = 0.005;
@@ -70,17 +72,23 @@ export function stripPayment(total: number) {
   return shortDollars.format(Math.round(total));
 }
 
+// The name of a month's rule, such as "Minimums only".
+export function ruleName(rule: MonthRule, labels: Labels, changeNames: ChangeNames) {
+  return rule === "plan" ? labels.usualPlan : changeNames[rule];
+}
+
 // What a screen reader reads for one month of the strip.
 export function stripMonthLabel(
   strip: StripMonth,
   month: string,
   names: ReadonlyMap<string, string>,
   labels: Labels,
+  changeNames: ChangeNames,
 ) {
   return [
     formatMonthAfter(month, strip.month),
-    labels.rules[strip.rule],
-    strip.hasExtra && labels.rules.oneTimeExtra,
+    ruleName(strip.rule, labels, changeNames),
+    strip.hasExtra && changeNames.oneTimeExtra,
     strip.isAfterPlan ? labels.afterPlan : fillText(labels.payment, { amount: stripPayment(strip.total) }),
     strip.paidOff.length > 0 &&
       fillText(labels.paidOff, { debts: nameList.format(strip.paidOff.map((id) => names.get(id) ?? "")) }),

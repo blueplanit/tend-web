@@ -6,6 +6,7 @@ import {
   adjustedMonthsNotes,
   changeChipText,
   minimumsInMonth,
+  ruleName,
   stripMonthLabel,
   stripMonths,
   stripPayment,
@@ -148,7 +149,7 @@ export function AdjustMonths({
               strip={stripMonths(plan, changes)}
               month={month}
               names={names}
-              labels={text}
+              labels={labels}
               onOpen={setSheetMonth}
             />
             <p className="mt-1 flex items-center gap-2 text-sm text-muted">
@@ -221,9 +222,10 @@ function MonthStrip({
   strip: StripMonth[];
   month: string;
   names: ReadonlyMap<string, string>;
-  labels: AdjustLabels;
+  labels: Labels;
   onOpen: (month: number) => void;
 }) {
+  const changeNames = labels.keepPlan.changes;
   const [current, setCurrent] = useState(1);
   const list = useRef<HTMLOListElement>(null);
   const tabStop = Math.min(current, strip.length);
@@ -251,17 +253,17 @@ function MonthStrip({
 
   return (
     <div className="-mx-5 mt-2 overflow-x-auto px-5 pt-1 pb-2 sm:-mx-6 sm:px-6">
-      <ol ref={list} aria-label={labels.months} className="flex gap-1.5">
+      <ol ref={list} aria-label={labels.adjustMonths.months} className="flex gap-1.5">
         {strip.map((item) => {
           const short = shortMonthAfter(month, item.month);
           const isChanged = item.rule !== "plan" || item.hasExtra;
-          const tags = [item.rule !== "plan" && labels.tags[item.rule], item.hasExtra && labels.tags.oneTimeExtra];
+          const tags = [item.rule !== "plan" && changeNames[item.rule], item.hasExtra && changeNames.oneTimeExtra];
           return (
             <li key={item.month} className="flex">
               <button
                 type="button"
                 tabIndex={item.month === tabStop ? 0 : -1}
-                aria-label={stripMonthLabel(item, month, names, labels)}
+                aria-label={stripMonthLabel(item, month, names, labels.adjustMonths, changeNames)}
                 onClick={() => onOpen(item.month)}
                 onKeyDown={(event) => onKeyDown(event, item.month)}
                 onFocus={() => setCurrent(item.month)}
@@ -428,7 +430,7 @@ function MonthSheet({
                     className="mt-0.5 size-5 shrink-0 accent-leaf"
                   />
                   <span>
-                    <span className="block font-bold">{text.rules[choice]}</span>
+                    <span className="block font-bold">{ruleName(choice, text, labels.keepPlan.changes)}</span>
                     <span className="block text-sm text-muted">{note}</span>
                   </span>
                 </label>
@@ -475,7 +477,7 @@ function MonthSheet({
 
         <div className="mt-4 border-t border-ink/10 pt-4">
           <label htmlFor={extraId} className="block font-bold">
-            {text.rules.oneTimeExtra}
+            {labels.keepPlan.changes.oneTimeExtra}
           </label>
           <p id={`${extraId}-note`} className="text-sm text-muted">
             {sheet.extraNote}

@@ -287,10 +287,9 @@ export const debtSnowballCopySchema = z.strictObject({
       paidOff: textWith("debts"),
       // Below the strip: what the dot on a month means.
       paidOffKey: text,
-      // The names of the rules of a month. The month sheet shows them as its choices.
-      rules: z.strictObject({ plan: text, minimumsOnly: text, differentAmount: text, oneTimeExtra: text }),
-      // Short names on a month of the strip. Keep them to about 9 letters.
-      tags: z.strictObject({ minimumsOnly: text, differentAmount: text, oneTimeExtra: text }),
+      // A month with no plan change: the first choice of the month sheet. The other choices
+      // and the names on the strip are keepPlan.changes.
+      usualPlan: text,
       // One chip for each plan change. {months} is one calendar month, or span for more.
       chips: z.strictObject({
         span: textWith("from", "to"),
@@ -353,8 +352,9 @@ export const debtSnowballCopySchema = z.strictObject({
       // The two buttons.
       print: text,
       download: text,
-      // The names of the adjusted months, in the printout and in the CSV. raised comes after
-      // differentAmount when the tool raised the amount to the minimums.
+      // The names of the three kinds of plan change. The "Adjust specific months" section shows
+      // them too: on the strip of months, keep each word to about 9 letters. raised comes after
+      // differentAmount in the printout and the CSV when the tool raised the amount to the minimums.
       changes: z.strictObject({ minimumsOnly: text, differentAmount: text, oneTimeExtra: text, raised: text }),
       // The printout shows the results heading, the summary line and the estimate note too.
       printout: z.strictObject({

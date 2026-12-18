@@ -210,13 +210,7 @@ export const DEBT_SNOWBALL_COPY: DebtSnowballCopy = {
       afterPlan: "After the last payment",
       paidOff: "{debts} paid off",
       paidOffKey: "A dot marks a month that pays off a debt.",
-      rules: {
-        plan: "The usual plan",
-        minimumsOnly: "Minimums only",
-        differentAmount: "A different amount",
-        oneTimeExtra: "A one-time extra",
-      },
-      tags: { minimumsOnly: "Minimums", differentAmount: "Different", oneTimeExtra: "Extra" },
+      usualPlan: "The usual plan",
       chips: {
         span: "{from} to {to}",
         minimumsOnly: "{months}: minimums only",
