@@ -144,6 +144,10 @@ _Avoid_: landing page (that is the home page, and any page where a visit starts)
 A free calculator or other tool on the website, at `/tools/<slug>`, such as the debt payoff calculator. Each tool needs code. Its copy goes live from Contentful, with no deploy.
 _Avoid_: free tool, utility, widget
 
+**Plan change**:
+One change to the monthly amount for a run of months, in the debt snowball calculator. It has one of three types: minimums only, a different amount, or a one-time extra. The page calls a month with a plan change an adjusted month.
+_Avoid_: override, exception, snowflake
+
 **Author**:
 The named person or team shown on a Blog Post. A Founder, a pen name for a real Founder, or "The Tend team". Never an invented person.
 _Avoid_: writer, byline (the byline is the line that shows the Author)

@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { fillText } from "@/lib/fill-text";
 import { shortDollars } from "@/lib/money";
-import type { DebtPayoffCopy } from "@/lib/tool-pages";
+import type { DebtFieldsCopy, DebtPayoffCopy } from "@/lib/tool-pages";
 
 // The example debts as text, with the button that opens the form. They have no fields, so
 // example debts never mix with the reader's debts.
@@ -11,8 +11,9 @@ export function DebtPayoffExample({
   hasOpenedForm,
   onOpenForm,
 }: {
-  example: DebtPayoffCopy["example"];
-  fields: DebtPayoffCopy["labels"]["fields"];
+  // The example of any calculator with debt fields.
+  example: Pick<DebtPayoffCopy["example"], "label" | "debts">;
+  fields: DebtFieldsCopy;
   hasOpenedForm: boolean;
   onOpenForm: () => void;
 }) {

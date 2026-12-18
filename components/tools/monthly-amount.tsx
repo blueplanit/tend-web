@@ -2,12 +2,15 @@ import { useId, useRef, useState } from "react";
 import type { PayoffComparison } from "@/lib/debt-payoff";
 import { fillText } from "@/lib/fill-text";
 import { shortDollars } from "@/lib/money";
-import type { DebtPayoffCopy } from "@/lib/tool-pages";
+import type { DebtFieldsCopy } from "@/lib/tool-pages";
 import { HelpNote } from "./help-note";
 import { FieldError, NumberInput } from "./number-field";
 import { useEarlyEdit } from "./use-early-edit";
 
-type Fields = DebtPayoffCopy["labels"]["fields"];
+type Fields = DebtFieldsCopy;
+
+// The minimums of a plan, and how its first month splits the amount. Each calculator's plan has them.
+type MinimumsSplit = Pick<PayoffComparison, "minimumsTotal" | "isBelowMinimums" | "firstMonth">;
 
 const SLIDER_STEP = 5;
 
@@ -28,7 +31,7 @@ export function MonthlyAmount({
   // The value as a number, or null when the calculator cannot use it.
   amount: number | null;
   error?: string;
-  comparison: PayoffComparison | null;
+  comparison: MinimumsSplit | null;
   help: string;
   fields: Fields;
   autoFocus: boolean;
@@ -120,7 +123,7 @@ export function MonthlyAmount({
   );
 }
 
-function split({ firstMonth: { minimums, extra } }: PayoffComparison, fields: Fields) {
+function split({ firstMonth: { minimums, extra } }: MinimumsSplit, fields: Fields) {
   return fillText(extra > 0 ? fields.minimumsAndExtra : fields.minimumsOnly, {
     minimums: shortDollars.format(minimums),
     extra: shortDollars.format(extra),

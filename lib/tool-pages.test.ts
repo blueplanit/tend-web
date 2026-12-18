@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DEBT_PAYOFF_COPY as COPY, TOOL_PAGE_FIELDS as PUBLISHED } from "./test-utils/tool-page-entry";
+import {
+  DEBT_PAYOFF_COPY as COPY,
+  DEBT_SNOWBALL_COPY as SNOWBALL,
+  DEBT_SNOWBALL_PAGE_FIELDS as SNOWBALL_PAGE,
+  TOOL_PAGE_FIELDS as PUBLISHED,
+} from "./test-utils/tool-page-entry";
 import { getToolPage, getToolPageSummaries } from "./tool-pages";
 
 // The reader runs outside Next.js here, so the cache functions do nothing.
@@ -157,5 +162,180 @@ describe("getToolPage", () => {
     deliveryApiServes({ items: [pageEntry(PUBLISHED)] }, 503);
 
     await expect(getToolPage("debt-payoff-calculator")).rejects.toThrow("HTTP 503");
+  });
+});
+
+describe("the debt snowball calculator copy", () => {
+  it("returns a valid debt-snowball Tool Page with its copy", async () => {
+    deliveryApiServes({ items: [pageEntry(SNOWBALL_PAGE)] }, { items: [pageEntry(SNOWBALL_PAGE)] });
+
+    const page = await getToolPage("debt-snowball-calculator");
+
+    expect(page).toMatchObject({ slug: "debt-snowball-calculator", tool: "debt-snowball", copy: SNOWBALL });
+  });
+
+  const [cardA] = SNOWBALL.example.debts;
+  const snowballWith = (copy: Record<string, unknown>) => ({ ...SNOWBALL_PAGE, copy: { ...SNOWBALL, ...copy } });
+  const snowballResults = (results: Record<string, unknown>) =>
+    snowballWith({ labels: { ...SNOWBALL.labels, results: { ...SNOWBALL.labels.results, ...results } } });
+  const snowballDebts = (...debts: unknown[]) => snowballWith({ example: { ...SNOWBALL.example, debts } });
+  const snowballAdjust = (adjustMonths: Record<string, unknown>) =>
+    snowballWith({ labels: { ...SNOWBALL.labels, adjustMonths: { ...SNOWBALL.labels.adjustMonths, ...adjustMonths } } });
+  const [minimumsOnly, oneTimeExtra] = SNOWBALL.example.changes;
+  const snowballChanges = (...changes: unknown[]) => snowballWith({ example: { ...SNOWBALL.example, changes } });
+  const snowballCharts = (charts: Record<string, unknown>) =>
+    snowballWith({ labels: { ...SNOWBALL.labels, charts: { ...SNOWBALL.labels.charts, ...charts } } });
+  const balanceChart = (balance: Record<string, unknown>) =>
+    snowballCharts({ balance: { ...SNOWBALL.labels.charts.balance, ...balance } });
+  const paymentsChart = (payments: Record<string, unknown>) =>
+    snowballCharts({ payments: { ...SNOWBALL.labels.charts.payments, ...payments } });
+  const snowballFields = (fields: Record<string, unknown>) =>
+    snowballWith({ labels: { ...SNOWBALL.labels, fields: { ...SNOWBALL.labels.fields, ...fields } } });
+  const { debtTypes, interestNotes } = SNOWBALL.labels.fields;
+  const keepPlan = SNOWBALL.labels.keepPlan;
+  const snowballKeepPlan = (labels: Record<string, unknown>) =>
+    snowballWith({ labels: { ...SNOWBALL.labels, keepPlan: { ...keepPlan, ...labels } } });
+
+  it("accepts an example of one debt and an example of ten debts", async () => {
+    for (const debts of [[cardA], Array.from({ length: 10 }, (_, index) => ({ ...cardA, name: `Card ${index}` }))]) {
+      const fields = snowballDebts(...debts);
+      deliveryApiServes({ items: [pageEntry(fields)] }, { items: [pageEntry(fields)] });
+
+      expect((await getToolPage("debt-snowball-calculator"))?.copy.example.debts).toHaveLength(debts.length);
+    }
+  });
+
+  it("accepts an example with no plan changes and an example with each type of plan change", async () => {
+    const differentAmount = { type: "differentAmount", startMonth: 10, length: 3, amount: 400 };
+    for (const changes of [[], [differentAmount, { ...minimumsOnly, startMonth: 600, length: 1 }]]) {
+      const fields = snowballWith({ example: { ...SNOWBALL.example, changes } });
+      deliveryApiServes({ items: [pageEntry(fields)] }, { items: [pageEntry(fields)] });
+
+      expect((await getToolPage("debt-snowball-calculator"))?.copy).toMatchObject({ example: { changes } });
+    }
+  });
+
+  it.each([
+    ["no example", snowballWith({ example: undefined })],
+    ["no summary labels", snowballWith({ labels: { ...SNOWBALL.labels, summary: undefined } })],
+    ["an empty results summary heading", snowballResults({ summaryHeading: " " })],
+    ["a results summary with no {interest}", snowballResults({ summaryMonthsAndInterest: "{months}" })],
+    ["no minimums-only labels", snowballResults({ minimumsOnly: undefined })],
+    ["the debt payoff calculator's labels", snowballWith({ labels: COPY.labels })],
+    ["an example with no debt", snowballDebts()],
+    ["an example of eleven debts", snowballDebts(...Array.from({ length: 11 }, () => cardA))],
+    ["an example balance of 0", snowballDebts({ ...cardA, balance: 0 })],
+    ["an example with no monthly amount", snowballWith({ example: { ...SNOWBALL.example, monthlyAmount: undefined } })],
+    ["an example with three plan changes", snowballChanges(minimumsOnly, minimumsOnly, minimumsOnly)],
+    ["a plan change that starts after month 600", snowballChanges({ ...minimumsOnly, startMonth: 601 })],
+    ["a plan change that starts in month 0", snowballChanges({ ...minimumsOnly, startMonth: 0 })],
+    ["a plan change of 0 months", snowballChanges({ ...minimumsOnly, length: 0 })],
+    ["a plan change in part of a month", snowballChanges({ ...minimumsOnly, startMonth: 2.5 })],
+    ["a one-time extra with no amount", snowballChanges({ type: "oneTimeExtra", startMonth: 6 })],
+    ["a one-time extra with a length", snowballChanges({ ...oneTimeExtra, length: 2 })],
+    ["a different amount of $0", snowballChanges({ type: "differentAmount", startMonth: 2, length: 1, amount: 0 })],
+    ["minimums only with an amount", snowballChanges({ ...minimumsOnly, amount: 100 })],
+    ["a plan change of an unknown type", snowballChanges({ ...minimumsOnly, type: "skip" })],
+    ["no labels to adjust months", snowballWith({ labels: { ...SNOWBALL.labels, adjustMonths: undefined } })],
+    ["no results summary heading", snowballResults({ summaryHeading: undefined })],
+    ["no results summary note on adjusted months", snowballResults({ summaryAdjustedMonthsNote: undefined })],
+    [
+      "no minimums-only heading",
+      snowballResults({ minimumsOnly: { ...SNOWBALL.labels.results.minimumsOnly, heading: undefined } }),
+    ],
+    [
+      "no minimums-only comparison",
+      snowballResults({ minimumsOnly: { ...SNOWBALL.labels.results.minimumsOnly, comparison: undefined } }),
+    ],
+    [
+      "the former adjusted-months comparison",
+      snowballAdjust({ result: { result: "With your adjusted months, the payoff date is {date}." } }),
+    ],
+    [
+      "a usual-plan note below the minimums with no {amount}",
+      snowballAdjust({ sheet: { ...SNOWBALL.labels.adjustMonths.sheet, planMinimumsNote: "The plan pays the minimums." } }),
+    ],
+    [
+      "a minimums help line with no {month}",
+      snowballAdjust({ sheet: { ...SNOWBALL.labels.adjustMonths.sheet, minimumsHelp: "Minimums: {amount}" } }),
+    ],
+    [
+      "a below-minimums note with no {minimums}",
+      snowballAdjust({ sheet: { ...SNOWBALL.labels.adjustMonths.sheet, belowMinimums: "{amount} is below the minimums." } }),
+    ],
+    [
+      "no button to change to minimums only",
+      snowballAdjust({ sheet: { ...SNOWBALL.labels.adjustMonths.sheet, useMinimumsOnly: undefined } }),
+    ],
+    [
+      "a different-amount chip with no {amount}",
+      snowballAdjust({ chips: { ...SNOWBALL.labels.adjustMonths.chips, differentAmount: "{months}: a different amount" } }),
+    ],
+    ["a payoff line with no {month}", snowballResults({ paidOff: "{name} paid off" })],
+    [
+      "a minimums-only result with no {interest}",
+      snowballResults({ minimumsOnly: { ...SNOWBALL.labels.results.minimumsOnly, detail: "Debt-free in {months} months." } }),
+    ],
+    [
+      "a highest-rate-first line with no {date} when only that plan finishes",
+      snowballResults({
+        highestRateFirst: {
+          ...SNOWBALL.labels.results.highestRateFirst,
+          onlyHighestFinishes: "Paying the highest rate first pays off the debts.",
+        },
+      }),
+    ],
+    [
+      "a highest-rate-first link to another site",
+      snowballResults({
+        highestRateFirst: {
+          ...SNOWBALL.labels.results.highestRateFirst,
+          link: { label: "Compare", href: "https://example.com/" },
+        },
+      }),
+    ],
+    ["no chart labels", snowballWith({ labels: { ...SNOWBALL.labels, charts: undefined } })],
+    ["no month axis label", snowballCharts({ monthAxis: undefined })],
+    ["a balance chart title with no {months}", balanceChart({ sooner: "Debt-free sooner than with minimums only" })],
+    ["no balance axis label", balanceChart({ axis: undefined })],
+    ["no adjusted months legend", balanceChart({ adjustedMonths: undefined })],
+    ["a minimums-only line end with no {month}", balanceChart({ minimumsLineEnd: "The end" })],
+    ["a screen-reader start balance with no {amount}", balanceChart({ start: "Total balance now." })],
+    ["a payments chart title with no {next}", paymentsChart({ rollover: "When {first} is paid off, its payment moves on" })],
+    ["no payments axis label", paymentsChart({ axis: undefined })],
+    ["a screen-reader stage with no {payments}", paymentsChart({ stage: "{months}" })],
+    ["a month range with no {last}", snowballCharts({ monthRange: "Months {first} on" })],
+    ["no name for a one-time extra", snowballCharts({ changes: { ...SNOWBALL.labels.charts.changes, oneTimeExtra: undefined } })],
+    ["no label for the personal loan type", snowballFields({ debtTypes: { ...debtTypes, personalLoan: undefined } })],
+    ["an unknown type of debt", snowballFields({ debtTypes: { ...debtTypes, boatLoan: "Boat loan" } })],
+    ["an empty label for the mortgage type", snowballFields({ debtTypes: { ...debtTypes, mortgage: " " } })],
+    ["no line for simple interest", snowballFields({ interestNotes: { ...interestNotes, simpleDaily: undefined } })],
+    ["no help note for the type of debt", snowballFields({ interestHelp: undefined })],
+    // The menu takes the place of the two interest choices of the debt payoff calculator.
+    ["the labels of the two interest choices", snowballFields({ compoundsDaily: "Credit card", simpleDaily: "Loan" })],
+    ["no print and CSV labels", snowballWith({ labels: { ...SNOWBALL.labels, keepPlan: undefined } })],
+    ["no label for the print button", snowballKeepPlan({ print: " " })],
+    ["no name for a raised month", snowballKeepPlan({ changes: { ...keepPlan.changes, raised: undefined } })],
+    ["a printout method with no {amount}", snowballKeepPlan({ printout: { ...keepPlan.printout, method: "Smallest balance first." } })],
+    [
+      "a printout note with no {mark}",
+      snowballKeepPlan({ printout: { ...keepPlan.printout, adjustedNote: "Shaded rows are adjusted months." } }),
+    ],
+    [
+      "a printout one-time extra with no {amount}",
+      snowballKeepPlan({ printout: { ...keepPlan.printout, oneTimeExtra: "One-time extra" } }),
+    ],
+    [
+      "a printout different amount with no {amount}",
+      snowballKeepPlan({ printout: { ...keepPlan.printout, differentAmount: "Different amount" } }),
+    ],
+    ["no CSV header for the balance", snowballKeepPlan({ csv: { ...keepPlan.csv, balance: undefined } })],
+    ["a CSV file name with no {month}", snowballKeepPlan({ csv: { ...keepPlan.csv, fileName: "debt-snowball-plan" } })],
+    ["the debt-snowball tool with the debt payoff calculator's copy", { ...SNOWBALL_PAGE, copy: COPY }],
+    ["the debt-payoff tool with the snowball copy", { ...SNOWBALL_PAGE, tool: "debt-payoff" }],
+  ])("throws for an entry with %s", async (_label, fields) => {
+    deliveryApiServes({ items: [pageEntry(SNOWBALL_PAGE)] }, { items: [pageEntry(fields)] });
+
+    await expect(getToolPage("debt-snowball-calculator")).rejects.toThrow("invalid");
   });
 });

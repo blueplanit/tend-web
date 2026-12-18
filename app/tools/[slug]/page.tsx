@@ -8,6 +8,7 @@ import { LastReviewed } from "@/components/last-reviewed";
 import { linkClass } from "@/components/markdown";
 import { ToolPageStructuredData } from "@/components/structured-data";
 import { DebtPayoffCalculator } from "@/components/tools/debt-payoff-calculator";
+import { DebtSnowballCalculator } from "@/components/tools/debt-snowball-calculator";
 import { currentMonth } from "@/lib/dates";
 import { getLandingCopy } from "@/lib/landing-copy";
 import { getToolPage, getToolPageSummaries, toolPageMetadata, type ToolPage } from "@/lib/tool-pages";
@@ -60,6 +61,15 @@ async function Tool({ page, comingSoonNotice }: { page: ToolPage; comingSoonNoti
     case "debt-payoff":
       return (
         <DebtPayoffCalculator
+          example={page.copy.example}
+          labels={page.copy.labels}
+          secondaryCta={{ ...page.copy.secondaryCta, comingSoonNotice }}
+          serverMonth={await getServerMonth()}
+        />
+      );
+    case "debt-snowball":
+      return (
+        <DebtSnowballCalculator
           example={page.copy.example}
           labels={page.copy.labels}
           secondaryCta={{ ...page.copy.secondaryCta, comingSoonNotice }}
