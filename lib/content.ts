@@ -11,9 +11,9 @@ import { FEEDBACK_EMAIL } from "./site";
 
 export const DEFAULT_LANDING_COPY: LandingCopy = {
   meta: {
-    title: "Tend: a calmer way to pay down debt",
+    title: "Tend: a calmer way to pay off debt",
     description:
-      "Tend is a debt payoff app with Pippy, a calm little creature that lives in your garden. Log your payments and see your progress. The beta is coming soon.",
+      "Tend helps you plan your debt payoff, keep up with payments and see your progress, with Pippy, a little helper at your side. The beta is coming soon.",
   },
 
   nav: [
@@ -24,29 +24,30 @@ export const DEFAULT_LANDING_COPY: LandingCopy = {
 
   hero: {
     eyebrow: "Beta coming soon on Android and iPhone",
-    // Other headline options for Founder review:
-    // "A calmer way to keep up with your debt."
-    // "Small payments. A happier garden."
     headline: "Your debts are weeds. Pippy helps you tend them.",
     subhead:
-      "Tend is a cozy debt payoff app. Meet Pippy, a small, unhurried creature who lives in your garden and is always glad to see you. Log a payment, and Pippy hums and waters its plant. Step away for a while, and it naps until you're back.",
-    mediaLabel: "Pippy, content and breathing slowly, in its garden",
+      "Tending represents keeping up with your payments. Tend plans which debt to pay first, checks in when a payment is due and shows your progress.",
+    mediaLabel: "Pippy, content and calm",
   },
 
   howItWorks: {
-    heading: "How Tend works",
+    heading: "How Tend helps",
     steps: [
       {
-        title: "Plant your weeds",
-        body: "Add each debt as a weed: a credit card, a student loan, a car loan. Each weed regrows a little every night. That regrowth is interest: the debt's balance times its interest rate (APR), divided by 365, added each day.",
+        title: "Know where to start",
+        body: "You set one total amount for each month. Tend plans how much of it goes to each debt, by the payoff method you pick. You pay as usual, in your bank or card app.",
       },
       {
-        title: "Answer a check-in",
-        body: "When a payment is due, Tend asks if you made it. Answer yes, enter the amount you paid, or choose “It's a tight month”. Tend records the payment against that debt's balance.",
+        title: "Keep up without the stress",
+        body: "When a payment is due, Tend asks if you made it. Log it in one tap, even from the widget. In a tight month, Tend plans minimums only.",
       },
       {
-        title: "See your progress",
-        body: "Your garden shows how much of your debt you have paid and how much is left. The month calendar marks each on-time payment and each extra payment: any amount above the minimum. An extra payment lowers the balance faster, so the weed regrows less interest each night.",
+        title: "Stay with it",
+        body: "Pippy's mood follows your payments, and Pippy is always glad to see you, even after a break. Your weeds shrink as you go.",
+      },
+      {
+        title: "See how far you've come",
+        body: "See what you've paid, what's left and when you could be debt-free. Most weeds regrow a little over time. That regrowth is interest. Tend shows what each debt adds each week.",
       },
     ],
   },
@@ -54,12 +55,12 @@ export const DEFAULT_LANDING_COPY: LandingCopy = {
   meetPippy: {
     heading: "Meet Pippy",
     intro:
-      "Pippy lives in your garden. Its mood follows your payments. Pippy is never sad, sick or disappointed in you.",
+      "Pippy lives in your garden. Your garden represents all of your debts. Pippy's mood follows your payments. Pippy is never sad or disappointed in you.",
     moods: [
       {
         key: "content",
         name: "Content",
-        body: "You just paid, or paid extra. Pippy hums and waters its plant.",
+        body: "You just paid or paid extra. Pippy hums and waters its plant.",
       },
       {
         key: "idle",
@@ -86,20 +87,20 @@ export const DEFAULT_LANDING_COPY: LandingCopy = {
       {
         key: "garden",
         title: "Your garden",
-        body: "Your weeds, their balances and your progress, on one screen.",
-        alt: "The Tend home screen. Pippy is content. Three weeds show a credit card, a student loan and a car loan.",
+        body: "Every debt, its balance and your progress, in one place.",
+        alt: "The Tend home screen. Pippy is content. Three weeds stand for a credit card, a student loan and a car loan.",
       },
       {
         key: "widget",
         title: "Home screen widget",
-        body: "Pippy's mood and your progress, right on your phone's home screen.",
+        body: "Pippy's mood, your progress and one tap to log a payment, without opening the app.",
         alt: "A phone home screen with a Tend notification and two Tend widgets that show Pippy and progress.",
       },
       {
         key: "calendar",
         title: "Pippy's month",
-        body: "Pippy's mood for each day, with on-time payments and extra payments.",
-        alt: "A month calendar with Pippy's mood on each day, and totals for the month.",
+        body: "Your month at a glance: Pippy's mood each day, with on-time payments and extra payments.",
+        alt: "A month calendar with Pippy's mood on each day and totals for the month.",
       },
       {
         key: "check-in",
@@ -114,16 +115,16 @@ export const DEFAULT_LANDING_COPY: LandingCopy = {
   whoFor: {
     heading: "Tend is for you if",
     points: [
-      "You have more than one credit card balance.",
-      "You can make the minimum payments.",
-      "You want to make extra payments more often.",
-      "You want an easy way to see your progress.",
+      "You have more than one debt and aren't sure which to pay first.",
+      "You can make your minimum payments and want to pay extra when you can.",
+      "You find it hard to stick with a payoff plan.",
+      "You want to see your progress and when you'll be debt-free.",
     ],
   },
 
   beta: {
     heading: "The beta is coming soon",
-    body: "We are building Tend now. The beta opens soon on Android and iPhone. Join the waitlist and we will email you when it opens. The app can change during the beta, and your feedback shapes it.",
+    body: "We're building Tend now, and the beta opens soon on Android and iPhone. Join the waitlist and we'll email you when it opens. The app can change during the beta, and your feedback shapes it. We won't spam you, and you can unsubscribe at any time.",
     feedback: "Questions or ideas? Email us at",
     comingSoonNotice:
       "The beta is not open yet. We will add the install links on this page soon.",
@@ -138,6 +139,11 @@ export const DEFAULT_LANDING_COPY: LandingCopy = {
           "The beta opens soon on Android and iPhone. Join the waitlist and we will email you when your platform opens.",
       },
       {
+        question: "Does Tend make my payments?",
+        answer:
+          "No. You pay each debt as you do now, in your bank or card app. Tend plans your payments and tracks them.",
+      },
+      {
         question: "What does Tend cost?",
         answer:
           "Tend will have a free version and a paid subscription. We have not set the price yet.",
@@ -145,7 +151,7 @@ export const DEFAULT_LANDING_COPY: LandingCopy = {
       {
         question: "Is Tend financial advice?",
         answer:
-          "No. Tend is a tool to track your debts and payments. It does not give financial advice.",
+          "No. Tend is a tool to plan and track your debt payments. It does not give financial advice.",
       },
       {
         question: "How do I send feedback?",

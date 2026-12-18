@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_LANDING_COPY } from "./content";
-import { getLandingCopy, type LandingCopy } from "./landing-copy";
+import { getLandingCopy, landingCopySchema, type LandingCopy } from "./landing-copy";
 
 // The reader runs outside Next.js here, so the cache functions do nothing.
 vi.mock("next/cache", () => ({ cacheTag: vi.fn(), cacheLife: vi.fn() }));
@@ -36,6 +36,19 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
+});
+
+describe("DEFAULT_LANDING_COPY", () => {
+  // The type misses blank strings and extra keys. The schema catches them.
+  it("passes the landing copy schema", () => {
+    expect(landingCopySchema.safeParse(DEFAULT_LANDING_COPY).success).toBe(true);
+  });
+
+  // Copy rule in AGENTS.md: Tend never moves money.
+  it("tells the user that Tend does not make their payments", () => {
+    const faq = DEFAULT_LANDING_COPY.faq.items.find((item) => item.question === "Does Tend make my payments?");
+    expect(faq?.answer).toMatch(/^No\./);
+  });
 });
 
 describe("getLandingCopy", () => {
