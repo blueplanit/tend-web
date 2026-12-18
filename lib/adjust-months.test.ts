@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  adjustedMonthsLines,
   adjustedMonthsNotes,
   changeChipText,
   minimumsInMonth,
@@ -195,53 +194,5 @@ describe("adjustedMonthsNotes", () => {
     expect(
       adjustedMonthsNotes({ raisedMonths: [], noEffectChangeIds: ["late", "later"] }, [tight, late, later], MONTH, labels),
     ).toEqual(["These adjusted months come after the last payment, so they change nothing: June 2029 and April 2030."]);
-  });
-});
-
-describe("adjustedMonthsLines", () => {
-  const base = { months: 25, interest: 2000, finishes: true, payoffMonths: [] };
-  const plan = (months: number, interest: number, withoutChanges = base) => ({
-    months,
-    interest,
-    finishes: true,
-    withoutChanges,
-  });
-
-  it("gives the payoff date and the interest, then how much sooner and how much less", () => {
-    expect(adjustedMonthsLines(plan(22, 1770.25, base), MONTH, labels)).toEqual([
-      "With your adjusted months, the payoff date is October 2028, with $1,770.25 in total interest.",
-      "That is 3 months sooner than the plan without them, and $229.75 less in interest.",
-    ]);
-  });
-
-  it("says later and more interest", () => {
-    expect(adjustedMonthsLines(plan(26, 2240, base), MONTH, labels)[1]).toBe(
-      "That is 1 month later than the plan without them, and $240.00 more in interest.",
-    );
-  });
-
-  it("says the same month, and the same interest", () => {
-    expect(adjustedMonthsLines(plan(25, 2100, base), MONTH, labels)[1]).toBe(
-      "That is the same payoff month as the plan without them, and $100.00 more in interest.",
-    );
-    expect(adjustedMonthsLines(plan(24, 2000, base), MONTH, labels)[1]).toBe(
-      "That is 1 month sooner than the plan without them, and the same interest.",
-    );
-    expect(adjustedMonthsLines(plan(25, 2000.001, base), MONTH, labels)[1]).toBe(
-      "That is the same as the plan without them.",
-    );
-  });
-
-  it("says when the plan without the changes does not finish within 600 months", () => {
-    expect(adjustedMonthsLines(plan(400, 9000, { ...base, months: 600, finishes: false }), MONTH, labels)).toEqual([
-      "With your adjusted months, the payoff date is April 2060, with $9,000.00 in total interest.",
-      "The plan without them does not pay off the debts within 600 months.",
-    ]);
-  });
-
-  it("says when the plan with the changes never finishes", () => {
-    expect(adjustedMonthsLines({ ...plan(600, 99000), finishes: false }, MONTH, labels)).toEqual([
-      "With your adjusted months, the debts are not paid off within 600 months.",
-    ]);
   });
 });

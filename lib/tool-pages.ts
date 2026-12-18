@@ -252,6 +252,7 @@ export const debtSnowballCopySchema = z.strictObject({
       exampleHeading: text,
       // The summary of the current plan below the charts. Existing entries use this default.
       summaryHeading: text.default("Summary"),
+      summaryMonthsAndInterest: textWith("months", "interest").default("{months} · {interest} total interest paid"),
       // Below the heading.
       estimateNote: text,
       // Names the debts that still miss a usable number. The results leave them out.
@@ -342,17 +343,14 @@ export const debtSnowballCopySchema = z.strictObject({
         close: text,
         done: text,
       }),
-      // Notes in the results. lateFees comes after the raised note.
+      // Notes beside the plan changes. lateFees comes after the raised note.
       notes: z.strictObject({
         raisedOne: textWith("month"),
         raisedMany: textWith("count"),
         lateFees: text,
         noEffect: textWith("months"),
       }),
-      // The plan compared with the same plan with no plan changes. result comes first, then
-      // comparison or same. comparison takes one of the three month texts as {finish} and one
-      // of the three interest texts as {interest}. baseNeverFinishes takes the place of
-      // comparison when the plan without the changes does not finish within 600 months.
+      // Older Contentful entries may still include the former comparison text.
       result: z.strictObject({
         result: textWith("date", "interest"),
         comparison: textWith("finish", "interest"),
@@ -365,7 +363,7 @@ export const debtSnowballCopySchema = z.strictObject({
         same: text,
         baseNeverFinishes: text,
         neverFinishes: text,
-      }),
+      }).optional(),
     }),
     // The two charts below the results: the total balance, then the payment of each month.
     // They share the month axis. Each chart has a text version for screen readers.

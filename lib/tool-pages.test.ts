@@ -224,10 +224,28 @@ describe("the debt snowball calculator copy", () => {
     }
   });
 
+  it("accepts older copy and copy without the former adjusted-month comparison", async () => {
+    for (const result of [SNOWBALL.labels.adjustMonths.result, undefined]) {
+      const fields = snowballWith({
+        labels: {
+          ...SNOWBALL.labels,
+          adjustMonths: { ...SNOWBALL.labels.adjustMonths, result },
+          results: { ...SNOWBALL.labels.results, summaryMonthsAndInterest: undefined },
+        },
+      });
+      deliveryApiServes({ items: [pageEntry(fields)] }, { items: [pageEntry(fields)] });
+
+      expect((await getToolPage("debt-snowball-calculator"))?.copy.labels.results).toMatchObject({
+        summaryMonthsAndInterest: "{months} · {interest} total interest paid",
+      });
+    }
+  });
+
   it.each([
     ["no example", snowballWith({ example: undefined })],
     ["no summary labels", snowballWith({ labels: { ...SNOWBALL.labels, summary: undefined } })],
     ["an empty results summary heading", snowballResults({ summaryHeading: " " })],
+    ["a results summary with no {interest}", snowballResults({ summaryMonthsAndInterest: "{months}" })],
     ["no minimums-only labels", snowballResults({ minimumsOnly: undefined })],
     ["the debt payoff calculator's labels", snowballWith({ labels: COPY.labels })],
     ["an example with no debt", snowballDebts()],

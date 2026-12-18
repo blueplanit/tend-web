@@ -2,7 +2,6 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import {
-  adjustedMonthsLines,
   adjustedMonthsNotes,
   changeChipText,
   minimumsOnlyNote,
@@ -17,7 +16,7 @@ import { formatMonthAfter, shortMonthAfter } from "@/lib/dates";
 import { MAXIMUM_MONTHS, type PayoffDebt } from "@/lib/debt-payoff";
 import { formatMonths } from "@/lib/debt-payoff-results";
 import { readMonthlyAmount } from "@/lib/debt-payoff-form";
-import { lastMonthOf, type PlanChange, type SnowballPlan } from "@/lib/debt-snowball";
+import { lastMonthOf, type SnowballPlan } from "@/lib/debt-snowball";
 import { summaryLine } from "@/lib/debt-snowball-results";
 import { fillText } from "@/lib/fill-text";
 import {
@@ -121,6 +120,7 @@ export function AdjustMonths({
   const headingId = useId();
   const panelId = useId();
   const changes = toPlanChanges(drafts);
+  const notes = adjustedMonthsNotes(plan, changes, month, text);
 
   return (
     <section aria-labelledby={headingId} className="rounded-[2rem] bg-white p-5 sm:p-6">
@@ -195,6 +195,15 @@ export function AdjustMonths({
         </ul>
       )}
       {isFull(drafts) && <p className="mt-3 text-sm">{text.limit}</p>}
+
+      {/* Always on the page, so a screen reader announces a note when it appears. */}
+      <div aria-live="polite" className="grid gap-2 text-sm">
+        {notes.map((note) => (
+          <p key={note} className="rounded-2xl bg-mist px-3 py-2 first:mt-3">
+            {note}
+          </p>
+        ))}
+      </div>
 
       {sheet !== null && (
         <MonthSheet
@@ -591,35 +600,6 @@ function MonthStepper({
       >
         <span aria-hidden="true">+</span>
       </button>
-    </div>
-  );
-}
-
-// What the adjusted months do, in the results: the notes, then the payoff date and the
-// interest compared with the plan without them.
-export function AdjustedMonthsResult({
-  plan,
-  changes,
-  month,
-  labels,
-}: {
-  plan: SnowballPlan;
-  changes: readonly PlanChange[];
-  month: string;
-  labels: AdjustLabels;
-}) {
-  const notes = adjustedMonthsNotes(plan, changes, month, labels);
-  return (
-    <div className="grid gap-2">
-      <p>{adjustedMonthsLines(plan, month, labels).join(" ")}</p>
-      {/* Always on the page, so a screen reader announces a note when it appears. */}
-      <div aria-live="polite" className="grid gap-2 text-sm">
-        {notes.map((note) => (
-          <p key={note} className="rounded-2xl bg-white/70 px-3 py-2">
-            {note}
-          </p>
-        ))}
-      </div>
     </div>
   );
 }

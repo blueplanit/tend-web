@@ -1,21 +1,17 @@
 import { formatMonthAfter } from "./dates";
 import { CLEARED, MAXIMUM_MONTHS, monthlyInterest, type PayoffDebt } from "./debt-payoff";
-import { formatMonths } from "./debt-payoff-results";
 import { lastMonthOf, monthTotal, type MonthRule, type PlanChange, type SnowballPlan } from "./debt-snowball";
 import { fillText } from "./fill-text";
-import { dollars, shortDollars } from "./money";
+import { shortDollars } from "./money";
 import type { DebtSnowballCopy } from "./tool-pages";
 
 // What the "Adjust specific months" section of the debt snowball calculator shows: the strip of
-// calendar months, the chips, the notes and the adjusted-months result. Pure, so it needs no
+// calendar months, the chips and the notes. Pure, so it needs no
 // browser. Month 1 of the plan is the month after `month`, as in the rest of the calculator.
 
 type Labels = DebtSnowballCopy["labels"]["adjustMonths"];
 // The names of the three kinds of plan change, shared with the printout and the CSV.
 export type ChangeNames = DebtSnowballCopy["labels"]["keepPlan"]["changes"];
-
-// Two amounts of interest that differ by less than a cent are the same.
-const CENT = 0.005;
 
 // The strip shows this many months after the last payment, so the reader can adjust them too.
 const MONTHS_AFTER_PLAN = 3;
@@ -191,34 +187,4 @@ export function adjustedMonthsNotes(
     );
   }
   return lines;
-}
-
-// The plan compared with the same plan with no plan changes, in the form of the minimums-only
-// result: the payoff date and the interest, then the difference.
-export function adjustedMonthsLines(
-  plan: Pick<SnowballPlan, "months" | "interest" | "finishes" | "withoutChanges">,
-  month: string,
-  labels: Labels,
-) {
-  const { result: text } = labels;
-  if (!plan.finishes) return [text.neverFinishes];
-  const result = fillText(text.result, {
-    date: formatMonthAfter(month, plan.months),
-    interest: dollars.format(plan.interest),
-  });
-  const base = plan.withoutChanges;
-  if (!base.finishes) return [result, text.baseNeverFinishes];
-  const months = plan.months - base.months;
-  const interest = plan.interest - base.interest;
-  if (months === 0 && Math.abs(interest) < CENT) return [result, text.same];
-  const finish =
-    months === 0
-      ? text.sameMonth
-      : fillText(months < 0 ? text.sooner : text.later, { months: formatMonths(Math.abs(months)) });
-  const amount = dollars.format(Math.abs(interest));
-  const interestText =
-    Math.abs(interest) < CENT
-      ? text.sameInterest
-      : fillText(interest < 0 ? text.lessInterest : text.moreInterest, { amount });
-  return [result, fillText(text.comparison, { finish, interest: interestText })];
 }

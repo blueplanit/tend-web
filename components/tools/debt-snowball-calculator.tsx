@@ -7,7 +7,7 @@ import { planSnowball, type SnowballPlan } from "@/lib/debt-snowball";
 import { summaryLine } from "@/lib/debt-snowball-results";
 import { toPlanChanges } from "@/lib/plan-changes";
 import type { DebtSnowballCopy } from "@/lib/tool-pages";
-import { AdjustedMonthsResult, AdjustMonths, usePlanChanges } from "./adjust-months";
+import { AdjustMonths, usePlanChanges } from "./adjust-months";
 import { DebtPayoffExample } from "./debt-payoff-example";
 import {
   BLANK_FORM,
@@ -177,12 +177,6 @@ export function DebtSnowballCalculator({
 
       <DebtSnowballResults
         result={result}
-        adjustedMonths={
-          result &&
-          changes.length > 0 && (
-            <AdjustedMonthsResult plan={result.plan} changes={changes} month={month} labels={labels.adjustMonths} />
-          )
-        }
         waiting={
           // With a debt, only the monthly amount is missing.
           debts.length > 0 ? { ...messages.incomplete, body: messages.invalidMonthlyAmount } : messages.incomplete
