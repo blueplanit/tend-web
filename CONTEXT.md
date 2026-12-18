@@ -36,6 +36,10 @@ _Avoid_: emotion, health, status
 The prompt in Tend that asks whether the user made a payment on a Weed.
 _Avoid_: reminder, nudge
 
+**Log**:
+To record in Tend a payment that the user made in their own bank, card or lender app.
+_Avoid_: pay, make a payment (for the action in Tend)
+
 **Extra Payment**:
 A payment on a Weed above its minimum payment.
 _Avoid_: overpayment, additional payment, bonus payment

@@ -24,6 +24,7 @@ These rules apply to all user-facing copy: page text, alt text, metadata and ima
 - A heading, button label, alt text and meta description each count as one sentence. A colon, semicolon or dash does not end a sentence.
 - App text inside a screenshot is out of scope. It belongs to the `../tend` repo.
 - Brand copy says "we". No promised outcomes. No financial advice. No shame or fear.
+- Tend never moves money. The user pays each debt in their own bank, card or lender app. Copy says Tend plans, tracks or logs a payment. It never says Tend pays, sends or makes one. Example: "Tend covers every minimum" breaks this rule.
 - Each product fact comes from the prototype. Check it against the current app before you push.
 - The live copy lives in Contentful (space TendApp). These rules apply there too. `lib/content.ts` holds the default landing copy only. See `docs/adr/0001-contentful-content.md`.
 
