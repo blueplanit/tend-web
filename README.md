@@ -26,6 +26,8 @@ npm test         # Vitest
 | `lib/debt-payoff.ts` | The payoff maths of the debt payoff calculator. It is a port of Tend's payoff maths. See [The payoff maths](#the-payoff-maths). |
 | `lib/debt-payoff-form.ts` | Reads the values that a reader types into the debt payoff calculator: text in, numbers and errors out |
 | `lib/debt-payoff-results.ts` | What the results of the debt payoff calculator say: the heading, the first step of a plan, and the month that clears each debt |
+| `lib/debt-snowball.ts` | The plan maths of the debt snowball calculator: the snowball month by month, with plan changes. It extends `lib/debt-payoff.ts` |
+| `lib/debt-snowball-results.ts` | What the results of the debt snowball calculator say: the summary, the payoff months and the two comparisons |
 | `lib/content.ts` | Default landing copy. The site shows it only when Contentful fails. |
 | `app/api/revalidate/route.ts` | The Contentful webhook. A publish reaches the site in seconds. A removed Blog Post, Keyword Page or Tool Page leaves it in seconds. |
 | `contentful/` | Content model migrations and the seed script |
@@ -251,21 +253,22 @@ The site moved to the permanent domain, `https://tendfinance.co`, on 2026-12-05 
 
 ## Tool Pages
 
-A Tool Page holds one tool at `/tools/<slug>`. The first one is the debt payoff calculator, at `/tools/debt-payoff-calculator`. The tool is code. Its text and its example are copy JSON in Contentful. An agent drafts a Tool Page. Only a Founder publishes it. To add one:
+A Tool Page holds one tool at `/tools/<slug>`. There are two tools: the debt payoff calculator (`debt-payoff`), at `/tools/debt-payoff-calculator`, and the debt snowball calculator (`debt-snowball`), at `/tools/debt-snowball-calculator`. The tool is code. Its text and its example are copy JSON in Contentful. An agent drafts a Tool Page. Only a Founder publishes it. To add one:
 
 1. Create a Tool Page entry in Contentful, and choose its tool.
-2. Write its copy JSON. `lib/tool-pages.ts` holds the schema of each tool. The schema of `debt-payoff` is `debtPayoffCopySchema`.
+2. Write its copy JSON. `lib/tool-pages.ts` holds the schema of each tool. The schema of `debt-payoff` is `debtPayoffCopySchema`. The schema of `debt-snowball` is `debtSnowballCopySchema`.
 3. Publish it.
 
-- **Copy:** every section is required, except `readMore`: `meta`, `intro`, `example`, `labels`, `secondaryCta`, `assumptions`, `faq` and `cta`. Every tool has the same `meta`, `intro`, `readMore`, `secondaryCta`, `assumptions`, `faq` and `cta`. `example` and `labels` belong to the debt payoff calculator. Keep each placeholder, such as `{amount}`. The page puts a value there. Keep the labels short: on a phone, the three fields of a debt share one row.
-- **Example:** three debts and one monthly amount. An APR is a percentage: `24` is 24%. The interest type is `compounds-daily` or `simple-daily`.
+- **Copy:** every section is required, except `readMore`: `meta`, `intro`, `example`, `labels`, `secondaryCta`, `assumptions`, `faq` and `cta`. Every tool has the same `meta`, `intro`, `readMore`, `secondaryCta`, `assumptions`, `faq` and `cta`. `example` and `labels` belong to each tool. Both calculators share `labels.fields` and the field messages. Keep each placeholder, such as `{amount}`. The page puts a value there. Keep the labels short: on a phone, the three fields of a debt share one row.
+- **Example:** three debts for the debt payoff calculator, and 1 to 10 debts for the debt snowball calculator, with one monthly amount. An APR is a percentage: `24` is 24%. The interest type is `compounds-daily` or `simple-daily`.
 - **Example label:** `example.label` is the heading of the example. It must say that the numbers are an example. The results of the example show `labels.results.exampleNote`.
 - **Example and form:** the page opens with the example debts as text. The reader can try another monthly amount with them. The `enterOwnDebts` button replaces the example with an empty form, and with an empty monthly amount. So example numbers never mix with the reader's numbers. The `seeExample` button shows the example again, and the form keeps the reader's numbers.
 - **Results:** when the two orders differ, the heading and two choices compare them. The reader picks the order whose plan shows below. It opens on smallest balance first. With one debt, or with two orders that are the same, there is no choice to make, so the heading gives the one result. Recommend no order.
 - **Read more link:** `readMore` is optional, in the copy of every tool. It holds a `label` and an `href`. The link shows below the intro. The `href` must be a path on this site, such as `/blog/debt-payoff-plan`. The webhook refuses a full URL, `//host` or `/\host` (422). To remove the link, delete `readMore` and publish. Link only to a live page, or the link opens a 404.
 - **Help notes:** `interestHelp` and `monthlyAmountHelp` hold the text behind the "?" buttons. A reader can miss a note, so put no warning there.
-- **Secondary call to action:** `secondaryCta` holds a `heading` and a `body`. The beta buttons show below them. It is in the copy of every tool, and each Tool Page has its own wording. To change it, edit the copy JSON and publish. Promise no outcome. The debt payoff calculator shows it in the reader's own results, when at least one order finishes. It never shows with the example. Its heading can say that Tend keeps the plan up to date: Tend works out the plan again after each logged payment.
+- **Secondary call to action:** `secondaryCta` holds a `heading` and a `body`. The beta buttons show below them. It is in the copy of every tool, and each Tool Page has its own wording. To change it, edit the copy JSON and publish. Promise no outcome. The debt payoff calculator shows it in the reader's own results, when at least one order finishes. It never shows with the example. The debt snowball calculator shows it in the reader's own results, when the plan finishes. Its heading can say that Tend keeps the plan up to date: Tend works out the plan again after each logged payment.
 - **Messages:** each `invalid…` message shows at its field, for a wrong value and for an empty field. `invalidMonthlyAmount` also shows in the results, when only the monthly amount is missing. Use no shame and no fear. `incomplete` takes the place of the results until one debt and the monthly amount are usable. The results then use each complete debt, and `labels.results.leftOut` names the others. A debt with no name and no numbers gets no message. `belowMinimums` must not promise a fixed monthly amount: the minimums go down as each debt clears.
+- **Debt snowball results:** the calculator shows one plan: smallest balance first (snowball). A summary under the header gives the debt-free date, the months and the total interest, with `labels.summary.exampleTag` for the example. The results list the month that pays off each debt. They compare the plan with minimums only, and give one neutral line on the highest rate first, with a link (`labels.results.highestRateFirst.link`), such as to `/tools/debt-payoff-calculator`. Use "paid off", never "clear". Recommend no order.
 - **Privacy:** the reader's numbers stay in the browser. No amount, debt name or count of debts goes to a server, the URL or analytics.
 - **Assumptions:** state each of these facts. We add interest monthly, from the daily rate. Minimum payments stay as entered. There are no new charges and no fees. State the payoff order and the 600-month limit.
 - **Publish:** within seconds, the page is live at `/tools/<slug>` and in `sitemap.xml`.
@@ -301,12 +304,16 @@ Do these steps once, in this order. Steps 1 to 3 are done for the TendApp space 
 4. Deploy.
 5. Check: publish a "test-page" entry. Check `/tools/test-page` and `/sitemap.xml`. Unpublish it. Check that `/tools/test-page` returns 404. Delete the entry.
 
+### The debt snowball calculator
+
+After the deploy of the debt snowball calculator code (issue #46), run `npm run contentful:migrate -- contentful/migrations/013-tool-page-debt-snowball.cjs` once. It adds `debt-snowball` to the tool list. It changes no entry. Then a Founder can publish a Tool Page entry with the `debt-snowball` tool.
+
 ## Change the content model
 
-Add a file to `contentful/migrations/`. Give it the next free number, for example `013-add-field.cjs`. Then run it once:
+Add a file to `contentful/migrations/`. Give it the next free number, for example `014-add-field.cjs`. Then run it once:
 
 ```bash
-npm run contentful:migrate -- contentful/migrations/012-add-field.cjs
+npm run contentful:migrate -- contentful/migrations/014-add-field.cjs
 ```
 
 Contentful does not record which migrations ran. Run each file once only.
