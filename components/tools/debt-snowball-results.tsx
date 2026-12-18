@@ -4,6 +4,7 @@ import type { SnowballPlan } from "@/lib/debt-snowball";
 import { highestRateFirstLine, minimumsOnlyLines, payoffLines } from "@/lib/debt-snowball-results";
 import { fillText } from "@/lib/fill-text";
 import type { DebtSnowballCopy } from "@/lib/tool-pages";
+import { DebtSnowballCharts } from "./debt-snowball-charts";
 import { SecondaryCta, type SecondaryCtaProps } from "./secondary-cta";
 
 type Labels = DebtSnowballCopy["labels"];
@@ -15,6 +16,8 @@ export type SnowballResult = {
   names: ReadonlyMap<string, string>;
   // The names of the debts that the plan leaves out, because they miss a usable number.
   leftOut: string[];
+  // The total of the balances today. The balance chart starts here.
+  startBalance: number;
 };
 
 const nameList = new Intl.ListFormat("en-US");
@@ -94,6 +97,8 @@ export function DebtSnowballResults({
           ))}
         </ol>
       </div>
+
+      <DebtSnowballCharts plan={plan} names={names} startBalance={result.startBalance} labels={labels} />
 
       <div className="grid gap-3">
         <p>{minimumsOnlyLines(plan, month, results.minimumsOnly).join(" ")}</p>
