@@ -1,5 +1,5 @@
 import { MAXIMUM_MONTHS } from "./debt-payoff";
-import { readMonthlyAmount } from "./debt-payoff-form";
+import { readMonthlyAmount } from "./debt-form";
 import {
   changeInEffect,
   covers,

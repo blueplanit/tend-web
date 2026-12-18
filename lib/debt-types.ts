@@ -1,8 +1,7 @@
 import type { InterestType } from "./debt-payoff";
 
-// The types of debt in the "Type of debt" menu of the debt snowball calculator, in menu order.
+// The types of debt in the "Type of debt" menu of each calculator, in menu order.
 // The reader picks the type that they know. The type sets the interest type of the plan.
-// The debt payoff calculator has no types of debt. Its reader picks the interest type.
 export const DEBT_TYPES = [
   "creditCard",
   "storeCard",
@@ -14,7 +13,7 @@ export const DEBT_TYPES = [
 ] as const;
 export type DebtType = (typeof DEBT_TYPES)[number];
 
-// A new debt in the form compounds daily (components/tools/debt-payoff-form.tsx). So does this type.
+// A new debt in the form compounds daily (components/tools/debt-form.tsx). So does this type.
 export const DEFAULT_DEBT_TYPE: DebtType = "creditCard";
 
 // Sources: CFPB (car loans, mortgages), studentaid.gov (federal student loans). The CFPB has no
