@@ -23,6 +23,7 @@ const nameList = new Intl.ListFormat("en-US");
 // and with the highest rate first. Nothing here recommends an order.
 export function DebtSnowballResults({
   result,
+  adjustedMonths,
   waiting,
   isExample,
   month,
@@ -31,6 +32,8 @@ export function DebtSnowballResults({
 }: {
   // Null until one debt and the monthly amount are usable.
   result: SnowballResult | null;
+  // What the reader's plan changes do, before the comparisons. Empty with no plan change.
+  adjustedMonths?: React.ReactNode;
   // Takes the place of the results until then.
   waiting: { heading: string; body: string };
   // The results are the example's, not the reader's.
@@ -96,6 +99,7 @@ export function DebtSnowballResults({
       </div>
 
       <div className="grid gap-3">
+        {adjustedMonths}
         <p>{minimumsOnlyLines(plan, month, results.minimumsOnly).join(" ")}</p>
         <p>
           {highestRateFirstLine(plan, highestRateFirst)}{" "}

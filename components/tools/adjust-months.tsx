@@ -1,0 +1,591 @@
+"use client";
+
+import { useEffect, useId, useRef, useState } from "react";
+import {
+  adjustedMonthsLines,
+  adjustedMonthsNotes,
+  changeChipText,
+  minimumsInMonth,
+  stripMonthLabel,
+  stripMonths,
+  stripPayment,
+  type StripMonth,
+} from "@/lib/adjust-months";
+import { formatMonthAfter, shortMonthAfter } from "@/lib/dates";
+import { MAXIMUM_MONTHS, type PayoffDebt } from "@/lib/debt-payoff";
+import { formatMonths } from "@/lib/debt-payoff-results";
+import { readMonthlyAmount } from "@/lib/debt-payoff-form";
+import type { PlanChange, SnowballPlan } from "@/lib/debt-snowball";
+import { summaryLine } from "@/lib/debt-snowball-results";
+import { fillText } from "@/lib/fill-text";
+import { shortDollars } from "@/lib/money";
+import {
+  changesInMonth,
+  draftsFromExample,
+  dropUnfinished,
+  isFull,
+  removeChange,
+  setMonthExtra,
+  setMonthRule,
+  toPlanChanges,
+  updateChange,
+  type DraftChange,
+  type MonthRuleChoice,
+} from "@/lib/plan-changes";
+import type { DebtSnowballCopy } from "@/lib/tool-pages";
+import { FieldError, labelClass, NumberInput } from "./number-field";
+
+// The optional "Adjust specific months" section of the debt snowball calculator. The reader
+// taps a calendar month in a strip. A sheet then sets that month: the usual plan, minimums only
+// or a different amount, for a number of months, and a one-time extra. Each plan change shows
+// as a chip, also while the section is collapsed, because it changes the results.
+// The plan changes stay in the browser tab, as the rest of the reader's numbers do.
+
+type Labels = DebtSnowballCopy["labels"];
+type AdjustLabels = Labels["adjustMonths"];
+type SetDrafts = (update: (drafts: DraftChange[]) => DraftChange[]) => void;
+
+// The plan changes of the example and of the reader's own plan. The page shows one of them.
+// The first time that the reader opens the form, the example's changes go to the reader's plan:
+// the months are about the reader's year, not about the example's debts.
+export function usePlanChanges(example: DebtSnowballCopy["example"]["changes"], showsExample: boolean) {
+  const [exampleDrafts, setExampleDrafts] = useState(() => draftsFromExample(example));
+  const [ownDrafts, setOwnDrafts] = useState<DraftChange[]>([]);
+  const lastId = useRef(0);
+
+  function newId() {
+    lastId.current += 1;
+    return `change-${lastId.current}`;
+  }
+
+  return {
+    drafts: showsExample ? exampleDrafts : ownDrafts,
+    setDrafts: (showsExample ? setExampleDrafts : setOwnDrafts) as SetDrafts,
+    newId,
+    // Call it when the reader opens the form for the first time.
+    copyExampleToOwn() {
+      setOwnDrafts(exampleDrafts.map((draft) => ({ ...draft, id: newId() })));
+    },
+  };
+}
+
+const RULE_COLORS: Record<StripMonth["rule"], string> = {
+  plan: "bg-leaf",
+  minimumsOnly: "bg-apricot",
+  differentAmount: "bg-sky ring-1 ring-ink/30 ring-inset",
+};
+
+const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf";
+
+export function AdjustMonths({
+  plan,
+  debts,
+  names,
+  monthlyAmount,
+  month,
+  drafts,
+  setDrafts,
+  newId,
+  onEdit,
+  labels,
+}: {
+  plan: SnowballPlan;
+  debts: readonly PayoffDebt[];
+  names: ReadonlyMap<string, string>;
+  monthlyAmount: number;
+  // The month that the plan starts from, as YYYY-MM.
+  month: string;
+  drafts: DraftChange[];
+  setDrafts: SetDrafts;
+  newId: () => string;
+  // Runs on each change that the reader makes to the plan changes.
+  onEdit: () => void;
+  labels: Labels;
+}) {
+  const text = labels.adjustMonths;
+  const edit: SetDrafts = (update) => {
+    onEdit();
+    setDrafts(update);
+  };
+  const [isOpen, setIsOpen] = useState(false);
+  const [sheetMonth, setSheetMonth] = useState<number | null>(null);
+  const headingId = useId();
+  const panelId = useId();
+  const changes = toPlanChanges(drafts);
+
+  return (
+    <section aria-labelledby={headingId} className="rounded-[2rem] bg-white p-5 sm:p-6">
+      <h2 className="font-display text-xl font-semibold">
+        <button
+          type="button"
+          id={headingId}
+          aria-expanded={isOpen}
+          aria-controls={panelId}
+          onClick={() => setIsOpen(!isOpen)}
+          className={`-m-2 flex min-h-11 w-[calc(100%+1rem)] cursor-pointer items-center justify-between gap-3 rounded-2xl p-2 text-left ${focusRing}`}
+        >
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            {text.heading}
+            <span className="rounded-full bg-mist px-2.5 py-0.5 font-sans text-xs font-bold text-muted">
+              {text.optional}
+            </span>
+          </span>
+          <span
+            aria-hidden="true"
+            className={`grid size-8 shrink-0 place-items-center rounded-full bg-mist font-sans text-2xl leading-none text-leaf transition-transform ${isOpen ? "rotate-45" : ""}`}
+          >
+            +
+          </span>
+        </button>
+      </h2>
+      <p className="mt-1 text-sm text-muted">{text.body}</p>
+
+      <div id={panelId} hidden={!isOpen}>
+        {isOpen && (
+          <>
+            <p className="mt-4 text-sm font-bold">{text.hint}</p>
+            <MonthStrip
+              strip={stripMonths(plan, changes)}
+              month={month}
+              names={names}
+              labels={text}
+              onOpen={setSheetMonth}
+            />
+            <p className="mt-1 flex items-center gap-2 text-sm text-muted">
+              <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-ink" />
+              {text.paidOffKey}
+            </p>
+          </>
+        )}
+      </div>
+
+      {changes.length > 0 && (
+        <ul aria-label={text.heading} className="mt-4 flex flex-wrap gap-2">
+          {changes.map((change) => {
+            const chip = changeChipText(change, month, text);
+            return (
+              <li key={change.id} className="flex max-w-full items-center rounded-full bg-warm text-sm font-bold">
+                <button
+                  type="button"
+                  onClick={() => setSheetMonth(change.startMonth)}
+                  className={`min-h-11 min-w-0 cursor-pointer rounded-full py-1 pr-1 pl-4 text-left ${focusRing}`}
+                >
+                  {chip}
+                </button>
+                <button
+                  type="button"
+                  aria-label={fillText(text.chips.remove, { change: chip })}
+                  onClick={() => edit((current) => removeChange(current, change.id))}
+                  className={`grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-xl leading-none hover:bg-white ${focusRing}`}
+                >
+                  <span aria-hidden="true">×</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {isFull(drafts) && <p className="mt-3 text-sm">{text.limit}</p>}
+
+      {sheetMonth !== null && (
+        <MonthSheet
+          planMonth={sheetMonth}
+          plan={plan}
+          debts={debts}
+          monthlyAmount={monthlyAmount}
+          month={month}
+          drafts={drafts}
+          setDrafts={edit}
+          newId={newId}
+          labels={labels}
+          onClose={() => {
+            // A change with no usable amount changes nothing, so it goes when the sheet closes.
+            setDrafts(dropUnfinished);
+            setSheetMonth(null);
+          }}
+        />
+      )}
+    </section>
+  );
+}
+
+// The strip of calendar months. It scrolls sideways. It is one stop for the Tab key: the arrow
+// keys, Home and End move between the months.
+function MonthStrip({
+  strip,
+  month,
+  names,
+  labels,
+  onOpen,
+}: {
+  strip: StripMonth[];
+  month: string;
+  names: ReadonlyMap<string, string>;
+  labels: AdjustLabels;
+  onOpen: (month: number) => void;
+}) {
+  const [current, setCurrent] = useState(1);
+  const list = useRef<HTMLOListElement>(null);
+  const tabStop = Math.min(current, strip.length);
+  // The bars share one scale. A one-time extra can make a month much higher, so its bar stops
+  // at the top.
+  const highest = Math.max(1, ...strip.map(({ total, hasExtra }) => (hasExtra ? 0 : total)));
+
+  function moveTo(target: number) {
+    const next = Math.min(Math.max(1, target), strip.length);
+    setCurrent(next);
+    list.current?.querySelectorAll("button")[next - 1]?.focus();
+  }
+
+  function onKeyDown(event: React.KeyboardEvent, planMonth: number) {
+    const moves: Record<string, number> = {
+      ArrowLeft: planMonth - 1,
+      ArrowRight: planMonth + 1,
+      Home: 1,
+      End: strip.length,
+    };
+    if (!(event.key in moves)) return;
+    event.preventDefault();
+    moveTo(moves[event.key]);
+  }
+
+  return (
+    <div className="-mx-5 mt-2 overflow-x-auto px-5 pt-1 pb-2 sm:-mx-6 sm:px-6">
+      <ol ref={list} aria-label={labels.months} className="flex gap-1.5">
+        {strip.map((item) => {
+          const short = shortMonthAfter(month, item.month);
+          const isChanged = item.rule !== "plan" || item.hasExtra;
+          const tags = [item.rule !== "plan" && labels.tags[item.rule], item.hasExtra && labels.tags.oneTimeExtra];
+          return (
+            <li key={item.month} className="flex">
+              <button
+                type="button"
+                tabIndex={item.month === tabStop ? 0 : -1}
+                aria-label={stripMonthLabel(item, month, names, labels)}
+                onClick={() => onOpen(item.month)}
+                onKeyDown={(event) => onKeyDown(event, item.month)}
+                onFocus={() => setCurrent(item.month)}
+                className={`flex w-16 cursor-pointer flex-col items-center gap-1 rounded-2xl px-1 pt-2 pb-2 text-xs hover:bg-mist ${focusRing} ${isChanged ? "bg-warm hover:bg-belly" : ""}`}
+              >
+                <span aria-hidden="true" className="flex h-2.5 gap-0.5">
+                  {item.paidOff.map((id) => (
+                    <span key={id} className="size-2.5 rounded-full bg-ink" />
+                  ))}
+                </span>
+                <span aria-hidden="true" className="h-4 tabular-nums">
+                  {item.isAfterPlan ? "" : stripPayment(item.total)}
+                </span>
+                <span aria-hidden="true" className="flex h-16 items-end">
+                  <span
+                    className={`block w-7 rounded-md ${item.hasExtra && item.rule === "plan" ? "bg-sprout" : RULE_COLORS[item.rule]}`}
+                    style={{
+                      height: `${Math.max(3, Math.min(1, item.total / highest) * 64)}px`,
+                      opacity: item.isAfterPlan ? 0.2 : 1,
+                    }}
+                  />
+                </span>
+                <span aria-hidden="true" className="flex min-h-7 flex-col text-[10px] leading-tight font-bold text-ink">
+                  {tags.filter(Boolean).map((tag) => (
+                    <span key={String(tag)}>{tag}</span>
+                  ))}
+                </span>
+                <span aria-hidden="true" className="font-bold">
+                  {short.month}
+                </span>
+                <span aria-hidden="true" className="text-[10px] text-muted">
+                  {short.year}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+// One month of the plan. A bottom sheet on a phone, a card in the middle on a wider screen.
+// The native dialog keeps the focus inside, closes with Escape and gives the focus back.
+function MonthSheet({
+  planMonth,
+  plan,
+  debts,
+  monthlyAmount,
+  month,
+  drafts,
+  setDrafts,
+  newId,
+  labels,
+  onClose,
+}: {
+  planMonth: number;
+  plan: SnowballPlan;
+  debts: readonly PayoffDebt[];
+  monthlyAmount: number;
+  month: string;
+  drafts: DraftChange[];
+  setDrafts: SetDrafts;
+  newId: () => string;
+  labels: Labels;
+  onClose: () => void;
+}) {
+  const text = labels.adjustMonths;
+  const sheet = text.sheet;
+  const dialog = useRef<HTMLDialogElement>(null);
+  const headingId = useId();
+  const choiceName = useId();
+  const amountId = useId();
+  const extraId = useId();
+  const lengthId = useId();
+  const [visited, setVisited] = useState({ amount: false, extra: false });
+  const { rule, extra } = changesInMonth(drafts, planMonth);
+  const isListFull = isFull(drafts);
+  const calendarMonth = formatMonthAfter(month, planMonth);
+
+  useEffect(() => {
+    const element = dialog.current;
+    if (!element) return;
+    element.showModal();
+    // The choice of the month takes the focus, so the arrow keys pick a rule at once.
+    element.querySelector<HTMLInputElement>("input[type=radio]:checked")?.focus();
+  }, []);
+
+  const choices: { choice: MonthRuleChoice; note: string }[] = [
+    { choice: "plan", note: fillText(sheet.planNote, { amount: shortDollars.format(monthlyAmount) }) },
+    {
+      choice: "minimumsOnly",
+      note: fillText(sheet.minimumsOnlyNote, {
+        amount: shortDollars.format(minimumsInMonth(plan, debts, planMonth)),
+      }),
+    },
+    { choice: "differentAmount", note: sheet.differentAmountNote },
+  ];
+  const current: MonthRuleChoice = rule ? (rule.type as MonthRuleChoice) : "plan";
+
+  // The notes on this month's change only.
+  const lastRuleMonth = rule ? rule.startMonth + rule.length - 1 : 0;
+  const notes = adjustedMonthsNotes(
+    {
+      raisedMonths: plan.raisedMonths.filter((raised) => raised >= planMonth && raised <= lastRuleMonth),
+      noEffectChangeIds: plan.noEffectChangeIds,
+    },
+    toPlanChanges([rule, extra].filter((draft) => draft !== undefined)),
+    month,
+    text,
+  );
+  const { date, detail } = summaryLine(plan, month, labels.summary);
+
+  const amountError = (value: string, isVisited: boolean) => {
+    const amount = readMonthlyAmount(value);
+    return amount === "invalid" || (amount === "incomplete" && isVisited) ? sheet.invalidAmount : undefined;
+  };
+  const ruleAmountError = rule?.type === "differentAmount" ? amountError(rule.amountText, visited.amount) : undefined;
+  const extraError = extra ? amountError(extra.amountText, visited.extra) : undefined;
+
+  return (
+    <dialog
+      ref={dialog}
+      aria-labelledby={headingId}
+      onClose={onClose}
+      // A press on the dim area around the sheet closes it.
+      onClick={(event) => {
+        if (event.target === dialog.current) dialog.current.close();
+      }}
+      className="mx-auto mt-auto mb-0 max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-[2rem] bg-white p-0 text-ink shadow-2xl backdrop:bg-ink/40 sm:my-auto sm:max-w-md sm:rounded-[2rem]"
+    >
+      <div className="p-5 sm:p-6">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id={headingId} className="font-display text-2xl font-semibold">
+            {calendarMonth}
+          </h2>
+          <button
+            type="button"
+            aria-label={sheet.close}
+            onClick={() => dialog.current?.close()}
+            className={`-mr-2 grid size-11 cursor-pointer place-items-center rounded-full text-2xl text-muted hover:bg-mist ${focusRing}`}
+          >
+            <span aria-hidden="true">×</span>
+          </button>
+        </div>
+
+        <fieldset className="mt-3">
+          <legend className="sr-only">{sheet.choice}</legend>
+          <div className="grid gap-2">
+            {choices.map(({ choice, note }) => {
+              // A full list adds no new change. The reader can still go back to the usual plan.
+              const isDisabled = isListFull && !rule && choice !== "plan";
+              return (
+                <label
+                  key={choice}
+                  className="flex cursor-pointer items-start gap-3 rounded-2xl border-2 border-transparent bg-mist p-3 has-checked:border-leaf has-checked:bg-white has-disabled:cursor-not-allowed has-disabled:opacity-60 has-focus-visible:outline-2 has-focus-visible:outline-leaf"
+                >
+                  <input
+                    type="radio"
+                    name={choiceName}
+                    checked={current === choice}
+                    disabled={isDisabled}
+                    onChange={() => setDrafts((list) => setMonthRule(list, planMonth, choice, newId()))}
+                    className="mt-0.5 size-5 shrink-0 accent-leaf"
+                  />
+                  <span>
+                    <span className="block font-bold">{text.rules[choice]}</span>
+                    <span className="block text-sm text-muted">{note}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+
+        {rule && (
+          <div className="mt-3 flex flex-wrap items-start gap-x-4 gap-y-3">
+            {rule.type === "differentAmount" && (
+              <div className="w-36">
+                <label htmlFor={amountId} className={labelClass}>
+                  {sheet.amount}
+                </label>
+                <div className="mt-1">
+                  <NumberInput
+                    id={amountId}
+                    unit="$"
+                    value={rule.amountText}
+                    hasError={Boolean(ruleAmountError)}
+                    describedBy={`${amountId}-error`}
+                    onChange={(amountText) => setDrafts((list) => updateChange(list, rule.id, { amountText }))}
+                    onLeave={() => setVisited((current) => ({ ...current, amount: true }))}
+                  />
+                </div>
+                <FieldError id={`${amountId}-error`} message={ruleAmountError} />
+              </div>
+            )}
+            <div>
+              <span id={lengthId} className={labelClass}>
+                {sheet.length}
+              </span>
+              <MonthStepper
+                labelledBy={lengthId}
+                value={rule.length}
+                max={MAXIMUM_MONTHS - rule.startMonth + 1}
+                labels={sheet}
+                onChange={(length) => setDrafts((list) => updateChange(list, rule.id, { length }))}
+              />
+            </div>
+          </div>
+        )}
+
+        <div className="mt-4 border-t border-ink/10 pt-4">
+          <label htmlFor={extraId} className="block font-bold">
+            {text.rules.oneTimeExtra}
+          </label>
+          <p id={`${extraId}-note`} className="text-sm text-muted">
+            {sheet.extraNote}
+          </p>
+          <div className="mt-2 w-40">
+            <NumberInput
+              id={extraId}
+              unit="$"
+              value={extra?.amountText ?? ""}
+              hasError={Boolean(extraError)}
+              describedBy={`${extraId}-note ${extraId}-error`}
+              onChange={(amountText) => setDrafts((list) => setMonthExtra(list, planMonth, amountText, newId()))}
+              onLeave={() => setVisited((current) => ({ ...current, extra: true }))}
+            />
+          </div>
+          <FieldError id={`${extraId}-error`} message={extraError} />
+        </div>
+
+        {isListFull && (!rule || !extra) && <p className="mt-3 text-sm">{text.limit}</p>}
+
+        {/* The plan with this month as it is now. A screen reader announces each change. */}
+        <div role="status" className="mt-4 grid gap-2 rounded-2xl bg-garden px-4 py-3 text-sm">
+          <p className="font-bold">
+            {date}
+            {detail && <span className="font-normal"> · {detail}</span>}
+          </p>
+          {notes.map((note) => (
+            <p key={note}>{note}</p>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => dialog.current?.close()}
+          className={`mt-4 min-h-12 w-full cursor-pointer rounded-full bg-leaf px-6 py-3 font-bold text-white transition-colors hover:bg-leaf-dark ${focusRing}`}
+        >
+          {sheet.done}
+        </button>
+      </div>
+    </dialog>
+  );
+}
+
+// The number of months of a change: a button for one month less and one for one month more.
+function MonthStepper({
+  labelledBy,
+  value,
+  max,
+  labels,
+  onChange,
+}: {
+  labelledBy: string;
+  value: number;
+  max: number;
+  labels: AdjustLabels["sheet"];
+  onChange: (value: number) => void;
+}) {
+  const button = `grid h-full w-11 cursor-pointer place-items-center text-xl text-leaf disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`;
+  return (
+    <div role="group" aria-labelledby={labelledBy} className="mt-1 flex h-12 items-center rounded-xl border border-ink/55">
+      <button
+        type="button"
+        aria-label={labels.fewerMonths}
+        disabled={value <= 1}
+        onClick={() => onChange(value - 1)}
+        className={`${button} rounded-l-xl`}
+      >
+        <span aria-hidden="true">−</span>
+      </button>
+      <span aria-live="polite" className="min-w-24 text-center tabular-nums">
+        {formatMonths(value)}
+      </span>
+      <button
+        type="button"
+        aria-label={labels.moreMonths}
+        disabled={value >= max}
+        onClick={() => onChange(value + 1)}
+        className={`${button} rounded-r-xl`}
+      >
+        <span aria-hidden="true">+</span>
+      </button>
+    </div>
+  );
+}
+
+// What the adjusted months do, in the results: the notes, then the payoff date and the
+// interest compared with the plan without them.
+export function AdjustedMonthsResult({
+  plan,
+  changes,
+  month,
+  labels,
+}: {
+  plan: SnowballPlan;
+  changes: readonly PlanChange[];
+  month: string;
+  labels: AdjustLabels;
+}) {
+  const notes = adjustedMonthsNotes(plan, changes, month, labels);
+  return (
+    <div className="grid gap-2">
+      <p>{adjustedMonthsLines(plan, month, labels).join(" ")}</p>
+      {/* Always on the page, so a screen reader announces a note when it appears. */}
+      <div aria-live="polite" className="grid gap-2 text-sm">
+        {notes.map((note) => (
+          <p key={note} className="rounded-2xl bg-white/70 px-3 py-2">
+            {note}
+          </p>
+        ))}
+      </div>
+    </div>
+  );
+}

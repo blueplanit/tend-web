@@ -80,18 +80,26 @@ describe("the debt snowball calculator Tool Page", () => {
 
     // The example debts, as text.
     expect(text).toContain(DEBT_SNOWBALL_COPY.example.label);
-    // The Brief's test T1: Card A in month 5, Card B in month 15, Card C in month 25. Month 1 is
-    // January 2027.
-    expect(text).toContain("Example Debt-free in January 2029");
-    expect(text).toContain("25 months · $2,081.66 interest");
+    // The example's plan changes: minimums only in months 3 and 4, and $1,000 extra in month 6.
+    // Month 1 is January 2027. They show as chips.
+    expect(text).toContain("Adjust specific months");
+    expect(text).toContain("March 2027 to April 2027: minimums only");
+    expect(text).toContain("June 2027: $1,000 extra");
+    expect(text).toContain("Example Debt-free in November 2028");
+    expect(text).toContain("23 months · $1,906.60 interest");
     expect(text).toContain("The example plan These results are estimates. Your real numbers can differ.");
-    expect(text).toContain("Card A paid off: month 5 May 2027");
-    expect(text).toContain("Card B paid off: month 15 March 2028");
-    expect(text).toContain("Card C paid off: month 25 January 2029");
+    expect(text).toContain("Card A paid off: month 6 June 2027");
+    expect(text).toContain("Card B paid off: month 13 January 2028");
+    expect(text).toContain("Card C paid off: month 23 November 2028");
+    // Without the changes, the plan is the Brief's test T1: 25 months and $2,081.66 interest.
+    expect(text).toContain(
+      "With your adjusted months, the payoff date is November 2028, with $1,906.60 in total interest. " +
+        "That is 2 months sooner than the plan without them, and $175.06 less in interest.",
+    );
     // The Brief's test T2: minimums only, paid off in month 50.
     expect(text).toContain(
       "Paying only the minimums, the payoff date is February 2031, with $4,249.61 in total interest. " +
-        "That is 25 months later than the snowball, and $2,167.95 more in interest.",
+        "That is 27 months later than the snowball, and $2,343.01 more in interest.",
     );
     // The smallest balance has the highest rate, so the two orders are the same.
     expect(text).toContain("Paying the highest rate first gives the same order for these debts. Compare both orders");

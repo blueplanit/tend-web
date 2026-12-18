@@ -5,7 +5,9 @@ import type { PayoffDebt } from "@/lib/debt-payoff";
 import { readDebts, readMonthlyAmount } from "@/lib/debt-payoff-form";
 import { planSnowball, type SnowballPlan } from "@/lib/debt-snowball";
 import { summaryLine } from "@/lib/debt-snowball-results";
+import { toPlanChanges } from "@/lib/plan-changes";
 import type { DebtSnowballCopy } from "@/lib/tool-pages";
+import { AdjustedMonthsResult, AdjustMonths, usePlanChanges } from "./adjust-months";
 import { DebtPayoffExample } from "./debt-payoff-example";
 import {
   BLANK_FORM,
@@ -66,10 +68,12 @@ export function DebtSnowballCalculator({
   const month = useMonth(serverMonth);
   // The first change to an input counts as one use.
   const countUse = useCountUse("debt-snowball");
+  const planChanges = usePlanChanges(example.changes, showsExample);
 
   // The monthly amount takes the focus. It is the first field of the form.
   function openForm() {
     setShowsExample(false);
+    if (!hasOpenedForm) planChanges.copyExampleToOwn();
     setHasOpenedForm(true);
     setForm((current) => ({
       ...current,
@@ -97,10 +101,12 @@ export function DebtSnowballCalculator({
   const { debts: ownDebts, debtErrors } = readDebts(form.rows);
   const debts = showsExample ? exampleDebts(example) : ownDebts;
 
+  const changes = toPlanChanges(planChanges.drafts);
+
   let result: SnowballResult | null = null;
   if (typeof amount === "number" && debts.length > 0) {
     result = {
-      plan: planSnowball(debts, amount),
+      plan: planSnowball(debts, amount, changes),
       names: showsExample ? exampleNames(example) : debtNames(form, fields),
       leftOut: showsExample ? [] : settledNames(form, fields, debtErrors),
     };
@@ -151,8 +157,29 @@ export function DebtSnowballCalculator({
         </div>
       </div>
 
+      {result && typeof amount === "number" && (
+        <AdjustMonths
+          plan={result.plan}
+          debts={debts}
+          names={result.names}
+          monthlyAmount={amount}
+          month={month}
+          drafts={planChanges.drafts}
+          setDrafts={planChanges.setDrafts}
+          newId={planChanges.newId}
+          onEdit={countUse}
+          labels={labels}
+        />
+      )}
+
       <DebtSnowballResults
         result={result}
+        adjustedMonths={
+          result &&
+          changes.length > 0 && (
+            <AdjustedMonthsResult plan={result.plan} changes={changes} month={month} labels={labels.adjustMonths} />
+          )
+        }
         waiting={
           // With a debt, only the monthly amount is missing.
           debts.length > 0 ? { ...messages.incomplete, body: messages.invalidMonthlyAmount } : messages.incomplete
