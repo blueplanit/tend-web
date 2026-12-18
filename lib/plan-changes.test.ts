@@ -256,7 +256,7 @@ describe("the sheet of a chip", () => {
     const emptied = setSheetExtra(drafts, chip("second-extra"), "", "new");
 
     expect(emptied[3]).toEqual(extra(6, "", "second-extra"));
-    expect(dropUnfinished(emptied)).toEqual(drafts.slice(0, 3));
+    expect(dropUnfinished(emptied, drafts)).toEqual(drafts.slice(0, 3));
   });
 
   it("sets the type and the number of months of its own change", () => {
@@ -370,6 +370,25 @@ describe("closing a sheet", () => {
     expect(dropUnfinished(retyped, opened)).toEqual([different(3, "a", 2, "700"), opened[1]]);
   });
 
+  it("keeps every month of a change when the reader clears its amount in a later month", () => {
+    // A $300 change for months 3 to 8. The first key press in month 5 splits it there.
+    const longer = [different(3, "a", 6, "300")];
+    const cleared = setSheetAmount(longer, { month: 5 }, "", "new");
+    // A $400 change for months 2 to 5, cleared in month 4.
+    const shorter = [different(2, "a", 4, "400"), extra(6, "50", "b")];
+    const clearedInMonth4 = setSheetAmount(shorter, { month: 4 }, "", "new");
+
+    expect(dropUnfinished(cleared, longer)).toEqual(longer);
+    expect(dropUnfinished(clearedInMonth4, shorter)).toEqual(shorter);
+  });
+
+  it("keeps the split when the reader types a new amount in a later month", () => {
+    const longer = [different(3, "a", 6, "300")];
+    const changed = setSheetAmount(setSheetAmount(longer, { month: 5 }, "", "new"), { month: 5 }, "350", "x");
+
+    expect(dropUnfinished(changed, longer)).toEqual([different(3, "a", 2, "300"), different(5, "new", 4, "350")]);
+  });
+
   it("still removes a new change with no amount, and an emptied one-time extra", () => {
     const added = setMonthRule(opened, 5, "differentAmount", "new");
     const emptied = setSheetExtra(opened, { month: 6, changeId: "b" }, "", "x");
@@ -383,7 +402,9 @@ describe("dropUnfinished", () => {
   it("removes the changes with no usable amount, such as a different amount that the reader left empty", () => {
     const empty: DraftChange = { id: "b", type: "differentAmount", startMonth: 4, length: 1, amountText: "" };
 
-    expect(dropUnfinished([tight(3, "a"), empty, extra(6, "abc", "c"), extra(7, "50", "d")])).toEqual([
+    const opened = [tight(3, "a"), extra(7, "50", "d")];
+
+    expect(dropUnfinished([tight(3, "a"), empty, extra(6, "abc", "c"), extra(7, "50", "d")], opened)).toEqual([
       tight(3, "a"),
       extra(7, "50", "d"),
     ]);

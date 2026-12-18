@@ -296,16 +296,19 @@ export function setSheetExtra(
   return updateChange(drafts, extra.id, { amountText });
 }
 
-// Removes the changes with no usable amount, when the reader closes a sheet. `opened` holds the
-// changes as they were when the sheet opened. A change that sets the total and was usable then
-// goes back to how it was, such as a change whose new type has no amount yet. So the reader
-// loses no months.
-export function dropUnfinished(drafts: readonly DraftChange[], opened: readonly DraftChange[] = []): DraftChange[] {
+// Finishes the edits of a sheet when the reader closes it. `opened` holds the changes as they
+// were when the sheet opened.
+// - A change that sets the total with no usable amount is an unfinished edit, such as a new type
+//   with no amount yet, or an amount cleared after a split. Then each change that sets the total
+//   goes back to how it was in `opened`. So the reader loses no months.
+// - A one-time extra with no usable amount goes. The other one-time extras keep their edits.
+export function dropUnfinished(drafts: readonly DraftChange[], opened: readonly DraftChange[]): DraftChange[] {
   const usable = new Set(toPlanChanges(drafts).map(({ id }) => id));
-  const before = new Map(toPlanChanges(opened).map(({ id }) => [id, opened.find((draft) => draft.id === id)!]));
-  return drafts.flatMap((draft) => {
-    if (usable.has(draft.id)) return [draft];
-    const original = before.get(draft.id);
-    return original && setsTotal(original) ? [original] : [];
-  });
+  const isUnfinished = drafts.some((draft) => setsTotal(draft) && !usable.has(draft.id));
+  if (!isUnfinished) return drafts.filter(({ id }) => usable.has(id));
+  const extras = drafts.filter((draft) => !setsTotal(draft) && usable.has(draft.id));
+  return [
+    ...opened.flatMap((draft) => (setsTotal(draft) ? [draft] : extras.filter(({ id }) => id === draft.id))),
+    ...extras.filter(({ id }) => !opened.some((draft) => draft.id === id)),
+  ];
 }

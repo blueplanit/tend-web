@@ -116,11 +116,11 @@ export function AdjustMonths({
   };
   const [isOpen, setIsOpen] = useState(false);
   const [sheet, setSheet] = useState<SheetTarget | null>(null);
-  // The plan changes as they were when the sheet opened. Closing the sheet keeps them for a
-  // change that the reader left unfinished.
-  const openedWith = useRef<DraftChange[]>([]);
+  // The plan changes as they were when the sheet opened. Closing the sheet with an unfinished
+  // edit gives them back (dropUnfinished).
+  const opened = useRef<DraftChange[]>([]);
   const openSheet = (target: SheetTarget) => {
-    openedWith.current = drafts;
+    opened.current = drafts;
     setSheet(target);
   };
   const headingId = useId();
@@ -213,10 +213,8 @@ export function AdjustMonths({
           newId={newId}
           labels={labels}
           onClose={() => {
-            // A change with no usable amount changes nothing, so it goes when the sheet closes,
-            // or goes back to how it was when the sheet opened.
-            const opened = openedWith.current;
-            setDrafts((current) => dropUnfinished(current, opened));
+            // An unfinished edit gives back the plan changes as they were when the sheet opened.
+            setDrafts((current) => dropUnfinished(current, opened.current));
             setSheet(null);
           }}
         />
