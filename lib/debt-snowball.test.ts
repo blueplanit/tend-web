@@ -205,6 +205,30 @@ describe("a one-time extra", () => {
   });
 });
 
+describe("a one-time extra on a monthly amount below the minimums", () => {
+  // At 0%, so each month is easy to check by hand.
+  const single = [debt("A", 5000, 0, 200)];
+
+  it("adds on top of the minimums that the plan pays", () => {
+    const plan = planSnowball(single, 100, [oneTimeExtra(1, 50)]);
+
+    expect(plan.schedule[0]).toMatchObject({ total: 250, extra: 50 });
+    expect(plan.schedule[1].total).toBe(200);
+  });
+
+  it("adds on top of a different amount that the plan raises to the minimums", () => {
+    const plan = planSnowball(single, 500, [differentAmount(1, 1, 100), oneTimeExtra(1, 50)]);
+
+    expect(plan.schedule[0]).toMatchObject({ isRaised: true, total: 250, extra: 50 });
+  });
+
+  it("adds on top of a month of minimums only", () => {
+    const plan = planSnowball(single, 100, [minimumsOnly(1, 1), oneTimeExtra(1, 50)]);
+
+    expect(plan.schedule[0]).toMatchObject({ total: 250, extra: 50 });
+  });
+});
+
 describe("overlapping changes", () => {
   const zero = [debt("A", 5000, 0, 50)];
 

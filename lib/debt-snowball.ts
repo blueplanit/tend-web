@@ -168,7 +168,9 @@ function runPlan(order: readonly PayoffDebt[], totalOf: (month: number) => Month
       .map((debt) => Math.min(debt.minimumPayment, debt.balance))
       .reduce((total, payment) => total + payment, 0);
     const rule = totalOf(month);
-    let total = rule.rule === "plan" ? rule.amount : minimums;
+    // The base total is never below the minimums, as the plan pays them in any case. So a
+    // one-time extra always adds on top of what the plan pays.
+    let total = rule.rule === "plan" ? Math.max(rule.amount, minimums) : minimums;
     let isRaised = false;
     if (rule.rule === "differentAmount") {
       isRaised = minimums - rule.amount > minimums * BINARY_ERROR;
