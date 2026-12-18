@@ -159,6 +159,10 @@ export const DEBT_SNOWBALL_COPY: DebtSnowballCopy = {
       { name: "Card C", balance: 6000, apr: 18, minimumPayment: 180, interestType: "compounds-daily" },
     ],
     monthlyAmount: 500,
+    changes: [
+      { type: "minimumsOnly", startMonth: 3, length: 2 },
+      { type: "oneTimeExtra", startMonth: 6, amount: 1000 },
+    ],
   },
   labels: {
     fields: DEBT_PAYOFF_COPY.labels.fields,

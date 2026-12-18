@@ -179,6 +179,8 @@ describe("the debt snowball calculator copy", () => {
   const snowballResults = (results: Record<string, unknown>) =>
     snowballWith({ labels: { ...SNOWBALL.labels, results: { ...SNOWBALL.labels.results, ...results } } });
   const snowballDebts = (...debts: unknown[]) => snowballWith({ example: { ...SNOWBALL.example, debts } });
+  const [minimumsOnly, oneTimeExtra] = SNOWBALL.example.changes;
+  const snowballChanges = (...changes: unknown[]) => snowballWith({ example: { ...SNOWBALL.example, changes } });
 
   it("accepts an example of one debt and an example of ten debts", async () => {
     for (const debts of [[cardA], Array.from({ length: 10 }, (_, index) => ({ ...cardA, name: `Card ${index}` }))]) {
@@ -186,6 +188,16 @@ describe("the debt snowball calculator copy", () => {
       deliveryApiServes({ items: [pageEntry(fields)] }, { items: [pageEntry(fields)] });
 
       expect((await getToolPage("debt-snowball-calculator"))?.copy.example.debts).toHaveLength(debts.length);
+    }
+  });
+
+  it("accepts an example with no plan changes and an example with each type of plan change", async () => {
+    const differentAmount = { type: "differentAmount", startMonth: 10, length: 3, amount: 400 };
+    for (const changes of [[], [differentAmount, { ...minimumsOnly, startMonth: 600, length: 1 }]]) {
+      const fields = snowballWith({ example: { ...SNOWBALL.example, changes } });
+      deliveryApiServes({ items: [pageEntry(fields)] }, { items: [pageEntry(fields)] });
+
+      expect((await getToolPage("debt-snowball-calculator"))?.copy).toMatchObject({ example: { changes } });
     }
   });
 
@@ -198,6 +210,16 @@ describe("the debt snowball calculator copy", () => {
     ["an example of eleven debts", snowballDebts(...Array.from({ length: 11 }, () => cardA))],
     ["an example balance of 0", snowballDebts({ ...cardA, balance: 0 })],
     ["an example with no monthly amount", snowballWith({ example: { ...SNOWBALL.example, monthlyAmount: undefined } })],
+    ["an example with three plan changes", snowballChanges(minimumsOnly, minimumsOnly, minimumsOnly)],
+    ["a plan change that starts after month 600", snowballChanges({ ...minimumsOnly, startMonth: 601 })],
+    ["a plan change that starts in month 0", snowballChanges({ ...minimumsOnly, startMonth: 0 })],
+    ["a plan change of 0 months", snowballChanges({ ...minimumsOnly, length: 0 })],
+    ["a plan change in part of a month", snowballChanges({ ...minimumsOnly, startMonth: 2.5 })],
+    ["a one-time extra with no amount", snowballChanges({ type: "oneTimeExtra", startMonth: 6 })],
+    ["a one-time extra with a length", snowballChanges({ ...oneTimeExtra, length: 2 })],
+    ["a different amount of $0", snowballChanges({ type: "differentAmount", startMonth: 2, length: 1, amount: 0 })],
+    ["minimums only with an amount", snowballChanges({ ...minimumsOnly, amount: 100 })],
+    ["a plan change of an unknown type", snowballChanges({ ...minimumsOnly, type: "skip" })],
     ["a payoff line with no {month}", snowballResults({ paidOff: "{name} paid off" })],
     [
       "a minimums-only result with no {interest}",

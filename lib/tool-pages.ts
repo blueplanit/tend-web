@@ -12,7 +12,7 @@ import {
   type EntryLookup,
 } from "./contentful/delivery";
 import { contentfulDate, sitePathSchema, slugSchema } from "./contentful/fields";
-import { INTEREST_TYPES } from "./debt-payoff";
+import { INTEREST_TYPES, MAXIMUM_MONTHS } from "./debt-payoff";
 import { MAXIMUM_DEBTS } from "./debt-payoff-form";
 import { landingCopySchema } from "./landing-copy";
 import { pageMetadata, SITE_CARD_IMAGE } from "./metadata";
@@ -129,6 +129,20 @@ const exampleDebtSchema = z.strictObject({
   interestType: z.enum(INTEREST_TYPES),
 });
 
+// One plan change of the debt snowball calculator's example (lib/debt-snowball.ts), with no id.
+// Month 1 is the first month of the plan. A change cannot start after the last month of the maths.
+const exampleMonth = z.int().min(1).max(MAXIMUM_MONTHS);
+const exampleChangeSchema = z.discriminatedUnion("type", [
+  z.strictObject({ type: z.literal("minimumsOnly"), startMonth: exampleMonth, length: exampleMonth }),
+  z.strictObject({
+    type: z.literal("differentAmount"),
+    startMonth: exampleMonth,
+    length: exampleMonth,
+    amount: z.number().positive(),
+  }),
+  z.strictObject({ type: z.literal("oneTimeExtra"), startMonth: exampleMonth, amount: z.number().positive() }),
+]);
+
 // The copy of the debt payoff calculator.
 export const debtPayoffCopySchema = z.strictObject({
   ...sharedCopy,
@@ -204,6 +218,8 @@ export const debtSnowballCopySchema = z.strictObject({
     label: text,
     debts: z.array(exampleDebtSchema).min(1).max(MAXIMUM_DEBTS),
     monthlyAmount: z.number().positive(),
+    // Up to two plan changes, to show the reader what adjusted months do.
+    changes: z.array(exampleChangeSchema).max(2).default([]),
   }),
   labels: z.strictObject({
     fields: debtFieldsSchema,
