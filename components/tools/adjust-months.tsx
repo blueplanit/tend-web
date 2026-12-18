@@ -521,10 +521,9 @@ function MonthSheet({
           </div>
         )}
 
-        {/* A chip's sheet adds no change, so the limit does not apply. */}
-        {edits === "month" && isListFull && (disabled.size > 0 || !extra) && (
-          <p className="mt-3 text-sm">{text.limit}</p>
-        )}
+        {/* A chip's sheet adds no change. Only its usual plan can split changes beyond the limit. */}
+        {((edits === "month" && isListFull && (disabled.size > 0 || !extra)) ||
+          (edits === "rule" && disabled.size > 0)) && <p className="mt-3 text-sm">{text.limit}</p>}
 
         {/* The plan with this month as it is now. A screen reader announces each change. */}
         <div role="status" className="mt-4 grid gap-2 rounded-2xl bg-garden px-4 py-3 text-sm">

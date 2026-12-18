@@ -139,6 +139,13 @@ function withoutMonths(drafts: readonly DraftChange[], first: number, last: numb
   return inPrecedenceOrder(parts);
 }
 
+// Gives the usual plan to the months from `first` to `last` (withoutMonths). The list holds up to
+// 10 changes, so a result with more changes nothing.
+function withUsualPlan(drafts: readonly DraftChange[], first: number, last: number, newId: string) {
+  const changed = withoutMonths(drafts, first, last, newId);
+  return changed.length > MAXIMUM_PLAN_CHANGES ? [...drafts] : changed;
+}
+
 // Sets how a month pays.
 // - The usual plan: from a change's start month, for each month of the change. From a month
 //   inside a change, for that month only. Each change that covers these months is shortened,
@@ -157,9 +164,7 @@ export function setMonthRule(
   const { rule } = changesInMonth(drafts, month);
   if (choice === "plan") {
     if (!rule) return [...drafts];
-    const last = rule.startMonth === month ? lastMonthOf(rule) : month;
-    const changed = withoutMonths(drafts, month, last, newId);
-    return changed.length > MAXIMUM_PLAN_CHANGES ? [...drafts] : changed;
+    return withUsualPlan(drafts, month, rule.startMonth === month ? lastMonthOf(rule) : month, newId);
   }
   if (rule?.type === choice) return [...drafts];
   if (rule?.startMonth === month) return drafts.map((draft) => (draft === rule ? { ...draft, type: choice } : draft));
@@ -226,8 +231,10 @@ export function sheetChanges(
     : { edits: "extra", rule: undefined, extra: change };
 }
 
-// Sets how the sheet's month pays (see setMonthRule). For a chip's change, the change gets the
-// new type and keeps its place and length. The usual plan removes the change.
+// Sets how the sheet's month pays (see setMonthRule). For a chip's change, another type keeps
+// the change's place and length. The usual plan is for each month of the change, as from the
+// change's start month in the strip: each change that covers these months is shortened, split
+// or removed, by the same precedence rule.
 export function setSheetRule(
   drafts: readonly DraftChange[],
   target: SheetTarget,
@@ -236,13 +243,16 @@ export function setSheetRule(
 ): DraftChange[] {
   const { edits, rule } = sheetChanges(drafts, target);
   if (edits !== "rule" || !rule) return setMonthRule(drafts, target.month, choice, newId);
-  if (choice === "plan") return removeChange(drafts, rule.id);
+  if (choice === "plan") return withUsualPlan(drafts, rule.startMonth, lastMonthOf(rule), newId);
   return drafts.map((draft) => (draft.id === rule.id ? { ...draft, type: choice } : draft));
 }
 
-// Whether the sheet can take a rule. A chip's change can always take one, as it adds no change.
+// Whether the sheet can take a rule. A chip's change can always take another type, as it adds no
+// change. The usual plan can split changes, so the list can be too long for it.
 export function canSetSheetRule(drafts: readonly DraftChange[], target: SheetTarget, choice: MonthRuleChoice) {
-  return sheetChanges(drafts, target).edits === "rule" || canSetMonthRule(drafts, target.month, choice);
+  const { edits, rule } = sheetChanges(drafts, target);
+  if (edits !== "rule" || !rule) return canSetMonthRule(drafts, target.month, choice);
+  return choice !== "plan" || setSheetRule(drafts, target, choice, "check").every(({ id }) => id !== rule.id);
 }
 
 // Sets how many months the sheet's change lasts from the sheet's month.

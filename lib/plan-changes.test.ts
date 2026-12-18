@@ -268,14 +268,36 @@ describe("the sheet of a chip", () => {
     expect(setSheetLength(drafts, chip("early"), 5)[1]).toEqual(drafts[1]);
   });
 
-  it("removes its own change for the usual plan, then edits the month", () => {
+  it("gives the usual plan to the months of its own change, then edits the month", () => {
+    // Months 3 and 4 pay the usual plan, so "late", which wins there, goes too.
     const removed = setSheetRule(drafts, chip("early"), "plan", "new");
 
-    expect(removed).toEqual(drafts.slice(1));
+    expect(removed).toEqual(drafts.slice(2));
     expect(sheetChanges(removed, chip("early"))).toEqual({ edits: "month", ...changesInMonth(removed, 3) });
   });
 
-  it("can take each rule, as it adds no change", () => {
+  it("gives the usual plan to its months as the strip does, not the older change that covers them", () => {
+    // A: $300 for months 1 to 10. B: minimums only for months 3 to 5.
+    const covered = [different(1, "a", 10, "300"), tight(3, "b", 3)];
+    const fromChip = setSheetRule(covered, { month: 3, changeId: "b" }, "plan", "new");
+
+    expect(fromChip).toEqual([different(1, "a", 2, "300"), different(6, "new", 5, "300")]);
+    expect(fromChip).toEqual(setMonthRule(covered, 3, "plan", "new"));
+    expect([3, 4, 5].map((month) => changesInMonth(fromChip, month).rule)).toEqual([undefined, undefined, undefined]);
+  });
+
+  it("gives the usual plan to no months beyond 10 changes", () => {
+    // The usual plan for months 3 to 5 splits "a" and "c" and removes "b": 11 changes.
+    const others = tenChanges.slice(0, 7).map((draft) => ({ ...draft, startMonth: draft.startMonth + 20 }));
+    const full = [different(1, "a", 10, "300"), different(2, "c", 8, "350"), tight(3, "b", 3), ...others];
+    const target = { month: 3, changeId: "b" };
+
+    expect(setSheetRule(full, target, "plan", "new")).toEqual(full);
+    expect(canSetSheetRule(full, target, "plan")).toBe(false);
+    expect(canSetSheetRule(full, target, "differentAmount")).toBe(true);
+  });
+
+  it("can take another type, as it adds no change", () => {
     const full = [...tenChanges.slice(0, 9), different(20, "own")];
 
     expect(canSetSheetRule(full, { month: 20, changeId: "own" }, "minimumsOnly")).toBe(true);
