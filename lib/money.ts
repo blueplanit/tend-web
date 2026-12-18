@@ -7,3 +7,8 @@ export const shortDollars = new Intl.NumberFormat("en-US", {
   currency: "USD",
   trailingZeroDisplay: "stripIfInteger",
 });
+
+// An amount rounded to whole dollars, such as "$82". For a short label, such as in a chart.
+export function wholeDollars(amount: number) {
+  return shortDollars.format(Math.round(amount));
+}

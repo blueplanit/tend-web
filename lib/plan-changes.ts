@@ -172,9 +172,12 @@ export function setMonthRule(
   return [...drafts, { id: newId, type: choice, startMonth: month, length: 1, amountText: "" }];
 }
 
+// The id of a change that a check makes and then drops. It never goes into the list.
+const CHECK_ID = "check";
+
 // Whether a month can take a rule. It cannot when the list of changes would be too long.
 export function canSetMonthRule(drafts: readonly DraftChange[], month: number, choice: MonthRuleChoice) {
-  const changed = setMonthRule(drafts, month, choice, "check");
+  const changed = setMonthRule(drafts, month, choice, CHECK_ID);
   return (changesInMonth(changed, month).rule?.type ?? "plan") === choice;
 }
 
@@ -252,7 +255,7 @@ export function setSheetRule(
 export function canSetSheetRule(drafts: readonly DraftChange[], target: SheetTarget, choice: MonthRuleChoice) {
   const { edits, rule } = sheetChanges(drafts, target);
   if (edits !== "rule" || !rule) return canSetMonthRule(drafts, target.month, choice);
-  return choice !== "plan" || setSheetRule(drafts, target, choice, "check").every(({ id }) => id !== rule.id);
+  return choice !== "plan" || setSheetRule(drafts, target, choice, CHECK_ID).every(({ id }) => id !== rule.id);
 }
 
 // Sets how many months the sheet's change lasts from the sheet's month.

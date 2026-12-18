@@ -2,7 +2,7 @@ import { formatMonthAfter } from "./dates";
 import { BINARY_ERROR, CLEARED, MAXIMUM_MONTHS, monthlyInterest, type PayoffDebt } from "./debt-payoff";
 import { lastMonthOf, monthTotal, type MonthRule, type PlanChange, type SnowballPlan } from "./debt-snowball";
 import { fillText } from "./fill-text";
-import { shortDollars } from "./money";
+import { shortDollars, wholeDollars } from "./money";
 import type { DebtSnowballCopy } from "./tool-pages";
 
 // What the "Adjust specific months" section of the debt snowball calculator shows: the strip of
@@ -60,10 +60,6 @@ export function stripMonths(
 
 const nameList = new Intl.ListFormat("en-US");
 
-// The rounded payment of a month, such as "$500".
-export function stripPayment(total: number) {
-  return shortDollars.format(Math.round(total));
-}
 
 // The name of a month's rule, such as "Minimums only".
 export function ruleName(rule: MonthRule, labels: Labels, changeNames: ChangeNames) {
@@ -82,7 +78,7 @@ export function stripMonthLabel(
     formatMonthAfter(month, strip.month),
     ruleName(strip.rule, labels, changeNames),
     strip.hasExtra && changeNames.oneTimeExtra,
-    strip.isAfterPlan ? labels.afterPlan : fillText(labels.payment, { amount: stripPayment(strip.total) }),
+    strip.isAfterPlan ? labels.afterPlan : fillText(labels.payment, { amount: wholeDollars(strip.total) }),
     strip.paidOff.length > 0 &&
       fillText(labels.paidOff, { debts: nameList.format(strip.paidOff.map((id) => names.get(id) ?? "")) }),
   ]
@@ -134,11 +130,6 @@ export function differentAmountFloor(
   };
 }
 
-// An amount for "About {amount}", in whole dollars, such as "$82".
-function aboutDollars(amount: number) {
-  return shortDollars.format(Math.round(amount));
-}
-
 // The note on minimums only in the sheet of a month. After the last payment of the plan, a
 // change has no effect, and the note says so.
 export function minimumsOnlyNote(
@@ -150,7 +141,7 @@ export function minimumsOnlyNote(
 ) {
   const minimums = minimumsInMonth(plan, debts, planMonth);
   if (minimums === null) return fillText(labels.notes.noEffect, { months: formatMonthAfter(month, planMonth) });
-  return fillText(labels.sheet.minimumsOnlyNote, { amount: aboutDollars(minimums) });
+  return fillText(labels.sheet.minimumsOnlyNote, { amount: wholeDollars(minimums) });
 }
 
 // The note on the usual plan in the sheet of a month: what the plan pays in that month. When the
@@ -164,7 +155,7 @@ export function planNote(
 ) {
   const minimums = minimumsInMonth(plan, debts, planMonth);
   if (minimums !== null && monthlyAmount < minimums) {
-    return fillText(labels.sheet.planMinimumsNote, { amount: aboutDollars(minimums) });
+    return fillText(labels.sheet.planMinimumsNote, { amount: wholeDollars(minimums) });
   }
   return fillText(labels.sheet.planNote, { amount: shortDollars.format(monthlyAmount) });
 }

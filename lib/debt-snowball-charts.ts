@@ -10,7 +10,7 @@ import { toCents } from "./debt-payoff";
 import { formatMonths } from "./debt-payoff-results";
 import type { SnowballPlan } from "./debt-snowball";
 import { fillText } from "./fill-text";
-import { shortDollars } from "./money";
+import { shortDollars, wholeDollars } from "./money";
 import type { DebtSnowballCopy } from "./tool-pages";
 
 // The heights of the two charts, and the space above and below each plot. The space above
@@ -274,7 +274,7 @@ export function snowballCharts(plan: SnowballPlan, { width, startBalance }: Opti
   let lastCut: { month: number; total: number } | null = null;
   for (const { month, total } of plan.schedule) {
     if (total <= cutAbove) continue;
-    const label = shortDollars.format(Math.round(total));
+    const label = wholeDollars(total);
     const previous = groups.at(-1);
     if (previous && lastCut?.month === month - 1 && Math.round(lastCut.total) === Math.round(total)) {
       previous.to = x(month);
@@ -377,10 +377,6 @@ function changesText(changes: AdjustedChange[], labels: ChartLabels) {
   return changeList.format(changes.map((change) => labels.changes[change]));
 }
 
-function dollars(payment: number) {
-  return shortDollars.format(Math.round(payment));
-}
-
 // The runs of months for the text version of the payments chart. A stage gives the payments of
 // its first month. In its last month a debt can be paid off, so the payments differ: that month
 // is then a run of its own, with its own payments, as the chart shows them.
@@ -393,7 +389,7 @@ function paymentRuns(plan: SnowballPlan) {
       payment: last.find((payment) => payment.id === id)?.payment ?? 0,
     }));
     const isSame = stage.payments.every(
-      ({ payment }, index) => dollars(payment) === dollars(lastPayments[index].payment),
+      ({ payment }, index) => wholeDollars(payment) === wholeDollars(lastPayments[index].payment),
     );
     if (isSame) return [stage];
     return [
@@ -493,7 +489,7 @@ export function chartTexts(
           payments: paymentList.format(
             runPayments
               .filter(({ payment }) => payment > 0)
-              .map(({ id, payment }) => `${nameOf(id)} ${dollars(payment)}`),
+              .map(({ id, payment }) => `${nameOf(id)} ${wholeDollars(payment)}`),
           ),
         };
         return changes.length === 0

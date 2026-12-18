@@ -11,10 +11,10 @@ import {
   ruleName,
   stripMonthLabel,
   stripMonths,
-  stripPayment,
   type StripMonth,
 } from "@/lib/adjust-months";
 import { formatMonthAfter, shortMonthAfter } from "@/lib/dates";
+import { wholeDollars } from "@/lib/money";
 import { MAXIMUM_MONTHS, type PayoffDebt } from "@/lib/debt-payoff";
 import { formatMonths } from "@/lib/debt-payoff-results";
 import { readMonthlyAmount } from "@/lib/debt-payoff-form";
@@ -292,7 +292,7 @@ function MonthStrip({
                   ))}
                 </span>
                 <span aria-hidden="true" className="h-4 tabular-nums">
-                  {item.isAfterPlan ? "" : stripPayment(item.total)}
+                  {item.isAfterPlan ? "" : wholeDollars(item.total)}
                 </span>
                 <span aria-hidden="true" className="flex h-16 items-end">
                   <span

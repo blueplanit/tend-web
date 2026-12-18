@@ -1,4 +1,5 @@
 import { formatMonthAfter } from "./dates";
+import { CLEARED } from "./debt-payoff";
 import { formatMonths } from "./debt-payoff-results";
 import type { SnowballPlan } from "./debt-snowball";
 import { fillText } from "./fill-text";
@@ -11,8 +12,6 @@ import type { DebtSnowballCopy } from "./tool-pages";
 
 type Labels = DebtSnowballCopy["labels"];
 
-// Two amounts of interest that differ by less than a cent are the same.
-const CENT = 0.005;
 
 // A summary line: the debt-free date, then the months and the total interest.
 export function summaryLine(
@@ -74,7 +73,7 @@ export function minimumsOnlyLines(plan: SnowballPlan, labels: Labels["results"][
   const comparison =
     months > 0
       ? fillText(labels.comparison, { months: formatMonths(months), amount })
-      : minimums.interest - plan.interest >= CENT
+      : minimums.interest - plan.interest >= CLEARED
         ? fillText(labels.sameMonth, { amount })
         : labels.same;
   return { heading: labels.heading, detail, comparison };
@@ -95,7 +94,7 @@ export function highestRateFirstLine(
   const difference = plan.interest - highest.interest;
   const amount = dollars.format(Math.abs(difference));
   const interest =
-    Math.abs(difference) < CENT
+    Math.abs(difference) < CLEARED
       ? labels.sameInterest
       : fillText(difference > 0 ? labels.lessInterest : labels.moreInterest, { amount });
   const months = plan.months - highest.months;
