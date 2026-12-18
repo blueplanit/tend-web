@@ -139,6 +139,34 @@ export const TOOL_PAGE_FIELDS = {
   copy: DEBT_PAYOFF_COPY,
 };
 
+// The debt fields of the debt snowball calculator: the shared labels, with a "Type of debt" menu in
+// place of the two interest choices. The type names, the two interest lines and the help note are
+// from issue #47.
+// The two labels are taken out only, so they have no use.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const { compoundsDaily, simpleDaily, ...sharedFields } = DEBT_PAYOFF_COPY.labels.fields;
+const DEBT_SNOWBALL_FIELDS: DebtSnowballCopy["labels"]["fields"] = {
+  ...sharedFields,
+  interestType: "Type of debt",
+  debtTypes: {
+    creditCard: "Credit card",
+    storeCard: "Store card",
+    carLoan: "Car loan",
+    studentLoan: "Student loan",
+    personalLoan: "Personal loan",
+    mortgage: "Mortgage",
+    otherLoan: "Other loan",
+  },
+  interestNotes: {
+    compoundsDaily: "Interest is added every day, and it earns interest too.",
+    simpleDaily: "Interest on the balance only, not on past interest.",
+  },
+  interestHelp: {
+    button: "How interest works for each type of debt",
+    note: "Credit cards and store cards add interest every day, and that interest earns interest too. Car loans, student loans and mortgages usually charge interest on the balance only.",
+  },
+};
+
 // A valid debt snowball calculator page for the tests. The example is the Brief's
 // (tend-marketing seo-aeo/content/debt-snowball-calculator/brief.md). The copy is test copy.
 export const DEBT_SNOWBALL_COPY: DebtSnowballCopy = {
@@ -161,7 +189,7 @@ export const DEBT_SNOWBALL_COPY: DebtSnowballCopy = {
     monthlyAmount: 500,
   },
   labels: {
-    fields: DEBT_PAYOFF_COPY.labels.fields,
+    fields: DEBT_SNOWBALL_FIELDS,
     summary: {
       exampleTag: "Example",
       debtFreeDate: "Debt-free in {date}",

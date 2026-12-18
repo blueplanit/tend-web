@@ -14,6 +14,7 @@ import {
 import { contentfulDate, sitePathSchema, slugSchema } from "./contentful/fields";
 import { INTEREST_TYPES } from "./debt-payoff";
 import { MAXIMUM_DEBTS } from "./debt-payoff-form";
+import { DEBT_TYPES } from "./debt-types";
 import { landingCopySchema } from "./landing-copy";
 import { pageMetadata, SITE_CARD_IMAGE } from "./metadata";
 
@@ -194,8 +195,21 @@ export const debtPayoffCopySchema = z.strictObject({
 
 export type DebtPayoffCopy = z.infer<typeof debtPayoffCopySchema>;
 
-// The copy of the debt snowball calculator. The form has the same fields as the debt payoff
-// calculator. The results show one plan: smallest balance first (snowball).
+// The debt fields of the debt snowball calculator. A "Type of debt" menu takes the place of the
+// two interest choices: interestType is its label, and interestHelp is the note next to the
+// first debt's menu.
+const debtSnowballFieldsSchema = debtFieldsSchema.omit({ compoundsDaily: true, simpleDaily: true }).extend({
+  // The name of each type in the menu (lib/debt-types.ts). Each type needs one, and no other
+  // key is valid.
+  debtTypes: z.record(z.enum(DEBT_TYPES), text),
+  // Below the menu, in smaller text: how the plan adds interest for the chosen type. Screen
+  // readers read it as the description of the menu.
+  interestNotes: z.strictObject({ compoundsDaily: text, simpleDaily: text }),
+});
+
+// The copy of the debt snowball calculator. The form has the fields of the debt payoff
+// calculator, with a "Type of debt" menu in place of the two interest choices. The results show
+// one plan: smallest balance first (snowball).
 export const debtSnowballCopySchema = z.strictObject({
   ...sharedCopy,
   // The worked example that the page opens with.
@@ -206,7 +220,7 @@ export const debtSnowballCopySchema = z.strictObject({
     monthlyAmount: z.number().positive(),
   }),
   labels: z.strictObject({
-    fields: debtFieldsSchema,
+    fields: debtSnowballFieldsSchema,
     // The line under the page header: the debt-free date, the months and the total interest.
     summary: z.strictObject({
       // Before the date, while the example shows.

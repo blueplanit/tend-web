@@ -179,6 +179,9 @@ describe("the debt snowball calculator copy", () => {
   const snowballResults = (results: Record<string, unknown>) =>
     snowballWith({ labels: { ...SNOWBALL.labels, results: { ...SNOWBALL.labels.results, ...results } } });
   const snowballDebts = (...debts: unknown[]) => snowballWith({ example: { ...SNOWBALL.example, debts } });
+  const snowballFields = (fields: Record<string, unknown>) =>
+    snowballWith({ labels: { ...SNOWBALL.labels, fields: { ...SNOWBALL.labels.fields, ...fields } } });
+  const { debtTypes, interestNotes } = SNOWBALL.labels.fields;
 
   it("accepts an example of one debt and an example of ten debts", async () => {
     for (const debts of [[cardA], Array.from({ length: 10 }, (_, index) => ({ ...cardA, name: `Card ${index}` }))]) {
@@ -212,6 +215,13 @@ describe("the debt snowball calculator copy", () => {
         },
       }),
     ],
+    ["no label for the personal loan type", snowballFields({ debtTypes: { ...debtTypes, personalLoan: undefined } })],
+    ["an unknown type of debt", snowballFields({ debtTypes: { ...debtTypes, boatLoan: "Boat loan" } })],
+    ["an empty label for the mortgage type", snowballFields({ debtTypes: { ...debtTypes, mortgage: " " } })],
+    ["no line for simple interest", snowballFields({ interestNotes: { ...interestNotes, simpleDaily: undefined } })],
+    ["no help note for the type of debt", snowballFields({ interestHelp: undefined })],
+    // The menu takes the place of the two interest choices of the debt payoff calculator.
+    ["the labels of the two interest choices", snowballFields({ compoundsDaily: "Credit card", simpleDaily: "Loan" })],
     ["the debt-snowball tool with the debt payoff calculator's copy", { ...SNOWBALL_PAGE, copy: COPY }],
     ["the debt-payoff tool with the snowball copy", { ...SNOWBALL_PAGE, tool: "debt-payoff" }],
   ])("throws for an entry with %s", async (_label, fields) => {
