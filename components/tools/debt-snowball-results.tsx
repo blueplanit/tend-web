@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import type { SnowballPlan } from "@/lib/debt-snowball";
 import { highestRateFirstLine, minimumsOnlyLines, payoffLines } from "@/lib/debt-snowball-results";
 import { fillText } from "@/lib/fill-text";
@@ -28,6 +28,7 @@ export function DebtSnowballResults({
   month,
   labels,
   secondaryCta,
+  keepPlan,
 }: {
   // Null until one debt and the monthly amount are usable.
   result: SnowballResult | null;
@@ -39,6 +40,8 @@ export function DebtSnowballResults({
   month: string;
   labels: Labels;
   secondaryCta: SecondaryCtaProps;
+  // The print and CSV buttons. They show when the plan finishes.
+  keepPlan?: ReactNode;
 }) {
   const headingId = useId();
   const { results, messages } = labels;
@@ -104,6 +107,8 @@ export function DebtSnowballResults({
           </Link>
         </p>
       </div>
+
+      {plan.finishes && keepPlan}
 
       {!isExample && plan.finishes && <SecondaryCta {...secondaryCta} />}
     </section>
