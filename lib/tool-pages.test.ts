@@ -179,6 +179,12 @@ describe("the debt snowball calculator copy", () => {
   const snowballResults = (results: Record<string, unknown>) =>
     snowballWith({ labels: { ...SNOWBALL.labels, results: { ...SNOWBALL.labels.results, ...results } } });
   const snowballDebts = (...debts: unknown[]) => snowballWith({ example: { ...SNOWBALL.example, debts } });
+  const snowballCharts = (charts: Record<string, unknown>) =>
+    snowballWith({ labels: { ...SNOWBALL.labels, charts: { ...SNOWBALL.labels.charts, ...charts } } });
+  const balanceChart = (balance: Record<string, unknown>) =>
+    snowballCharts({ balance: { ...SNOWBALL.labels.charts.balance, ...balance } });
+  const paymentsChart = (payments: Record<string, unknown>) =>
+    snowballCharts({ payments: { ...SNOWBALL.labels.charts.payments, ...payments } });
 
   it("accepts an example of one debt and an example of ten debts", async () => {
     for (const debts of [[cardA], Array.from({ length: 10 }, (_, index) => ({ ...cardA, name: `Card ${index}` }))]) {
@@ -212,6 +218,18 @@ describe("the debt snowball calculator copy", () => {
         },
       }),
     ],
+    ["no chart labels", snowballWith({ labels: { ...SNOWBALL.labels, charts: undefined } })],
+    ["no month axis label", snowballCharts({ monthAxis: undefined })],
+    ["a balance chart title with no {months}", balanceChart({ sooner: "Debt-free sooner than with minimums only" })],
+    ["no balance axis label", balanceChart({ axis: undefined })],
+    ["no adjusted months legend", balanceChart({ adjustedMonths: undefined })],
+    ["a minimums-only line end with no {month}", balanceChart({ minimumsLineEnd: "The end" })],
+    ["a screen-reader start balance with no {amount}", balanceChart({ start: "Total balance now." })],
+    ["a payments chart title with no {next}", paymentsChart({ rollover: "When {first} is paid off, its payment moves on" })],
+    ["no payments axis label", paymentsChart({ axis: undefined })],
+    ["a screen-reader stage with no {payments}", paymentsChart({ stage: "{months}" })],
+    ["a month range with no {last}", snowballCharts({ monthRange: "Months {first} on" })],
+    ["no name for a one-time extra", snowballCharts({ changes: { ...SNOWBALL.labels.charts.changes, oneTimeExtra: undefined } })],
     ["the debt-snowball tool with the debt payoff calculator's copy", { ...SNOWBALL_PAGE, copy: COPY }],
     ["the debt-payoff tool with the snowball copy", { ...SNOWBALL_PAGE, tool: "debt-payoff" }],
   ])("throws for an entry with %s", async (_label, fields) => {
