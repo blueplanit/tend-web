@@ -270,6 +270,79 @@ export const debtSnowballCopySchema = z.strictObject({
         link: z.strictObject({ label: text, href: sitePathSchema }),
       }),
     }),
+    // The optional section that adjusts specific months with plan changes
+    // (components/tools/adjust-months.tsx), and what the results say about them.
+    adjustMonths: z.strictObject({
+      // The button that opens the section, with its line below it and a tag.
+      heading: text,
+      body: text,
+      optional: text,
+      // Above the strip of calendar months.
+      hint: text,
+      // Screen readers read it, as the name of the strip.
+      months: text,
+      // Each month of the strip. Screen readers read the calendar month, the rule, then these.
+      payment: textWith("amount"),
+      afterPlan: text,
+      paidOff: textWith("debts"),
+      // Below the strip: what the dot on a month means.
+      paidOffKey: text,
+      // The names of the rules of a month. The month sheet shows them as its choices.
+      rules: z.strictObject({ plan: text, minimumsOnly: text, differentAmount: text, oneTimeExtra: text }),
+      // Short names on a month of the strip. Keep them to about 9 letters.
+      tags: z.strictObject({ minimumsOnly: text, differentAmount: text, oneTimeExtra: text }),
+      // One chip for each plan change. {months} is one calendar month, or span for more.
+      chips: z.strictObject({
+        span: textWith("from", "to"),
+        minimumsOnly: textWith("months"),
+        differentAmount: textWith("months", "amount"),
+        oneTimeExtra: textWith("month", "amount"),
+        // Screen readers read it. The button shows a cross.
+        remove: textWith("change"),
+      }),
+      // The list of plan changes is full.
+      limit: text,
+      // The sheet that sets one month. Its heading is the calendar month.
+      sheet: z.strictObject({
+        // Screen readers read it, before the choices.
+        choice: text,
+        planNote: textWith("amount"),
+        minimumsOnlyNote: textWith("amount"),
+        differentAmountNote: text,
+        amount: text,
+        length: text,
+        // Screen readers read them. The buttons show "−" and "+".
+        fewerMonths: text,
+        moreMonths: text,
+        extraNote: text,
+        invalidAmount: text,
+        // Screen readers read it. The button shows a cross.
+        close: text,
+        done: text,
+      }),
+      // Notes in the results. lateFees comes after the raised note.
+      notes: z.strictObject({
+        raisedOne: textWith("month"),
+        raisedMany: textWith("count"),
+        lateFees: text,
+        noEffect: textWith("months"),
+      }),
+      // The plan compared with the same plan with no plan changes. result comes first, then
+      // comparison or same. comparison takes one of the three month texts as {finish} and one
+      // of the three interest texts as {interest}.
+      result: z.strictObject({
+        result: textWith("date", "interest"),
+        comparison: textWith("finish", "interest"),
+        sooner: textWith("months"),
+        later: textWith("months"),
+        sameMonth: text,
+        lessInterest: textWith("amount"),
+        moreInterest: textWith("amount"),
+        sameInterest: text,
+        same: text,
+        neverFinishes: text,
+      }),
+    }),
     messages: z.strictObject({
       ...formMessages,
       // In place of the results heading, when the plan never finishes.

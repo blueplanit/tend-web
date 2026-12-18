@@ -179,6 +179,8 @@ describe("the debt snowball calculator copy", () => {
   const snowballResults = (results: Record<string, unknown>) =>
     snowballWith({ labels: { ...SNOWBALL.labels, results: { ...SNOWBALL.labels.results, ...results } } });
   const snowballDebts = (...debts: unknown[]) => snowballWith({ example: { ...SNOWBALL.example, debts } });
+  const snowballAdjust = (adjustMonths: Record<string, unknown>) =>
+    snowballWith({ labels: { ...SNOWBALL.labels, adjustMonths: { ...SNOWBALL.labels.adjustMonths, ...adjustMonths } } });
   const [minimumsOnly, oneTimeExtra] = SNOWBALL.example.changes;
   const snowballChanges = (...changes: unknown[]) => snowballWith({ example: { ...SNOWBALL.example, changes } });
 
@@ -220,6 +222,15 @@ describe("the debt snowball calculator copy", () => {
     ["a different amount of $0", snowballChanges({ type: "differentAmount", startMonth: 2, length: 1, amount: 0 })],
     ["minimums only with an amount", snowballChanges({ ...minimumsOnly, amount: 100 })],
     ["a plan change of an unknown type", snowballChanges({ ...minimumsOnly, type: "skip" })],
+    ["no labels to adjust months", snowballWith({ labels: { ...SNOWBALL.labels, adjustMonths: undefined } })],
+    [
+      "an adjusted-months result with no {date}",
+      snowballAdjust({ result: { ...SNOWBALL.labels.adjustMonths.result, result: "With your adjusted months: {interest}." } }),
+    ],
+    [
+      "a different-amount chip with no {amount}",
+      snowballAdjust({ chips: { ...SNOWBALL.labels.adjustMonths.chips, differentAmount: "{months}: a different amount" } }),
+    ],
     ["a payoff line with no {month}", snowballResults({ paidOff: "{name} paid off" })],
     [
       "a minimums-only result with no {interest}",
