@@ -91,7 +91,7 @@ describe("the changes of one month", () => {
     expect(changesInMonth(drafts, 5)).toEqual({ rule: undefined, extra: undefined });
   });
 
-  it("finds the change in effect where changes overlap, by the rules of the plan maths", () => {
+  it("finds the change in effect where changes overlap, by the precedence rule of the plan maths", () => {
     // The later start month wins. On the same start month, the change added later wins.
     const drafts = [tight(3, "a", 6), different(5, "b"), different(7, "c", 2), tight(7, "d", 1)];
 

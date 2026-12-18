@@ -257,7 +257,7 @@ describe("the debt snowball calculator copy", () => {
       snowballResults({ minimumsOnly: { ...SNOWBALL.labels.results.minimumsOnly, result: "Paying only the minimums: {date}." } }),
     ],
     [
-      "a highest-rate-first line with no {date} when only that order finishes",
+      "a highest-rate-first line with no {date} when only that plan finishes",
       snowballResults({
         highestRateFirst: {
           ...SNOWBALL.labels.results.highestRateFirst,

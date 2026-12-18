@@ -76,8 +76,8 @@ export function minimumsOnlyLines(plan: SnowballPlan, month: string, labels: Lab
   return [result, labels.same];
 }
 
-// One neutral line on the highest rate first, with the same debts and monthly amount. When only
-// one order finishes within 600 months, the line gives its payoff date.
+// One neutral line on the highest rate first, with the same debts and monthly amount. When the
+// plan of only one Payoff method finishes within 600 months, the line gives its payoff date.
 export function highestRateFirstLine(
   plan: Pick<SnowballPlan, "months" | "interest" | "finishes" | "highestRateFirst">,
   month: string,

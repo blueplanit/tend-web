@@ -62,8 +62,8 @@ function canAdd(drafts: readonly DraftChange[], month: number) {
   return !isFull(drafts) && month >= 1 && month <= MAXIMUM_MONTHS;
 }
 
-// The changes of a month: the change in effect that sets its total, by the overlap rules of the
-// plan maths (changeInEffect), and its one-time extra.
+// The changes of a month: the change in effect that sets its total, by the precedence rule of
+// the plan maths (changeInEffect), and its one-time extra.
 export function changesInMonth(drafts: readonly DraftChange[], month: number) {
   return {
     rule: changeInEffect(drafts, month),
@@ -153,7 +153,7 @@ function withUsualPlan(drafts: readonly DraftChange[], first: number, last: numb
 // - Another rule from a change's start month: the change gets the new type, and it keeps its
 //   place in the list and its length.
 // - Another rule from any other month: a new change of 1 month. It starts later than the change
-//   that it is inside, so it wins in its month by the overlap rules of the plan maths.
+//   that it is inside, so it wins in its month by the precedence rule of the plan maths.
 // The list holds up to 10 changes. A choice that needs more changes nothing.
 export function setMonthRule(
   drafts: readonly DraftChange[],

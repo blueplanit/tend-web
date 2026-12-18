@@ -229,7 +229,7 @@ describe("a one-time extra on a monthly amount below the minimums", () => {
   });
 });
 
-describe("overlapping changes", () => {
+describe("the precedence of overlapping changes", () => {
   const zero = [debt("A", 5000, 0, 50)];
 
   it("use the change with the later start month", () => {

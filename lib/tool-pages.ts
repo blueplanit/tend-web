@@ -280,8 +280,8 @@ export const debtSnowballCopySchema = z.strictObject({
         sameMonth: text,
         // In place of result: the two orders are the same.
         sameOrder: text,
-        // In place of result when one order or both do not finish within 600 months. {date} is
-        // the payoff date of the order that finishes.
+        // In place of result when the plan of one Payoff method or both do not finish within 600
+        // months. {date} is the payoff date of the plan that finishes.
         onlyHighestFinishes: textWith("date"),
         onlySnowballFinishes: textWith("date"),
         neitherFinishes: text,
