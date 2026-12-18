@@ -19,6 +19,7 @@ import {
 } from "./debt-payoff-form";
 import { KeepPlan } from "./debt-snowball-keep-plan";
 import { DebtSnowballResults, type SnowballResult } from "./debt-snowball-results";
+import { DebtTypeMenu } from "./debt-type-menu";
 import { MonthlyAmount } from "./monthly-amount";
 import type { SecondaryCtaProps } from "./secondary-cta";
 import { useCountUse, useMonth } from "./use-calculator";
@@ -151,6 +152,7 @@ export function DebtSnowballCalculator({
               setForm={setForm}
               debtErrors={debtErrors}
               labels={labels}
+              interestField={(props) => <DebtTypeMenu {...props} fields={fields} />}
               onFieldChange={countUse}
               onSeeExample={() => setShowsExample(true)}
             />
