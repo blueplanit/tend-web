@@ -52,15 +52,15 @@ export type PayoffComparison = Record<PayoffOrder, PayoffOutcome> & {
 export const MAXIMUM_MONTHS = 600;
 
 // A balance this small counts as cleared.
-const CLEARED = 0.005;
+export const CLEARED = 0.005;
 
 // Tend compares exact decimals. A binary sum can be a little too high: 0.1 + 0.2 is
 // above 0.3. This share of the sum is more than that error, and far less than a cent.
-const BINARY_ERROR = 1e-14;
+export const BINARY_ERROR = 1e-14;
 
 // Rounds half a cent up, as Tend's decimal type does. value * 100 alone can fall just
 // below the half: 1.005 * 100 is 100.49999999999999. Fifteen digits remove that error.
-function toCents(value: number) {
+export function toCents(value: number) {
   return Math.round(Number((value * 100).toPrecision(15))) / 100;
 }
 
@@ -92,7 +92,7 @@ export function allocateMonth(
   return payments;
 }
 
-function monthlyInterest(balance: number, { apr, interestType }: PayoffDebt) {
+export function monthlyInterest(balance: number, { apr, interestType }: PayoffDebt) {
   return interestType === "compounds-daily"
     ? balance * ((1 + apr / 365) ** (365 / 12) - 1)
     : (balance * apr) / 12;
