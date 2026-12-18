@@ -105,11 +105,13 @@ export function Hero({
 }
 
 export function HowItWorks({ howItWorks }: { howItWorks: LandingCopy["howItWorks"] }) {
+  // Four steps fill a 2 × 2 grid. In three columns, the fourth step sits alone on a row.
+  const columns = howItWorks.steps.length === 4 ? "md:grid-cols-2" : "md:grid-cols-3";
   return (
     <section id="how-it-works" className="scroll-mt-20 bg-white py-16 md:py-24">
       <div className={container}>
         <h2 className={sectionHeading}>{howItWorks.heading}</h2>
-        <ol className="mt-10 grid gap-5 md:grid-cols-3">
+        <ol className={`mt-10 grid gap-5 ${columns}`}>
           {howItWorks.steps.map((step, index) => (
             <li key={step.title} className="rounded-3xl bg-mist p-6 sm:p-8">
               <span className="grid size-10 place-items-center rounded-full bg-garden font-display text-lg font-semibold text-leaf">
