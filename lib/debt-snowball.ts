@@ -108,18 +108,37 @@ export type SnowballPlan = PlanOutcome & {
 // How the plan sets the total of a month.
 type MonthTotal = { rule: MonthRule; changeIds: string[]; amount: number; extra: number };
 
+// The months of a plan change, as the plan maths and the editor of the plan changes
+// (lib/plan-changes.ts) both read them. A one-time extra has one month: its start month.
+type ChangeMonths =
+  | { type: "oneTimeExtra"; startMonth: number }
+  | { type: Exclude<PlanChangeType, "oneTimeExtra">; startMonth: number; length: number };
+
+// A change that sets the total of each of its months: minimums only or a different amount.
+type SetsTotal<T> = T & { type: Exclude<PlanChangeType, "oneTimeExtra">; length: number };
+
+export function setsTotal<T extends ChangeMonths>(change: T): change is SetsTotal<T> {
+  return change.type !== "oneTimeExtra";
+}
+
+// The last month of a change.
+export function lastMonthOf(change: ChangeMonths) {
+  return setsTotal(change) ? change.startMonth + change.length - 1 : change.startMonth;
+}
+
+// Whether a change covers a month.
+export function covers(change: ChangeMonths, month: number) {
+  return month >= change.startMonth && month <= lastMonthOf(change);
+}
+
 // The change in effect in a month. Minimums only and a different amount each set a month's
 // total. Where two cover the month, the later start month wins. On the same start month, the
-// change later in the list wins: the change added later. The plan maths and the editor of the
-// plan changes (lib/plan-changes.ts) both use this one rule.
-export function changeInEffect<T extends Pick<PlanChange, "type" | "startMonth"> & { length?: number }>(
-  changes: readonly T[],
-  month: number,
-): T | undefined {
-  let winner: T | undefined;
+// change later in the list wins: the change added later. This is the precedence rule. The plan
+// maths and the editor of the plan changes both use it.
+export function changeInEffect<T extends ChangeMonths>(changes: readonly T[], month: number): SetsTotal<T> | undefined {
+  let winner: SetsTotal<T> | undefined;
   for (const change of changes) {
-    if (change.type === "oneTimeExtra" || change.length === undefined) continue;
-    if (month < change.startMonth || month >= change.startMonth + change.length) continue;
+    if (!setsTotal(change) || !covers(change, month)) continue;
     if (!winner || change.startMonth >= winner.startMonth) winner = change;
   }
   return winner;
@@ -127,19 +146,11 @@ export function changeInEffect<T extends Pick<PlanChange, "type" | "startMonth">
 
 // The rule of each month: the change in effect, if any. A one-time extra always adds on top.
 export function monthTotal(month: number, monthlyAmount: number, changes: readonly PlanChange[]): MonthTotal {
+  const covering = changes.filter((change) => covers(change, month));
+  const changeIds = covering.map(({ id }) => id);
+  const extra = covering.reduce((total, change) => (change.type === "oneTimeExtra" ? total + change.amount : total), 0);
   const setter = changeInEffect(changes, month);
-  const changeIds: string[] = [];
-  let extra = 0;
-  for (const change of changes) {
-    if (change.type === "oneTimeExtra") {
-      if (change.startMonth !== month) continue;
-      extra += change.amount;
-      changeIds.push(change.id);
-      continue;
-    }
-    if (month >= change.startMonth && month < change.startMonth + change.length) changeIds.push(change.id);
-  }
-  if (!setter || setter.type === "oneTimeExtra") return { rule: "plan", changeIds, amount: monthlyAmount, extra };
+  if (!setter) return { rule: "plan", changeIds, amount: monthlyAmount, extra };
   return {
     rule: setter.type,
     changeIds,

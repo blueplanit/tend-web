@@ -17,7 +17,7 @@ import { formatMonthAfter, shortMonthAfter } from "@/lib/dates";
 import { MAXIMUM_MONTHS, type PayoffDebt } from "@/lib/debt-payoff";
 import { formatMonths } from "@/lib/debt-payoff-results";
 import { readMonthlyAmount } from "@/lib/debt-payoff-form";
-import type { PlanChange, SnowballPlan } from "@/lib/debt-snowball";
+import { lastMonthOf, type PlanChange, type SnowballPlan } from "@/lib/debt-snowball";
 import { summaryLine } from "@/lib/debt-snowball-results";
 import { fillText } from "@/lib/fill-text";
 import {
@@ -384,7 +384,7 @@ function MonthSheet({
   );
 
   // The notes on this month's change only.
-  const lastRuleMonth = rule ? rule.startMonth + rule.length - 1 : 0;
+  const lastRuleMonth = rule ? lastMonthOf(rule) : 0;
   const notes = adjustedMonthsNotes(
     {
       raisedMonths: plan.raisedMonths.filter((raised) => raised >= planMonth && raised <= lastRuleMonth),

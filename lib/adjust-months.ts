@@ -1,7 +1,7 @@
 import { formatMonthAfter } from "./dates";
 import { CLEARED, MAXIMUM_MONTHS, type PayoffDebt } from "./debt-payoff";
 import { formatMonths } from "./debt-payoff-results";
-import { monthTotal, type MonthRule, type PlanChange, type SnowballPlan } from "./debt-snowball";
+import { lastMonthOf, monthTotal, type MonthRule, type PlanChange, type SnowballPlan } from "./debt-snowball";
 import { fillText } from "./fill-text";
 import { dollars, shortDollars } from "./money";
 import type { DebtSnowballCopy } from "./tool-pages";
@@ -40,10 +40,7 @@ export function stripMonths(
   changes: readonly PlanChange[],
 ): StripMonth[] {
   const planMonths = plan.schedule.length;
-  const lastChange = Math.max(
-    0,
-    ...changes.map((change) => change.startMonth + (change.type === "oneTimeExtra" ? 0 : change.length - 1)),
-  );
+  const lastChange = Math.max(0, ...changes.map(lastMonthOf));
   const last = Math.min(MAXIMUM_MONTHS, Math.max(planMonths + MONTHS_AFTER_PLAN, lastChange));
   return Array.from({ length: last }, (_, index): StripMonth => {
     const month = index + 1;
@@ -154,7 +151,7 @@ export function changeChipText(change: PlanChange, month: string, labels: Labels
   const months =
     change.length === 1
       ? from
-      : fillText(labels.chips.span, { from, to: formatMonthAfter(month, change.startMonth + change.length - 1) });
+      : fillText(labels.chips.span, { from, to: formatMonthAfter(month, lastMonthOf(change)) });
   if (change.type === "minimumsOnly") return fillText(labels.chips.minimumsOnly, { months });
   return fillText(labels.chips.differentAmount, { months, amount: shortDollars.format(change.amount) });
 }

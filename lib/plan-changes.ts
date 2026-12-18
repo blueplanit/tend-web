@@ -1,6 +1,14 @@
 import { MAXIMUM_MONTHS } from "./debt-payoff";
 import { readMonthlyAmount } from "./debt-payoff-form";
-import { changeInEffect, MAXIMUM_PLAN_CHANGES, type PlanChange, type PlanChangeType } from "./debt-snowball";
+import {
+  changeInEffect,
+  covers,
+  lastMonthOf,
+  MAXIMUM_PLAN_CHANGES,
+  setsTotal,
+  type PlanChange,
+  type PlanChangeType,
+} from "./debt-snowball";
 import type { DebtSnowballCopy } from "./tool-pages";
 
 // The plan changes of the debt snowball calculator as the reader edits them. Pure, so it needs
@@ -54,27 +62,18 @@ function canAdd(drafts: readonly DraftChange[], month: number) {
   return !isFull(drafts) && month >= 1 && month <= MAXIMUM_MONTHS;
 }
 
-// The last month of a change.
-function lastMonth(draft: DraftChange) {
-  return draft.startMonth + draft.length - 1;
-}
-
-function setsTotal(draft: DraftChange) {
-  return draft.type !== "oneTimeExtra";
-}
-
 // The changes of a month: the change in effect that sets its total, by the overlap rules of the
 // plan maths (changeInEffect), and its one-time extra.
 export function changesInMonth(drafts: readonly DraftChange[], month: number) {
   return {
     rule: changeInEffect(drafts, month),
-    extra: drafts.find((draft) => draft.type === "oneTimeExtra" && draft.startMonth === month),
+    extra: drafts.find((draft) => !setsTotal(draft) && covers(draft, month)),
   };
 }
 
 // The number of months of a change from a month inside it to its end.
 export function monthsFrom(draft: DraftChange, month: number) {
-  return lastMonth(draft) - month + 1;
+  return lastMonthOf(draft) - month + 1;
 }
 
 // Sets how many months the change in effect lasts from a month inside it.
@@ -111,20 +110,30 @@ function inPrecedenceOrder(parts: readonly Part[]): DraftChange[] {
   return list;
 }
 
+// The months from `first` to `last` of a change, as a change with the id `id`.
+function monthsOf(draft: DraftChange, first: number, last: number, id: string): DraftChange {
+  return { ...draft, id, startMonth: first, length: last - first + 1 };
+}
+
+// The ids of the second parts of split changes, in turn: `newId`, then `newId-2`, `newId-3` and
+// so on. The first part of a split change keeps its id.
+function splitIds(newId: string) {
+  let splits = 0;
+  return () => (splits++ === 0 ? newId : `${newId}-${splits}`);
+}
+
 // Takes the months from `first` to `last` out of each change that sets the total. A change
 // inside them goes. A change that covers them on both sides splits in two: the second part has
-// a new id, and it comes right after the first in the list. Each part keeps the precedence of
-// its change (inPrecedenceOrder).
+// a new id (splitIds), and it comes right after the first in the list. Each part keeps the
+// precedence of its change (inPrecedenceOrder).
 function withoutMonths(drafts: readonly DraftChange[], first: number, last: number, newId: string) {
-  let splits = 0;
+  const nextId = splitIds(newId);
   const parts = asParts(drafts, (draft) => {
-    if (!setsTotal(draft) || draft.startMonth > last || lastMonth(draft) < first) return [draft];
+    const end = lastMonthOf(draft);
+    if (!setsTotal(draft) || end < first || draft.startMonth > last) return [draft];
     const kept: DraftChange[] = [];
-    if (draft.startMonth < first) kept.push({ ...draft, length: first - draft.startMonth });
-    if (lastMonth(draft) > last) {
-      const id = draft.startMonth < first ? (splits++ === 0 ? newId : `${newId}-${splits}`) : draft.id;
-      kept.push({ ...draft, id, startMonth: last + 1, length: lastMonth(draft) - last });
-    }
+    if (draft.startMonth < first) kept.push(monthsOf(draft, draft.startMonth, first - 1, draft.id));
+    if (end > last) kept.push(monthsOf(draft, last + 1, end, draft.startMonth < first ? nextId() : draft.id));
     return kept;
   });
   return inPrecedenceOrder(parts);
@@ -148,7 +157,7 @@ export function setMonthRule(
   const { rule } = changesInMonth(drafts, month);
   if (choice === "plan") {
     if (!rule) return [...drafts];
-    const last = rule.startMonth === month ? lastMonth(rule) : month;
+    const last = rule.startMonth === month ? lastMonthOf(rule) : month;
     const changed = withoutMonths(drafts, month, last, newId);
     return changed.length > MAXIMUM_PLAN_CHANGES ? [...drafts] : changed;
   }
@@ -260,8 +269,8 @@ export function canSetSheetAmount(drafts: readonly DraftChange[], target: SheetT
 }
 
 // Sets the amount of the sheet's change from the sheet's month to the end of the change. In a
-// later month of a month's sheet, the change splits there: the second part has a new id and the
-// new amount, and it keeps the precedence of the change (inPrecedenceOrder).
+// later month of a month's sheet, the change splits there: the second part has a new id
+// (splitIds) and the new amount, and it keeps the precedence of the change (inPrecedenceOrder).
 export function setSheetAmount(
   drafts: readonly DraftChange[],
   target: SheetTarget,
@@ -272,12 +281,13 @@ export function setSheetAmount(
   if (!found?.canSet) return [...drafts];
   const { rule, split } = found;
   if (!split) return updateChange(drafts, rule.id, { amountText });
+  const nextId = splitIds(newId);
   const parts = asParts(drafts, (draft) =>
     draft !== rule
       ? [draft]
       : [
-          { ...draft, length: target.month - draft.startMonth },
-          { ...draft, id: newId, startMonth: target.month, length: monthsFrom(draft, target.month), amountText },
+          monthsOf(draft, draft.startMonth, target.month - 1, draft.id),
+          { ...monthsOf(draft, target.month, lastMonthOf(draft), nextId()), amountText },
         ],
   );
   return inPrecedenceOrder(parts);
