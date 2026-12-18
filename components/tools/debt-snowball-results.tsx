@@ -114,17 +114,15 @@ export function DebtSnowballResults({
         <p className="mt-2 font-display text-2xl leading-tight font-semibold">{summary.date}</p>
         {summary.detail && <p className="mt-1 tabular-nums">{summary.detail}</p>}
         {hasPlanChanges && <p className="mt-2 text-sm text-muted">{results.summaryAdjustedMonthsNote}</p>}
+        <p className="mt-4 border-t border-ink/10 pt-4">{minimumsOnlyLines(plan, month, results.minimumsOnly).join(" ")}</p>
       </div>
 
-      <div className="grid gap-3">
-        <p>{minimumsOnlyLines(plan, month, results.minimumsOnly).join(" ")}</p>
-        <p>
-          {highestRateFirstLine(plan, month, highestRateFirst)}{" "}
-          <Link href={highestRateFirst.link.href} className="font-bold text-leaf underline underline-offset-4 hover:text-leaf-dark">
-            {highestRateFirst.link.label}
-          </Link>
-        </p>
-      </div>
+      <p>
+        {highestRateFirstLine(plan, month, highestRateFirst)}{" "}
+        <Link href={highestRateFirst.link.href} className="font-bold text-leaf underline underline-offset-4 hover:text-leaf-dark">
+          {highestRateFirst.link.label}
+        </Link>
+      </p>
 
       {plan.finishes && keepPlan}
 

@@ -101,10 +101,10 @@ describe("the debt snowball calculator Tool Page", () => {
     expect(text).not.toContain("With your adjusted months, the payoff date is");
     expect(text).not.toContain("sooner than the plan without them");
     // The Brief's test T2: minimums only, paid off in month 50.
-    expect(text).toContain(
-      "Paying only the minimums, the payoff date is February 2031, with $4,249.61 in total interest. " +
-        "That is 27 months later than the snowball, and $2,343.01 more in interest.",
-    );
+    const minimumsComparison = "Paying only the minimums, the payoff date is February 2031, with $4,249.61 in total interest. " +
+      "That is 27 months later than the snowball, and $2,343.01 more in interest.";
+    const summaryCard = html.match(/<h3[^>]*>Summary<\/h3>([\s\S]*?)<\/div>/);
+    expect(textOf(summaryCard?.[1] ?? "")).toContain(minimumsComparison);
     // The smallest balance has the highest rate, so the two orders are the same.
     expect(text).toContain("Paying the highest rate first gives the same order for these debts. Compare both orders");
     expect(html).toMatch(/<a[^>]*href="\/tools\/debt-payoff-calculator"[^>]*>Compare both orders<\/a>/);
