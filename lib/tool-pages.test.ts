@@ -179,6 +179,9 @@ describe("the debt snowball calculator copy", () => {
   const snowballResults = (results: Record<string, unknown>) =>
     snowballWith({ labels: { ...SNOWBALL.labels, results: { ...SNOWBALL.labels.results, ...results } } });
   const snowballDebts = (...debts: unknown[]) => snowballWith({ example: { ...SNOWBALL.example, debts } });
+  const keepPlan = SNOWBALL.labels.keepPlan;
+  const snowballKeepPlan = (labels: Record<string, unknown>) =>
+    snowballWith({ labels: { ...SNOWBALL.labels, keepPlan: { ...keepPlan, ...labels } } });
 
   it("accepts an example of one debt and an example of ten debts", async () => {
     for (const debts of [[cardA], Array.from({ length: 10 }, (_, index) => ({ ...cardA, name: `Card ${index}` }))]) {
@@ -212,6 +215,20 @@ describe("the debt snowball calculator copy", () => {
         },
       }),
     ],
+    ["no print and CSV labels", snowballWith({ labels: { ...SNOWBALL.labels, keepPlan: undefined } })],
+    ["no label for the print button", snowballKeepPlan({ print: " " })],
+    ["no name for a raised month", snowballKeepPlan({ changes: { ...keepPlan.changes, raised: undefined } })],
+    ["a printout method with no {amount}", snowballKeepPlan({ printout: { ...keepPlan.printout, method: "Smallest balance first." } })],
+    [
+      "a printout note with no {mark}",
+      snowballKeepPlan({ printout: { ...keepPlan.printout, adjustedNote: "Shaded rows are adjusted months." } }),
+    ],
+    [
+      "a printout one-time extra with no {amount}",
+      snowballKeepPlan({ printout: { ...keepPlan.printout, oneTimeExtra: "One-time extra" } }),
+    ],
+    ["no CSV header for the balance", snowballKeepPlan({ csv: { ...keepPlan.csv, balance: undefined } })],
+    ["a CSV file name with no {month}", snowballKeepPlan({ csv: { ...keepPlan.csv, fileName: "debt-snowball-plan" } })],
     ["the debt-snowball tool with the debt payoff calculator's copy", { ...SNOWBALL_PAGE, copy: COPY }],
     ["the debt-payoff tool with the snowball copy", { ...SNOWBALL_PAGE, tool: "debt-payoff" }],
   ])("throws for an entry with %s", async (_label, fields) => {
