@@ -176,7 +176,7 @@ export const DEBT_SNOWBALL_COPY: DebtSnowballCopy = {
   },
   intro: {
     heading: "Debt snowball calculator",
-    body: "Pay off the smallest balance first, then move its payment to the next debt.",
+    body: "The snowball pays off the smallest balance first, then moves its payment to the next debt.",
   },
   readMore: { label: "How to make a debt payoff plan", href: "/blog/debt-payoff-plan" },
   example: {
@@ -325,7 +325,7 @@ export const DEBT_SNOWBALL_COPY: DebtSnowballCopy = {
       debtLimit: DEBT_PAYOFF_COPY.labels.messages.debtLimit,
       neverFinishes: {
         heading: "These payments do not pay off the debts within 600 months",
-        body: "Interest adds up as fast as the payments, or close to it. Try a higher monthly payment.",
+        body: "Interest adds up as fast as the payments, or close to it.",
       },
     },
     keepPlan: {
@@ -361,7 +361,7 @@ export const DEBT_SNOWBALL_COPY: DebtSnowballCopy = {
   },
   secondaryCta: {
     heading: "Keep this plan up to date as you pay",
-    body: "Tend works out the plan again each time you log a payment. Join the waitlist to beta test the app.",
+    body: "Tend works out the plan again each time you log a payment. Join the waitlist to beta test Tend.",
   },
   assumptions: {
     heading: "How we calculate this",
@@ -380,7 +380,7 @@ export const DEBT_SNOWBALL_COPY: DebtSnowballCopy = {
     items: [
       {
         question: "How does the debt snowball work?",
-        answer: "You pay the minimums on every debt and put the rest on the smallest balance.",
+        answer: "The snowball pays the minimums on every debt and puts the rest on the smallest balance.",
       },
     ],
   },
