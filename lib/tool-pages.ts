@@ -273,6 +273,41 @@ export const debtSnowballCopySchema = z.strictObject({
       // In place of the results heading, when the plan never finishes.
       neverFinishes: z.strictObject({ heading: text, body: text }),
     }),
+    // The plan to keep: a printed checklist and a CSV file (lib/debt-snowball-keep.ts).
+    keepPlan: z.strictObject({
+      // The two buttons.
+      print: text,
+      download: text,
+      // The names of the adjusted months, in the printout and in the CSV. raised comes after
+      // differentAmount when the tool raised the amount to the minimums.
+      changes: z.strictObject({ minimumsOnly: text, differentAmount: text, oneTimeExtra: text, raised: text }),
+      // The printout shows the results heading, the summary line and the estimate note too.
+      printout: z.strictObject({
+        method: textWith("amount"),
+        // Below the method, when a month is adjusted. {mark} is the mark of those months.
+        adjustedNote: textWith("mark"),
+        // The column headers. A column for each debt, with its name, comes after month.
+        month: text,
+        total: text,
+        note: text,
+        // After the payment that pays off a debt.
+        paidOff: text,
+        // In the note column, in place of changes.oneTimeExtra.
+        oneTimeExtra: textWith("amount"),
+        footer: text,
+      }),
+      csv: z.strictObject({
+        // The column headers.
+        month: text,
+        calendarMonth: text,
+        debt: text,
+        payment: text,
+        balance: text,
+        change: text,
+        // {month} is the month of the download, as YYYY-MM. The page adds ".csv".
+        fileName: textWith("month"),
+      }),
+    }),
   }),
 });
 

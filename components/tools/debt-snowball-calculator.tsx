@@ -15,6 +15,7 @@ import {
   settledNames,
   type TypedAmount,
 } from "./debt-payoff-form";
+import { KeepPlan } from "./debt-snowball-keep-plan";
 import { DebtSnowballResults, type SnowballResult } from "./debt-snowball-results";
 import { DebtTypeMenu } from "./debt-type-menu";
 import { MonthlyAmount } from "./monthly-amount";
@@ -163,6 +164,19 @@ export function DebtSnowballCalculator({
         month={month}
         labels={labels}
         secondaryCta={secondaryCta}
+        keepPlan={
+          result &&
+          typeof amount === "number" && (
+            <KeepPlan
+              plan={result.plan}
+              names={result.names}
+              month={month}
+              amount={amount}
+              isExample={showsExample}
+              labels={labels}
+            />
+          )
+        }
       />
     </div>
   );
