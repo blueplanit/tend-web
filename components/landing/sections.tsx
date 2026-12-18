@@ -105,7 +105,7 @@ export function Hero({
 }
 
 export function HowItWorks({ howItWorks }: { howItWorks: LandingCopy["howItWorks"] }) {
-  // Four steps fill a 2 × 2 grid. In three columns, the fourth step sits alone on a row.
+  // The landing page has four steps. Two columns show them as two full rows. Other counts keep three columns.
   const gridColumnsClass = howItWorks.steps.length === 4 ? "md:grid-cols-2" : "md:grid-cols-3";
   return (
     <section id="how-it-works" className="scroll-mt-20 bg-white py-16 md:py-24">
