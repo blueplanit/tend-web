@@ -264,8 +264,11 @@ export const debtSnowballCopySchema = z.strictObject({
 
 export type DebtSnowballCopy = z.infer<typeof debtSnowballCopySchema>;
 
-// The labels and messages that the parts of the debt form read.
-export type DebtFieldsCopy = z.infer<typeof debtFieldsSchema>;
+// The labels and messages that the parts of the debt form read. Only the debt payoff calculator
+// has the labels of the two interest choices.
+type DebtPayoffFieldsCopy = z.infer<typeof debtFieldsSchema>;
+export type InterestChoiceCopy = Pick<DebtPayoffFieldsCopy, "compoundsDaily" | "simpleDaily">;
+export type DebtFieldsCopy = Omit<DebtPayoffFieldsCopy, keyof InterestChoiceCopy>;
 export type DebtFormLabels = {
   fields: DebtFieldsCopy;
   messages: Pick<DebtSnowballCopy["labels"]["messages"], keyof typeof formMessages>;
