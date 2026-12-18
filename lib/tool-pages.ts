@@ -250,10 +250,11 @@ export const debtSnowballCopySchema = z.strictObject({
       // The heading of the reader's results, and of the example's results.
       heading: text,
       exampleHeading: text,
-      // The summary of the current plan below the charts. Existing entries use this default.
-      summaryHeading: text.default("Summary"),
-      summaryMonthsAndInterest: textWith("months", "interest").default("{months} · {interest} total interest paid"),
-      summaryAdjustedMonthsNote: text.default("This estimate accounts for the adjusted months."),
+      // The summary of the plan below the charts: the months and the total interest. The note
+      // shows when the plan has adjusted months.
+      summaryHeading: text,
+      summaryMonthsAndInterest: textWith("months", "interest"),
+      summaryAdjustedMonthsNote: text,
       // Below the heading.
       estimateNote: text,
       // Names the debts that still miss a usable number. The results leave them out.
@@ -263,16 +264,13 @@ export const debtSnowballCopySchema = z.strictObject({
       // One debt in the list, such as "Card A paid off: month 5". Its calendar month shows next to it.
       paidOff: textWith("name", "month"),
       notPaidOff: textWith("name"),
-      // The plan compared with minimums only. The new layout fields default for older Contentful
-      // entries; result is retained as an optional legacy field.
+      // The plan compared with minimums only: a heading, the months and the total interest, then
+      // the difference. sameMonth and same take the place of comparison when the months or the
+      // interest are the same.
       minimumsOnly: z.strictObject({
-        heading: text.default("If you paid only the minimums"),
-        detail: textWith("months", "interest").default("{months} · {interest} total interest paid"),
-        comparison: textWith("months", "amount").default(
-          "Compared with your snowball: {months} longer · {amount} more interest",
-        ),
-        result: textWith("date", "interest").optional(),
-        later: textWith("months", "amount"),
+        heading: text,
+        detail: textWith("months", "interest"),
+        comparison: textWith("months", "amount"),
         sameMonth: textWith("amount"),
         same: text,
         neverFinishes: text,
@@ -362,20 +360,6 @@ export const debtSnowballCopySchema = z.strictObject({
         lateFees: text,
         noEffect: textWith("months"),
       }),
-      // Older Contentful entries may still include the former comparison text.
-      result: z.strictObject({
-        result: textWith("date", "interest"),
-        comparison: textWith("finish", "interest"),
-        sooner: textWith("months"),
-        later: textWith("months"),
-        sameMonth: text,
-        lessInterest: textWith("amount"),
-        moreInterest: textWith("amount"),
-        sameInterest: text,
-        same: text,
-        baseNeverFinishes: text,
-        neverFinishes: text,
-      }).optional(),
     }),
     // The two charts below the results: the total balance, then the payment of each month.
     // They share the month axis. Each chart has a text version for screen readers.

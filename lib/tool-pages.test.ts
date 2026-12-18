@@ -215,33 +215,6 @@ describe("the debt snowball calculator copy", () => {
     }
   });
 
-  it("uses a default results summary heading and accepts an edited heading", async () => {
-    for (const [summaryHeading, expected] of [[undefined, "Summary"], ["Plan summary", "Plan summary"]]) {
-      const fields = snowballResults({ summaryHeading });
-      deliveryApiServes({ items: [pageEntry(fields)] }, { items: [pageEntry(fields)] });
-
-      expect((await getToolPage("debt-snowball-calculator"))?.copy.labels.results).toMatchObject({ summaryHeading: expected });
-    }
-  });
-
-  it("accepts older copy and copy without the former adjusted-month comparison", async () => {
-    for (const result of [SNOWBALL.labels.adjustMonths.result, undefined]) {
-      const fields = snowballWith({
-        labels: {
-          ...SNOWBALL.labels,
-          adjustMonths: { ...SNOWBALL.labels.adjustMonths, result },
-          results: { ...SNOWBALL.labels.results, summaryMonthsAndInterest: undefined, summaryAdjustedMonthsNote: undefined },
-        },
-      });
-      deliveryApiServes({ items: [pageEntry(fields)] }, { items: [pageEntry(fields)] });
-
-      expect((await getToolPage("debt-snowball-calculator"))?.copy.labels.results).toMatchObject({
-        summaryMonthsAndInterest: "{months} · {interest} total interest paid",
-        summaryAdjustedMonthsNote: "This estimate accounts for the adjusted months.",
-      });
-    }
-  });
-
   it.each([
     ["no example", snowballWith({ example: undefined })],
     ["no summary labels", snowballWith({ labels: { ...SNOWBALL.labels, summary: undefined } })],
@@ -264,13 +237,19 @@ describe("the debt snowball calculator copy", () => {
     ["minimums only with an amount", snowballChanges({ ...minimumsOnly, amount: 100 })],
     ["a plan change of an unknown type", snowballChanges({ ...minimumsOnly, type: "skip" })],
     ["no labels to adjust months", snowballWith({ labels: { ...SNOWBALL.labels, adjustMonths: undefined } })],
+    ["no results summary heading", snowballResults({ summaryHeading: undefined })],
+    ["no results summary note on adjusted months", snowballResults({ summaryAdjustedMonthsNote: undefined })],
     [
-      "an adjusted-months result with no {date}",
-      snowballAdjust({ result: { ...SNOWBALL.labels.adjustMonths.result, result: "With your adjusted months: {interest}." } }),
+      "no minimums-only heading",
+      snowballResults({ minimumsOnly: { ...SNOWBALL.labels.results.minimumsOnly, heading: undefined } }),
     ],
     [
-      "no adjusted-months result for a plan without them that does not finish",
-      snowballAdjust({ result: { ...SNOWBALL.labels.adjustMonths.result, baseNeverFinishes: undefined } }),
+      "no minimums-only comparison",
+      snowballResults({ minimumsOnly: { ...SNOWBALL.labels.results.minimumsOnly, comparison: undefined } }),
+    ],
+    [
+      "the former adjusted-months comparison",
+      snowballAdjust({ result: { result: "With your adjusted months, the payoff date is {date}." } }),
     ],
     [
       "a usual-plan note below the minimums with no {amount}",
