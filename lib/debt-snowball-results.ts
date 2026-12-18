@@ -63,17 +63,21 @@ export function payoffLines(
 // Minimums only never pays off the debts sooner than the snowball, or with less interest.
 export function minimumsOnlyLines(plan: SnowballPlan, month: string, labels: Labels["results"]["minimumsOnly"]) {
   const minimums = plan.minimumsOnly;
-  if (!minimums.finishes) return [labels.neverFinishes];
-  const result = fillText(labels.result, {
+  if (!minimums.finishes) return { heading: labels.heading, detail: labels.neverFinishes, comparison: null };
+  const detail = fillText(labels.detail, {
     date: formatMonthAfter(month, minimums.months),
     interest: dollars.format(minimums.interest),
   });
-  if (!plan.finishes) return [result];
+  if (!plan.finishes) return { heading: labels.heading, detail, comparison: null };
   const months = minimums.months - plan.months;
   const amount = dollars.format(Math.max(0, minimums.interest - plan.interest));
-  if (months > 0) return [result, fillText(labels.later, { months: formatMonths(months), amount })];
-  if (minimums.interest - plan.interest >= CENT) return [result, fillText(labels.sameMonth, { amount })];
-  return [result, labels.same];
+  const comparison =
+    months > 0
+      ? fillText(labels.comparison, { months: formatMonths(months), amount })
+      : minimums.interest - plan.interest >= CENT
+        ? fillText(labels.sameMonth, { amount })
+        : labels.same;
+  return { heading: labels.heading, detail, comparison };
 }
 
 // One neutral line on the highest rate first, with the same debts and monthly amount. When the

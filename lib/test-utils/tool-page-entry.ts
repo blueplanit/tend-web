@@ -212,11 +212,13 @@ export const DEBT_SNOWBALL_COPY: DebtSnowballCopy = {
       paidOff: "{name} paid off: month {month}",
       notPaidOff: "{name}: not paid off within 600 months",
       minimumsOnly: {
-        result: "Paying only the minimums, the payoff date is {date}, with {interest} in total interest.",
+        heading: "If you paid only the minimums",
+        detail: "Debt-free: {date} · Total interest paid: {interest}",
+        comparison: "Compared with your snowball: {months} longer · {amount} more interest",
         later: "That is {months} later than the snowball, and {amount} more in interest.",
-        sameMonth: "That is the same payoff month as the snowball, and {amount} more in interest.",
-        same: "That is the same as the snowball.",
-        neverFinishes: "Paying only the minimums, the debts are not paid off within 600 months.",
+        sameMonth: "Compared with your snowball: same payoff month · {amount} more interest",
+        same: "Compared with your snowball: same payoff month and interest.",
+        neverFinishes: "The debts are not paid off within 600 months.",
       },
       highestRateFirst: {
         result: "Paying the highest rate first would cost {interest} and finish {finish}.",

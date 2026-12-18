@@ -263,10 +263,15 @@ export const debtSnowballCopySchema = z.strictObject({
       // One debt in the list, such as "Card A paid off: month 5". Its calendar month shows next to it.
       paidOff: textWith("name", "month"),
       notPaidOff: textWith("name"),
-      // The plan compared with minimums only. result comes first, then one of later, sameMonth
-      // or same.
+      // The plan compared with minimums only. The new layout fields default for older Contentful
+      // entries; result is retained as an optional legacy field.
       minimumsOnly: z.strictObject({
-        result: textWith("date", "interest"),
+        heading: text.default("If you paid only the minimums"),
+        detail: textWith("date", "interest").default("Debt-free: {date} · Total interest paid: {interest}"),
+        comparison: textWith("months", "amount").default(
+          "Compared with your snowball: {months} longer · {amount} more interest",
+        ),
+        result: textWith("date", "interest").optional(),
         later: textWith("months", "amount"),
         sameMonth: textWith("amount"),
         same: text,

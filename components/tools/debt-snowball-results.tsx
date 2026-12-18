@@ -69,6 +69,7 @@ export function DebtSnowballResults({
     ...labels.summary,
     monthsAndInterest: results.summaryMonthsAndInterest,
   });
+  const minimumsOnly = minimumsOnlyLines(plan, month, results.minimumsOnly);
   return (
     <section
       aria-labelledby={headingId}
@@ -114,7 +115,11 @@ export function DebtSnowballResults({
         <p className="mt-2 font-display text-2xl leading-tight font-semibold">{summary.date}</p>
         {summary.detail && <p className="mt-1 tabular-nums">{summary.detail}</p>}
         {hasPlanChanges && <p className="mt-2 text-sm text-muted">{results.summaryAdjustedMonthsNote}</p>}
-        <p className="mt-4 border-t border-ink/10 pt-4">{minimumsOnlyLines(plan, month, results.minimumsOnly).join(" ")}</p>
+        <div className="mt-4 border-t border-ink/10 pt-4">
+          <h4 className="font-semibold">{minimumsOnly.heading}</h4>
+          <p className="mt-1">{minimumsOnly.detail}</p>
+          {minimumsOnly.comparison && <p className="mt-1 text-sm text-muted">{minimumsOnly.comparison}</p>}
+        </div>
       </div>
 
       <p>
