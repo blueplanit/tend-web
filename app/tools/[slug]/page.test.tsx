@@ -85,8 +85,10 @@ describe("the debt snowball calculator Tool Page", () => {
     expect(text).toContain("Adjust specific months");
     expect(text).toContain("March 2027 to April 2027: minimums only");
     expect(text).toContain("June 2027: $1,000 extra");
-    expect(text).toContain("Example Debt-free in November 2028");
-    expect(text).toContain("23 months · $1,906.60 interest");
+    // The summary under the header shows the plan without the changes: the Brief's test T1.
+    expect(text).toContain("Example Debt-free in January 2029");
+    expect(text).toContain("25 months · $2,081.66 interest");
+    expect(text).not.toContain("23 months · $1,906.60 interest");
     expect(text).toContain("The example plan These results are estimates. Your real numbers can differ.");
     expect(text).toContain("Card A paid off: month 6 June 2027");
     expect(text).toContain("Card B paid off: month 13 January 2028");

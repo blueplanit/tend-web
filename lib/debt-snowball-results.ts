@@ -14,8 +14,12 @@ type Labels = DebtSnowballCopy["labels"];
 // Two amounts of interest that differ by less than a cent are the same.
 const CENT = 0.005;
 
-// The line under the page header: the debt-free date, then the months and the total interest.
-export function summaryLine(plan: SnowballPlan, month: string, labels: Labels["summary"]) {
+// A summary line: the debt-free date, then the months and the total interest.
+export function summaryLine(
+  plan: Pick<SnowballPlan, "months" | "interest" | "finishes">,
+  month: string,
+  labels: Labels["summary"],
+) {
   if (!plan.finishes) return { date: labels.neverFinishes };
   return {
     date: fillText(labels.debtFreeDate, { date: formatMonthAfter(month, plan.months) }),

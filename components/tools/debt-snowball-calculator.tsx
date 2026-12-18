@@ -210,8 +210,9 @@ export function DebtSnowballCalculator({
   );
 }
 
-// The debt-free date, the months and the total interest. It stays under the page header while
-// the reader scrolls, so the reader sees each change to the plan.
+// The debt-free date, the months and the total interest of the plan without the plan changes.
+// It stays under the page header while the reader scrolls. The results show what the plan
+// changes do.
 function Summary({
   plan,
   isExample,
@@ -223,7 +224,7 @@ function Summary({
   month: string;
   labels: DebtSnowballCopy["labels"]["summary"];
 }) {
-  const { date, detail } = summaryLine(plan, month, labels);
+  const { date, detail } = summaryLine(plan.withoutChanges, month, labels);
   return (
     <div
       role="status"
