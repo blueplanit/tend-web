@@ -117,6 +117,10 @@ describe("getToolPage", () => {
     ["a debt label with no {number}", { ...PUBLISHED, copy: withLabels("fields", { debt: "Debt" }) }],
     ["a remove label with no {name}", { ...PUBLISHED, copy: withLabels("fields", { removeDebt: "Remove" }) }],
     ["an empty message for a wrong APR", { ...PUBLISHED, copy: withLabels("messages", { invalidApr: " " }) }],
+    // Both calculators have the "Type of debt" menu. It replaced the two interest choices.
+    ["the labels of the two interest choices", { ...PUBLISHED, copy: withLabels("fields", { compoundsDaily: "Credit card", simpleDaily: "Loan" }) }],
+    ["no labels for the types of debt", { ...PUBLISHED, copy: withLabels("fields", { debtTypes: undefined }) }],
+    ["no lines below the menu", { ...PUBLISHED, copy: withLabels("fields", { interestNotes: undefined }) }],
   ])("throws for an entry with %s, when the page read serves a version newer than the listing", async (_label, fields) => {
     deliveryApiServes({ items: [pageEntry(PUBLISHED)] }, { items: [pageEntry(fields)] });
 
@@ -311,8 +315,6 @@ describe("the debt snowball calculator copy", () => {
     ["an empty label for the mortgage type", snowballFields({ debtTypes: { ...debtTypes, mortgage: " " } })],
     ["no line for simple interest", snowballFields({ interestNotes: { ...interestNotes, simpleDaily: undefined } })],
     ["no help note for the type of debt", snowballFields({ interestHelp: undefined })],
-    // The menu takes the place of the two interest choices of the debt payoff calculator.
-    ["the labels of the two interest choices", snowballFields({ compoundsDaily: "Credit card", simpleDaily: "Loan" })],
     ["no print and CSV labels", snowballWith({ labels: { ...SNOWBALL.labels, keepPlan: undefined } })],
     ["no label for the print button", snowballKeepPlan({ print: " " })],
     ["no name for a raised month", snowballKeepPlan({ changes: { ...keepPlan.changes, raised: undefined } })],

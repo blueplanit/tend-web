@@ -74,11 +74,17 @@ const debtFieldsSchema = z.strictObject({
   balance: text,
   apr: text,
   minimumPayment: text,
-  // Screen readers read it, before the two interest types.
+  // The label of the "Type of debt" menu. The key has its old name: the label was first on two
+  // interest choices, and a new name changes the live entries.
   interestType: text,
-  compoundsDaily: text,
-  simpleDaily: text,
-  // The note behind the "?" button. Screen readers read the label of the button.
+  // The name of each type in the menu (lib/debt-types.ts). Each type needs one, and no other
+  // key is valid.
+  debtTypes: z.record(z.enum(DEBT_TYPES), text),
+  // Below the menu, in smaller text: how the plan adds interest for the chosen type. Screen
+  // readers read it as the description of the menu.
+  interestNotes: z.strictObject({ compoundsDaily: text, simpleDaily: text }),
+  // The note behind the "?" button, next to the first debt's menu. Screen readers read the
+  // label of the button.
   interestHelp: z.strictObject({ button: text, note: text }),
   monthlyAmount: text,
   // Screen readers read it. The slider sets the same amount as the field.
@@ -155,7 +161,6 @@ export const debtPayoffCopySchema = z.strictObject({
     monthlyAmount: z.number().positive(),
   }),
   labels: z.strictObject({
-    // The labels of the debts and the monthly amount. The two interest types have a label each.
     fields: debtFieldsSchema,
     results: z.strictObject({
       // Screen readers read it, as the name of the results.
@@ -209,21 +214,8 @@ export const debtPayoffCopySchema = z.strictObject({
 
 export type DebtPayoffCopy = z.infer<typeof debtPayoffCopySchema>;
 
-// The debt fields of the debt snowball calculator. A "Type of debt" menu takes the place of the
-// two interest choices: interestType is its label, and interestHelp is the note next to the
-// first debt's menu.
-const debtSnowballFieldsSchema = debtFieldsSchema.omit({ compoundsDaily: true, simpleDaily: true }).extend({
-  // The name of each type in the menu (lib/debt-types.ts). Each type needs one, and no other
-  // key is valid.
-  debtTypes: z.record(z.enum(DEBT_TYPES), text),
-  // Below the menu, in smaller text: how the plan adds interest for the chosen type. Screen
-  // readers read it as the description of the menu.
-  interestNotes: z.strictObject({ compoundsDaily: text, simpleDaily: text }),
-});
-
-// The copy of the debt snowball calculator. The form has the fields of the debt payoff
-// calculator, with a "Type of debt" menu in place of the two interest choices. The results show
-// one plan: smallest balance first (snowball).
+// The copy of the debt snowball calculator. The form has the same fields as the debt payoff
+// calculator. The results show one plan: smallest balance first (snowball).
 export const debtSnowballCopySchema = z.strictObject({
   ...sharedCopy,
   // The worked example that the page opens with.
@@ -236,7 +228,7 @@ export const debtSnowballCopySchema = z.strictObject({
     changes: z.array(exampleChangeSchema).max(2).default([]),
   }),
   labels: z.strictObject({
-    fields: debtSnowballFieldsSchema,
+    fields: debtFieldsSchema,
     // The debt-free date, the months and the total interest, in both summaries.
     summary: z.strictObject({
       // Before the date, while the example shows.
@@ -458,11 +450,8 @@ export const debtSnowballCopySchema = z.strictObject({
 
 export type DebtSnowballCopy = z.infer<typeof debtSnowballCopySchema>;
 
-// The labels and messages that the parts of the debt form read. Only the debt payoff calculator
-// has the labels of the two interest choices.
-type DebtPayoffFieldsCopy = z.infer<typeof debtFieldsSchema>;
-export type InterestChoiceCopy = Pick<DebtPayoffFieldsCopy, "compoundsDaily" | "simpleDaily">;
-export type DebtFieldsCopy = Omit<DebtPayoffFieldsCopy, keyof InterestChoiceCopy>;
+// The labels and messages that the parts of the debt form read. Both calculators have them.
+export type DebtFieldsCopy = z.infer<typeof debtFieldsSchema>;
 export type DebtFormLabels = {
   fields: DebtFieldsCopy;
   messages: Pick<DebtSnowballCopy["labels"]["messages"], keyof typeof formMessages>;

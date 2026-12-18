@@ -144,6 +144,14 @@ _Avoid_: landing page (that is the home page, and any page where a visit starts)
 A free calculator or other tool on the website, at `/tools/<slug>`, such as the debt payoff calculator. Each tool needs code. Its copy goes live from Contentful, with no deploy.
 _Avoid_: free tool, utility, widget
 
+**Type of debt**:
+What the reader calls one debt: a credit card, store card, car loan, student loan, personal loan, mortgage or other loan. The reader picks it in each calculator. It sets the interest type of the debt.
+_Avoid_: debt kind, debt category
+
+**Interest type**:
+How a debt adds interest. It compounds daily (interest on the balance and on past interest) or it is simple daily (interest on the balance only). The calculators set it from the type of debt. The reader does not pick it.
+_Avoid_: interest choice, which was the old field
+
 **Plan change**:
 One change to the monthly amount for a run of months, in the debt snowball calculator. It has one of three types: minimums only, a different amount, or a one-time extra. The page calls a month with a plan change an adjusted month.
 _Avoid_: override, exception, snowflake

@@ -1,19 +1,31 @@
 "use client";
 
-import { DEBT_TYPES, DEFAULT_DEBT_TYPE, interestTypeOf } from "@/lib/debt-types";
-import type { DebtSnowballCopy } from "@/lib/tool-pages";
-import type { InterestFieldProps } from "./debt-payoff-form";
+import type { InterestType } from "@/lib/debt-payoff";
+import { DEBT_TYPES, DEFAULT_DEBT_TYPE, interestTypeOf, type DebtType } from "@/lib/debt-types";
+import type { DebtFieldsCopy } from "@/lib/tool-pages";
 import { HelpNote } from "./help-note";
 import { labelClass } from "./number-field";
 
-// The "Type of debt" menu of one debt, in the debt snowball calculator. The reader picks the type
-// that they know, and the type sets the interest type of the plan. A line below the menu says
-// how the plan adds interest. The type stays in the browser, as the other fields do.
+// The "Type of debt" menu of one debt, in each calculator with debt fields. The reader picks the
+// type that they know, and the type sets the interest type of the plan. A line below the menu
+// says how the plan adds interest. The type stays in the browser, as the other fields do.
 
-type Fields = DebtSnowballCopy["labels"]["fields"];
-
-export function DebtTypeMenu({ row, index, id, change, fields }: InterestFieldProps & { fields: Fields }) {
-  const debtType = row.debtType ?? DEFAULT_DEBT_TYPE;
+export function DebtTypeMenu({
+  debtType = DEFAULT_DEBT_TYPE,
+  isFirst,
+  id,
+  onChange,
+  fields,
+}: {
+  // A new debt has no type: the menu then shows the default type.
+  debtType?: DebtType;
+  // The help note shows next to the first debt's menu only.
+  isFirst: boolean;
+  // The start of each element id in this debt.
+  id: string;
+  onChange: (values: { debtType: DebtType; interestType: InterestType }) => void;
+  fields: DebtFieldsCopy;
+}) {
   const interestNote =
     interestTypeOf(debtType) === "compounds-daily"
       ? fields.interestNotes.compoundsDaily
@@ -32,7 +44,7 @@ export function DebtTypeMenu({ row, index, id, change, fields }: InterestFieldPr
           aria-describedby={`${id}-type-note`}
           onChange={(event) => {
             const type = DEBT_TYPES.find((key) => key === event.target.value);
-            if (type) change({ debtType: type, interestType: interestTypeOf(type) });
+            if (type) onChange({ debtType: type, interestType: interestTypeOf(type) });
           }}
           // 16px text: iOS zooms the page when a smaller field gets the focus.
           className="h-12 min-w-0 flex-1 cursor-pointer rounded-xl border border-ink/55 bg-white px-3 text-base focus:outline-2 focus:outline-leaf"
@@ -44,7 +56,7 @@ export function DebtTypeMenu({ row, index, id, change, fields }: InterestFieldPr
           ))}
         </select>
         {/* Once is enough. */}
-        {index === 0 && <HelpNote {...fields.interestHelp} />}
+        {isFirst && <HelpNote {...fields.interestHelp} />}
       </div>
       <p id={`${id}-type-note`} className="mt-1 text-xs text-muted">
         {interestNote}
