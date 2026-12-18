@@ -61,11 +61,11 @@ export function payoffLines(
 
 // The plan compared with minimums only: the minimums-only result, then the difference.
 // Minimums only never pays off the debts sooner than the snowball, or with less interest.
-export function minimumsOnlyLines(plan: SnowballPlan, month: string, labels: Labels["results"]["minimumsOnly"]) {
+export function minimumsOnlyLines(plan: SnowballPlan, labels: Labels["results"]["minimumsOnly"]) {
   const minimums = plan.minimumsOnly;
   if (!minimums.finishes) return { heading: labels.heading, detail: labels.neverFinishes, comparison: null };
   const detail = fillText(labels.detail, {
-    date: formatMonthAfter(month, minimums.months),
+    months: formatMonths(minimums.months),
     interest: dollars.format(minimums.interest),
   });
   if (!plan.finishes) return { heading: labels.heading, detail, comparison: null };

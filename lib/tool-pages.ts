@@ -267,7 +267,7 @@ export const debtSnowballCopySchema = z.strictObject({
       // entries; result is retained as an optional legacy field.
       minimumsOnly: z.strictObject({
         heading: text.default("If you paid only the minimums"),
-        detail: textWith("date", "interest").default("Debt-free: {date} · Total interest paid: {interest}"),
+        detail: textWith("months", "interest").default("{months} · {interest} total interest paid"),
         comparison: textWith("months", "amount").default(
           "Compared with your snowball: {months} longer · {amount} more interest",
         ),

@@ -213,7 +213,7 @@ export const DEBT_SNOWBALL_COPY: DebtSnowballCopy = {
       notPaidOff: "{name}: not paid off within 600 months",
       minimumsOnly: {
         heading: "If you paid only the minimums",
-        detail: "Debt-free: {date} · Total interest paid: {interest}",
+        detail: "{months} · {interest} total interest paid",
         comparison: "Compared with your snowball: {months} longer · {amount} more interest",
         later: "That is {months} later than the snowball, and {amount} more in interest.",
         sameMonth: "Compared with your snowball: same payoff month · {amount} more interest",

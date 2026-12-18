@@ -283,7 +283,7 @@ describe("the debt snowball calculator copy", () => {
     ["a payoff line with no {month}", snowballResults({ paidOff: "{name} paid off" })],
     [
       "a minimums-only result with no {interest}",
-      snowballResults({ minimumsOnly: { ...SNOWBALL.labels.results.minimumsOnly, detail: "Paying only the minimums: {date}." } }),
+      snowballResults({ minimumsOnly: { ...SNOWBALL.labels.results.minimumsOnly, detail: "Debt-free in {months} months." } }),
     ],
     [
       "a highest-rate-first line with no {date} when only that plan finishes",

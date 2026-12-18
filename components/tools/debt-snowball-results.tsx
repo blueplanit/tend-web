@@ -69,7 +69,7 @@ export function DebtSnowballResults({
     ...labels.summary,
     monthsAndInterest: results.summaryMonthsAndInterest,
   });
-  const minimumsOnly = minimumsOnlyLines(plan, month, results.minimumsOnly);
+  const minimumsOnly = minimumsOnlyLines(plan, results.minimumsOnly);
   return (
     <section
       aria-labelledby={headingId}
