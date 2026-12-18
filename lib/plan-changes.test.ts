@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   canSetMonthRule,
+  canSetSheetRule,
   changesInMonth,
+  setSheetExtra,
+  setSheetLength,
+  setSheetRule,
+  sheetChanges,
   draftsFromExample,
   dropUnfinished,
   isFull,
@@ -200,6 +205,67 @@ describe("the changes of one month", () => {
     expect(setMonthRule([], 600, "minimumsOnly", "new")).toEqual([tight(600, "new")]);
     expect(setMonthRule([], 601, "minimumsOnly", "new")).toEqual([]);
     expect(setMonthExtra([], 601, "100", "new")).toEqual([]);
+  });
+});
+
+describe("the sheet of a chip", () => {
+  // Two changes on the same start month: "late" wins in months 3 and 4, so "early" is in effect
+  // in no month. Two one-time extras share month 6.
+  const drafts = [
+    tight(3, "early", 2),
+    different(3, "late", 2, "300"),
+    extra(6, "50", "first-extra"),
+    extra(6, "70", "second-extra"),
+  ];
+  const chip = (changeId: string) => ({ month: drafts.find(({ id }) => id === changeId)!.startMonth, changeId });
+
+  it("edits its own change, also where a later change is in effect", () => {
+    expect(sheetChanges(drafts, chip("early"))).toEqual({ edits: "rule", rule: drafts[0], extra: undefined });
+    expect(sheetChanges(drafts, chip("late"))).toEqual({ edits: "rule", rule: drafts[1], extra: undefined });
+  });
+
+  it("edits each one-time extra of a month on its own", () => {
+    expect(sheetChanges(drafts, chip("second-extra"))).toEqual({ edits: "extra", rule: undefined, extra: drafts[3] });
+
+    const edited = setSheetExtra(drafts, chip("second-extra"), "90", "new");
+    expect(edited).toEqual([drafts[0], drafts[1], drafts[2], extra(6, "90", "second-extra")]);
+  });
+
+  it("keeps an emptied one-time extra until the sheet closes, then removes only that one", () => {
+    const emptied = setSheetExtra(drafts, chip("second-extra"), "", "new");
+
+    expect(emptied[3]).toEqual(extra(6, "", "second-extra"));
+    expect(dropUnfinished(emptied)).toEqual(drafts.slice(0, 3));
+  });
+
+  it("sets the type and the number of months of its own change", () => {
+    const retyped = setSheetRule(drafts, chip("early"), "differentAmount", "new");
+    expect(retyped[0]).toEqual({ ...drafts[0], type: "differentAmount" });
+    expect(retyped.slice(1)).toEqual(drafts.slice(1));
+
+    expect(setSheetLength(drafts, chip("early"), 5)[0]).toEqual(tight(3, "early", 5));
+    expect(setSheetLength(drafts, chip("early"), 5)[1]).toEqual(drafts[1]);
+  });
+
+  it("removes its own change for the usual plan, then edits the month", () => {
+    const removed = setSheetRule(drafts, chip("early"), "plan", "new");
+
+    expect(removed).toEqual(drafts.slice(1));
+    expect(sheetChanges(removed, chip("early"))).toEqual({ edits: "month", ...changesInMonth(removed, 3) });
+  });
+
+  it("can take each rule, as it adds no change", () => {
+    const full = [...tenChanges.slice(0, 9), different(20, "own")];
+
+    expect(canSetSheetRule(full, { month: 20, changeId: "own" }, "minimumsOnly")).toBe(true);
+  });
+
+  it("edits the change in effect when the reader taps a month, as before", () => {
+    expect(sheetChanges(drafts, { month: 3 })).toEqual({ edits: "month", rule: drafts[1], extra: undefined });
+    expect(sheetChanges(drafts, { month: 6 })).toEqual({ edits: "month", rule: undefined, extra: drafts[2] });
+    expect(setSheetLength(drafts, { month: 4 }, 3)).toEqual(setMonthLength(drafts, 4, 3));
+    expect(setSheetRule(drafts, { month: 4 }, "plan", "new")).toEqual(setMonthRule(drafts, 4, "plan", "new"));
+    expect(setSheetExtra(drafts, { month: 6 }, "", "new")).toEqual(setMonthExtra(drafts, 6, "", "new"));
   });
 });
 

@@ -21,20 +21,21 @@ import { summaryLine } from "@/lib/debt-snowball-results";
 import { fillText } from "@/lib/fill-text";
 import { shortDollars } from "@/lib/money";
 import {
-  canSetMonthRule,
-  changesInMonth,
+  canSetSheetRule,
   draftsFromExample,
   dropUnfinished,
   isFull,
   removeChange,
   monthsFrom,
-  setMonthExtra,
-  setMonthLength,
-  setMonthRule,
+  setSheetExtra,
+  setSheetLength,
+  setSheetRule,
+  sheetChanges,
   toPlanChanges,
   updateChange,
   type DraftChange,
   type MonthRuleChoice,
+  type SheetTarget,
 } from "@/lib/plan-changes";
 import type { DebtSnowballCopy } from "@/lib/tool-pages";
 import { FieldError, labelClass, NumberInput } from "./number-field";
@@ -42,7 +43,8 @@ import { FieldError, labelClass, NumberInput } from "./number-field";
 // The optional "Adjust specific months" section of the debt snowball calculator. The reader
 // taps a calendar month in a strip. A sheet then sets that month: the usual plan, minimums only
 // or a different amount, for a number of months, and a one-time extra. Each plan change shows
-// as a chip, also while the section is collapsed, because it changes the results.
+// as a chip, also while the section is collapsed, because it changes the results. A tap on a
+// chip opens the sheet on that one change.
 // The plan changes stay in the browser tab, as the rest of the reader's numbers do.
 
 type Labels = DebtSnowballCopy["labels"];
@@ -112,7 +114,7 @@ export function AdjustMonths({
     setDrafts(update);
   };
   const [isOpen, setIsOpen] = useState(false);
-  const [sheetMonth, setSheetMonth] = useState<number | null>(null);
+  const [sheet, setSheet] = useState<SheetTarget | null>(null);
   const headingId = useId();
   const panelId = useId();
   const changes = toPlanChanges(drafts);
@@ -153,7 +155,7 @@ export function AdjustMonths({
               month={month}
               names={names}
               labels={labels}
-              onOpen={setSheetMonth}
+              onOpen={(planMonth) => setSheet({ month: planMonth })}
             />
             <p className="mt-1 flex items-center gap-2 text-sm text-muted">
               <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-ink" />
@@ -171,7 +173,7 @@ export function AdjustMonths({
               <li key={change.id} className="flex max-w-full items-center rounded-full bg-warm text-sm font-bold">
                 <button
                   type="button"
-                  onClick={() => setSheetMonth(change.startMonth)}
+                  onClick={() => setSheet({ month: change.startMonth, changeId: change.id })}
                   className={`min-h-11 min-w-0 cursor-pointer rounded-full py-1 pr-1 pl-4 text-left ${focusRing}`}
                 >
                   {chip}
@@ -191,9 +193,9 @@ export function AdjustMonths({
       )}
       {isFull(drafts) && <p className="mt-3 text-sm">{text.limit}</p>}
 
-      {sheetMonth !== null && (
+      {sheet !== null && (
         <MonthSheet
-          planMonth={sheetMonth}
+          target={sheet}
           plan={plan}
           debts={debts}
           monthlyAmount={monthlyAmount}
@@ -205,7 +207,7 @@ export function AdjustMonths({
           onClose={() => {
             // A change with no usable amount changes nothing, so it goes when the sheet closes.
             setDrafts(dropUnfinished);
-            setSheetMonth(null);
+            setSheet(null);
           }}
         />
       )}
@@ -312,7 +314,7 @@ function MonthStrip({
 // One month of the plan. A bottom sheet on a phone, a card in the middle on a wider screen.
 // The native dialog keeps the focus inside, closes with Escape and gives the focus back.
 function MonthSheet({
-  planMonth,
+  target,
   plan,
   debts,
   monthlyAmount,
@@ -323,7 +325,7 @@ function MonthSheet({
   labels,
   onClose,
 }: {
-  planMonth: number;
+  target: SheetTarget;
   plan: SnowballPlan;
   debts: readonly PayoffDebt[];
   monthlyAmount: number;
@@ -343,7 +345,9 @@ function MonthSheet({
   const extraId = useId();
   const lengthId = useId();
   const [visited, setVisited] = useState({ amount: false, extra: false });
-  const { rule, extra } = changesInMonth(drafts, planMonth);
+  const planMonth = target.month;
+  // A month's sheet shows its rule and its one-time extra. A chip's sheet shows its change only.
+  const { edits, rule, extra } = sheetChanges(drafts, target);
   const isListFull = isFull(drafts);
   const calendarMonth = formatMonthAfter(month, planMonth);
 
@@ -351,8 +355,10 @@ function MonthSheet({
     const element = dialog.current;
     if (!element) return;
     element.showModal();
-    // The choice of the month takes the focus, so the arrow keys pick a rule at once.
-    element.querySelector<HTMLInputElement>("input[type=radio]:checked")?.focus();
+    // The choice of the month takes the focus, so the arrow keys pick a rule at once. A chip's
+    // one-time extra has no choice, so its amount takes the focus.
+    const choice = element.querySelector<HTMLInputElement>("input[type=radio]:checked");
+    (choice ?? element.querySelector("input"))?.focus();
   }, []);
 
   const choices: { choice: MonthRuleChoice; note: string }[] = [
@@ -366,7 +372,7 @@ function MonthSheet({
   const current: MonthRuleChoice = rule ? (rule.type as MonthRuleChoice) : "plan";
   // A full list adds no new change and splits no change. The reader can still remove one.
   const disabled = new Set(
-    choices.map(({ choice }) => choice).filter((choice) => !canSetMonthRule(drafts, planMonth, choice)),
+    choices.map(({ choice }) => choice).filter((choice) => !canSetSheetRule(drafts, target, choice)),
   );
 
   // The notes on this month's change only.
@@ -415,33 +421,35 @@ function MonthSheet({
           </button>
         </div>
 
-        <fieldset className="mt-3">
-          <legend className="sr-only">{sheet.choice}</legend>
-          <div className="grid gap-2">
-            {choices.map(({ choice, note }) => {
-              const isDisabled = disabled.has(choice);
-              return (
-                <label
-                  key={choice}
-                  className="flex cursor-pointer items-start gap-3 rounded-2xl border-2 border-transparent bg-mist p-3 has-checked:border-leaf has-checked:bg-white has-disabled:cursor-not-allowed has-disabled:opacity-60 has-focus-visible:outline-2 has-focus-visible:outline-leaf"
-                >
-                  <input
-                    type="radio"
-                    name={choiceName}
-                    checked={current === choice}
-                    disabled={isDisabled}
-                    onChange={() => setDrafts((list) => setMonthRule(list, planMonth, choice, newId()))}
-                    className="mt-0.5 size-5 shrink-0 accent-leaf"
-                  />
-                  <span>
-                    <span className="block font-bold">{ruleName(choice, text, labels.keepPlan.changes)}</span>
-                    <span className="block text-sm text-muted">{note}</span>
-                  </span>
-                </label>
-              );
-            })}
-          </div>
-        </fieldset>
+        {edits !== "extra" && (
+          <fieldset className="mt-3">
+            <legend className="sr-only">{sheet.choice}</legend>
+            <div className="grid gap-2">
+              {choices.map(({ choice, note }) => {
+                const isDisabled = disabled.has(choice);
+                return (
+                  <label
+                    key={choice}
+                    className="flex cursor-pointer items-start gap-3 rounded-2xl border-2 border-transparent bg-mist p-3 has-checked:border-leaf has-checked:bg-white has-disabled:cursor-not-allowed has-disabled:opacity-60 has-focus-visible:outline-2 has-focus-visible:outline-leaf"
+                  >
+                    <input
+                      type="radio"
+                      name={choiceName}
+                      checked={current === choice}
+                      disabled={isDisabled}
+                      onChange={() => setDrafts((list) => setSheetRule(list, target, choice, newId()))}
+                      className="mt-0.5 size-5 shrink-0 accent-leaf"
+                    />
+                    <span>
+                      <span className="block font-bold">{ruleName(choice, text, labels.keepPlan.changes)}</span>
+                      <span className="block text-sm text-muted">{note}</span>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+        )}
 
         {rule && (
           <div className="mt-3 flex flex-wrap items-start gap-x-4 gap-y-3">
@@ -474,34 +482,39 @@ function MonthSheet({
                 value={monthsFrom(rule, planMonth)}
                 max={MAXIMUM_MONTHS - planMonth + 1}
                 labels={sheet}
-                onChange={(length) => setDrafts((list) => setMonthLength(list, planMonth, length))}
+                onChange={(length) => setDrafts((list) => setSheetLength(list, target, length))}
               />
             </div>
           </div>
         )}
 
-        <div className="mt-4 border-t border-ink/10 pt-4">
-          <label htmlFor={extraId} className="block font-bold">
-            {labels.keepPlan.changes.oneTimeExtra}
-          </label>
-          <p id={`${extraId}-note`} className="text-sm text-muted">
-            {sheet.extraNote}
-          </p>
-          <div className="mt-2 w-40">
-            <NumberInput
-              id={extraId}
-              unit="$"
-              value={extra?.amountText ?? ""}
-              hasError={Boolean(extraError)}
-              describedBy={`${extraId}-note ${extraId}-error`}
-              onChange={(amountText) => setDrafts((list) => setMonthExtra(list, planMonth, amountText, newId()))}
-              onLeave={() => setVisited((current) => ({ ...current, extra: true }))}
-            />
+        {edits !== "rule" && (
+          <div className={edits === "extra" ? "mt-3" : "mt-4 border-t border-ink/10 pt-4"}>
+            <label htmlFor={extraId} className="block font-bold">
+              {labels.keepPlan.changes.oneTimeExtra}
+            </label>
+            <p id={`${extraId}-note`} className="text-sm text-muted">
+              {sheet.extraNote}
+            </p>
+            <div className="mt-2 w-40">
+              <NumberInput
+                id={extraId}
+                unit="$"
+                value={extra?.amountText ?? ""}
+                hasError={Boolean(extraError)}
+                describedBy={`${extraId}-note ${extraId}-error`}
+                onChange={(amountText) => setDrafts((list) => setSheetExtra(list, target, amountText, newId()))}
+                onLeave={() => setVisited((current) => ({ ...current, extra: true }))}
+              />
+            </div>
+            <FieldError id={`${extraId}-error`} message={extraError} />
           </div>
-          <FieldError id={`${extraId}-error`} message={extraError} />
-        </div>
+        )}
 
-        {isListFull && (disabled.size > 0 || !extra) && <p className="mt-3 text-sm">{text.limit}</p>}
+        {/* A chip's sheet adds no change, so the limit does not apply. */}
+        {edits === "month" && isListFull && (disabled.size > 0 || !extra) && (
+          <p className="mt-3 text-sm">{text.limit}</p>
+        )}
 
         {/* The plan with this month as it is now. A screen reader announces each change. */}
         <div role="status" className="mt-4 grid gap-2 rounded-2xl bg-garden px-4 py-3 text-sm">

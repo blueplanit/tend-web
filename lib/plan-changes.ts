@@ -6,7 +6,7 @@ import type { DebtSnowballCopy } from "./tool-pages";
 // The plan changes of the debt snowball calculator as the reader edits them. Pure, so it needs
 // no browser. The reader adjusts one calendar month at a time: the change in effect that sets
 // its total (minimums only or a different amount) and a one-time extra. The month can be inside
-// a change that starts in an earlier month.
+// a change that starts in an earlier month. The reader can also edit one change from its chip.
 
 // One plan change as typed. The amount is text until the plan maths reads it. Minimums only
 // has no amount. A one-time extra has a length of 1 month.
@@ -90,9 +90,7 @@ export function monthsFrom(draft: DraftChange, month: number) {
 
 // Sets how many months the change in effect lasts from a month inside it.
 export function setMonthLength(drafts: readonly DraftChange[], month: number, length: number): DraftChange[] {
-  const { rule } = changesInMonth(drafts, month);
-  if (!rule) return [...drafts];
-  return updateChange(drafts, rule.id, { length: month - rule.startMonth + Math.max(1, length) });
+  return setSheetLength(drafts, { month }, length);
 }
 
 // Takes the months from `first` to `last` out of each change that sets the total. A change
@@ -179,6 +177,63 @@ export function updateChange(
 
 export function removeChange(drafts: readonly DraftChange[], id: string): DraftChange[] {
   return drafts.filter((draft) => draft.id !== id);
+}
+
+// What a sheet edits. A tap on a calendar month edits that month: the change in effect and its
+// first one-time extra. A tap on a chip edits that one change, also where a later change is in
+// effect. A chip's sheet shows the change's start month.
+export type SheetTarget = { month: number; changeId?: string };
+
+// The changes that a sheet shows. `edits` says what the sheet edits: the month, the rule of one
+// change, or one one-time extra. When the chip's change is gone, the sheet edits its month.
+export function sheetChanges(
+  drafts: readonly DraftChange[],
+  target: SheetTarget,
+): { edits: "month" | "rule" | "extra"; rule: DraftChange | undefined; extra: DraftChange | undefined } {
+  const change = target.changeId === undefined ? undefined : drafts.find(({ id }) => id === target.changeId);
+  if (!change) return { edits: "month", ...changesInMonth(drafts, target.month) };
+  return setsTotal(change)
+    ? { edits: "rule", rule: change, extra: undefined }
+    : { edits: "extra", rule: undefined, extra: change };
+}
+
+// Sets how the sheet's month pays (see setMonthRule). For a chip's change, the change gets the
+// new type and keeps its place and length. The usual plan removes the change.
+export function setSheetRule(
+  drafts: readonly DraftChange[],
+  target: SheetTarget,
+  choice: MonthRuleChoice,
+  newId: string,
+): DraftChange[] {
+  const { edits, rule } = sheetChanges(drafts, target);
+  if (edits !== "rule" || !rule) return setMonthRule(drafts, target.month, choice, newId);
+  if (choice === "plan") return removeChange(drafts, rule.id);
+  return drafts.map((draft) => (draft.id === rule.id ? { ...draft, type: choice } : draft));
+}
+
+// Whether the sheet can take a rule. A chip's change can always take one, as it adds no change.
+export function canSetSheetRule(drafts: readonly DraftChange[], target: SheetTarget, choice: MonthRuleChoice) {
+  return sheetChanges(drafts, target).edits === "rule" || canSetMonthRule(drafts, target.month, choice);
+}
+
+// Sets how many months the sheet's change lasts from the sheet's month.
+export function setSheetLength(drafts: readonly DraftChange[], target: SheetTarget, length: number): DraftChange[] {
+  const { rule } = sheetChanges(drafts, target);
+  if (!rule) return [...drafts];
+  return updateChange(drafts, rule.id, { length: target.month - rule.startMonth + Math.max(1, length) });
+}
+
+// Sets the sheet's one-time extra (see setMonthExtra). A chip's extra keeps an empty amount, so
+// the reader can type a new one. It goes when the sheet closes (dropUnfinished).
+export function setSheetExtra(
+  drafts: readonly DraftChange[],
+  target: SheetTarget,
+  amountText: string,
+  newId: string,
+): DraftChange[] {
+  const { edits, extra } = sheetChanges(drafts, target);
+  if (edits !== "extra" || !extra) return setMonthExtra(drafts, target.month, amountText, newId);
+  return updateChange(drafts, extra.id, { amountText });
 }
 
 // Removes the changes with no usable amount, when the reader closes a month.
