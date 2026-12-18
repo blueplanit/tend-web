@@ -62,7 +62,7 @@ _Avoid_: garden word, metaphor word
 The interest that a Weed's debt adds over a period of time. The verb is regrow.
 
 **Clear**:
-To pay off a Weed's debt in full.
+To pay off a Weed's debt in full. Clear is a metaphor term only when its object is a Weed, such as "clear a weed". "A debt clears" and "clear a balance" use the financial meaning, so they are not metaphor terms.
 
 **Sprout**:
 To show up in the Garden as a new Weed, when the user adds a debt to Tend. Copy about a Weed that sprouts is neutral, never celebrated.
